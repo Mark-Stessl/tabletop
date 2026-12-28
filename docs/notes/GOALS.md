@@ -89,4 +89,7 @@ Games that already exist elsewhere get our own name, art and world; rules may st
 - [ ] 3D chess
 - [ ] Exploding Kittens
 - [ ] Lambs and Tigers (board game)
+- [ ] Cards in rising order without a word, like The Mind (maybe; own name and world)
+- [ ] Name the animal or the colour, fast, like Dodelido (maybe; own animals and name)
+- [ ] Quick Stop (maybe; own name and world)
 - [ ] Volleyball in first person (needs physics: Rapier, already used for the dice; the host must decide the ball so everyone sees the same)

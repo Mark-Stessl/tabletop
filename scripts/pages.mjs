@@ -55,6 +55,13 @@ const P = (s) => `<p align="center">${s}</p>`;
 const banner = (name, title, sub, chips, alt) => P(img(name, header(title, sub, chips), alt));
 const bannerStrip = (name, title, note, color, n) => `<p>${img(name, strip(title, note, color, n), title)}</p>`;
 const fold = (summary, body, open = false) => `<details${open ? ' open' : ''}>\n<summary>${summary}</summary>\n\n${body.trim()}\n\n</details>`;
+/** the small button on a card that opens what is under it */
+const pill = (right, y, label) => `<g font-family="${SANS}"><rect x="${right - 124}" y="${y}" width="124" height="34" rx="17" fill="#c8922f"/><text x="${right - 74}" y="${y + 22}" text-anchor="middle" font-size="15" font-weight="800" fill="#151b38">${label}</text><path d="M${right - 32} ${y + 14}l6 7 6-7" fill="none" stroke="#151b38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+/**
+ * A picture and what belongs to it in one frame: a click on the picture opens the text right below it.
+ * (The <a> without a target keeps GitHub from turning the picture into a link to its file; 96 % leaves room for the little arrow.)
+ */
+const drawer = (name, svg, alt, body, open = false) => `<table><tr><td>\n${fold(`<a name="${name}">${img(name, svg.replace(/viewBox="0 0 880 (\d+)" width="880" height="\d+"/, (_, h) => `viewBox="0 0 880 ${h}" width="1200" height="${Math.round((h * 1200) / 880)}"`), alt, '96%').replace('<img ', '<img align="middle" ')}</a>`, body, open)}\n</td></tr></table>`;
 const table = (cells, per) => {
   const rows = [];
   for (let i = 0; i < cells.length; i += per) rows.push(`<tr>\n${cells.slice(i, i + per).join('\n')}\n</tr>`);
@@ -125,23 +132,51 @@ const finished = done.reduce((n, g) => n + g.lines.length, 0);
   const perGame = groups(part('What we learned from each game'), 'All');
   const mistakes = part('Mistakes, why they happened, how we fixed them').split('\n').filter((l) => l.startsWith('|')).slice(2).map((l) => l.slice(1, -1).split(/\s\|\s/).map((c) => c.trim()));
   const list = (lines, mark) => lines.map((l) => `- ${mark} ${l}`).join('\n');
-  const trophy = (n) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><style>.t{animation:t 4s ease-in-out ${-n * 0.5}s infinite}@keyframes t{50%{transform:translateY(-4px)}}${CALM}</style><g class="t" fill="#e8b85a" stroke="#8a5f14" stroke-width="2" stroke-linejoin="round"><path d="M18 8h28v14a14 14 0 0 1-28 0z"/><path d="M18 12H9q0 14 12 15M46 12h9q0 14-12 15" fill="none" stroke="#e8b85a" stroke-width="4"/><path d="M28 36h8v10h8v8H20v-8h8z"/></g></svg>`;
-  const cup = img('trophy', trophy(0), '', '72');
-  const shelf = [5, 6, 4].find((n) => done.length % n === 0) ?? 5;
+  // one entry per game: what is finished, and what it taught us (its own lessons and the "Learned:" in a line)
+  const games = done.map((g) => {
+    const parts = g.lines.map((l) => l.split(/\s*Learned: /));
+    return { name: g.name, lines: parts.map((p) => p[0]), lessons: [...parts.flatMap((p) => p.slice(1)).map((l) => l[0].toUpperCase() + l.slice(1)), ...(perGame.find((p) => p.name === g.name)?.lines ?? [])] };
+  });
+  games.push(...perGame.filter((p) => !done.some((g) => g.name === p.name)).map((p) => ({ name: p.name, lines: [], lessons: p.lines })));
+
+  // the shelf: one picture from edge to edge, a trophy for everything but the latest odds and ends
+  const cups = games.filter((g) => g.name !== 'Lately');
+  const per = [5, 4, 6].find((n) => cups.length % n === 0) ?? 5;
+  const [wide, tall, top] = [880 / per, 168, 84];
+  const rows = Math.ceil(cups.length / per);
+  const height = top + rows * tall + 16;
+  const cup = (g, i) => {
+    const row = Math.floor(i / per);
+    const inRow = Math.min(per, cups.length - row * per);
+    const at = 440 + ((i % per) - (inRow - 1) / 2) * wide;
+    return `<g transform="translate(${at.toFixed(1)} ${top + row * tall})"><g transform="translate(-40 4) scale(1.25)"><g class="t" style="animation-delay:-${((i * 0.7) % 4).toFixed(1)}s" fill="url(#g)" stroke="#8a5f14" stroke-width="2" stroke-linejoin="round"><path d="M18 8h28v14a14 14 0 0 1-28 0z"/><path d="M18 12H9q0 14 12 15M46 12h9q0 14-12 15" fill="none" stroke="#e8b85a" stroke-width="4"/><path d="M28 36h8v10h8v8H20v-8h8z"/></g></g>
+<text y="116" text-anchor="middle" font-family="${SERIF}" font-size="${g.name.length > 15 ? 15 : 18}" font-weight="700" fill="#fdf3d8">${x(g.name)}</text><text y="138" text-anchor="middle" font-family="${SANS}" font-size="13.5" font-weight="600" fill="#aab6dd">${g.lines.length} finished</text></g>`;
+  };
+  const planks = Array.from({ length: rows }, (_, r) => `<rect x="24" y="${top + r * tall + 72}" width="832" height="9" rx="4" fill="url(#w)"/><rect x="24" y="${top + r * tall + 81}" width="832" height="8" fill="#000" opacity=".22"/>`).join('');
+  const shelf = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 ${height}" width="880" height="${height}"><style>.t{animation:t 4s ease-in-out infinite}@keyframes t{50%{transform:translateY(-3px)}}${CALM}</style>
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe29a"/><stop offset="1" stop-color="#c8922f"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8713c"/><stop offset="1" stop-color="#6b4220"/></linearGradient><radialGradient id="bg" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#26396e"/><stop offset="1" stop-color="#0d1534"/></radialGradient></defs>
+<rect x="1.5" y="1.5" width="877" height="${height - 3}" rx="20" fill="url(#bg)" stroke="#c8922f" stroke-width="2"/>${die(44, 40, 38, '#ffcd64', 5)}
+<text x="80" y="50" font-family="${SERIF}" font-size="28" font-weight="700" fill="#fdf3d8">On the shelf</text><text x="852" y="48" text-anchor="end" font-family="${SANS}" font-size="16" font-weight="700" fill="#f0c56a">${finished} finished</text>
+${planks}${cups.map(cup).join('\n')}</svg>`;
+
+  const label = (g, i) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 60" width="880" height="60"><rect x="1" y="1" width="878" height="58" rx="14" fill="#131c40" stroke="#c8922f" stroke-opacity=".7"/><rect x="1" y="12" width="6" height="36" rx="3" fill="${COLORS[i % 5]}"/>
+<text x="28" y="38" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(g.name)}</text><text x="716" y="36" text-anchor="end" font-family="${SANS}" font-size="15" font-weight="600" fill="#aab6dd">${[g.lines.length && `${g.lines.length} finished`, g.lessons.length && `${g.lessons.length} learned`].filter(Boolean).join(' · ')}</text>${pill(862, 13, 'Open')}</svg>`;
+  const anchor = (name) => `<a name="${name}"></a>\n\n`;
+  const card = (l) => {
+    const [, head, rest] = l.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/) ?? [null, '', l];
+    return `<td width="33%" valign="top">💡 ${head ? `<b>${md(head.replace(/[.:]$/, ''))}</b><br>` : ''}${md(rest)}</td>`;
+  };
   write('DONE.md', [
     '# Done and learned',
-    banner('done', 'The Trophy Room', 'Everything finished, and what it taught us', [`${finished} finished`, `${learned.length} lessons`, `${mistakes.length} mistakes fixed`], 'The Trophy Room: everything finished and what it taught us'),
-    P('<a href="GOALS.md">Goals</a> · <a href="PATCHNOTES.md">Patch notes</a>'),
-    bannerStrip('done-shelf', 'On the shelf', `${finished} finished`, '#ffcd64', 5),
-    // as many per row as fill every row (15 groups: three rows of five)
-    table(done.map((g) => `<td width="${Math.floor(100 / shelf)}%" align="center">${cup}<br><b>${md(g.name)}</b><br><sub>${g.lines.length} ${g.lines.length === 1 ? 'thing' : 'things'} finished</sub></td>`), shelf),
-    ...done.map((g) => fold(`<b>${md(g.name)}</b>`, list(g.lines, '✅'))),
-    bannerStrip('done-lessons', 'What we learned', `${learned.length} lessons`, '#77cca5', 3),
-    list(learned, '💡'),
-    bannerStrip('done-per-game', 'Lessons per game', `${perGame.length} games`, '#80a9ff', 4),
-    ...perGame.map((g) => fold(`<b>${md(g.name)}</b> · ${g.lines.length}`, list(g.lines, '🎲'))),
-    bannerStrip('done-mistakes', 'Mistakes we fixed', `${mistakes.length} cases`, '#ff826b', 1),
-    fold('<b>Open the case files</b>', mistakes.map(([m, why, fix]) => `> **${m}**<br>\n> 🔍 ${why}<br>\n> 🔧 ${fix}`).join('\n\n')),
+    banner('done', 'The Trophy Room', 'Everything finished, and what it taught us', [`${finished} finished`, `${learned.length + games.reduce((n, g) => n + g.lessons.length, 0)} lessons`, `${mistakes.length} mistakes fixed`], 'The Trophy Room: everything finished and what it taught us'),
+    P('<a href="#games">Game by game</a> · <a href="#lessons">What we learned</a> · <a href="#mistakes">Mistakes we fixed</a> &nbsp;|&nbsp; <a href="GOALS.md">Goals</a> · <a href="PATCHNOTES.md">Patch notes</a>'),
+    P(img('done-shelf', shelf, `On the shelf: ${cups.map((g) => `${g.name} (${g.lines.length})`).join(', ')}`)),
+    anchor('games') + bannerStrip('done-games', 'Game by game', 'click to open', '#80a9ff', 4),
+    ...games.map((g, i) => drawer('done-' + slug(g.name), label(g, i), g.name, [list(g.lines, '✅'), g.lessons.length && `**What it taught us**\n\n${list(g.lessons, '🎲')}`].filter(Boolean).join('\n\n'))),
+    anchor('lessons') + bannerStrip('done-lessons', 'What we learned', 'true for every game', '#77cca5', 3),
+    table(learned.map(card), 3),
+    anchor('mistakes') + bannerStrip('done-mistakes', 'Mistakes we fixed', 'and why they happened', '#ff826b', 1),
+    drawer('done-cases', label({ name: 'The case files', lines: mistakes, lessons: [] }, 0).replace(' finished<', ' cases<'), 'The case files', mistakes.map(([m, why, fix]) => `> **${m}**<br>\n> 🔍 ${why}<br>\n> 🔧 ${fix}`).join('\n\n')),
   ]);
 }
 
@@ -178,8 +213,8 @@ const finished = done.reduce((n, g) => n + g.lines.length, 0);
 <rect x="2" y="2" width="876" height="${h - 4}" rx="20" fill="none" stroke="#c8922f" stroke-width="${big ? 3 : 1.5}"/>
 ${big ? `<text x="36" y="48" font-family="${SANS}" font-size="17" font-weight="800" letter-spacing="3" fill="#f0c56a">LETZTER GROSSER PATCH · ${r.v} · ${x(game).toUpperCase()}</text>
 <text x="36" y="102" font-family="${SERIF}" font-size="34" font-weight="700" fill="#fdf3d8">${x(title.slice(0, cut))}</text><text x="36" y="146" font-family="${SERIF}" font-size="34" font-weight="700" fill="#fdf3d8">${x(title.slice(cut).trim())}</text>
-<text x="36" y="180" font-family="${SANS}" font-size="15" fill="#aab6dd">${day(r.date)}</text>${die(800, 62, 60, '#ffcd64', 5)}`
-: `${die(48, 48, 48, COLORS[i % 5], (i % 5) + 1)}<text x="92" y="42" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(title.length > 50 ? title.slice(0, title.lastIndexOf(' ', 49)) + '…' : title)}</text><text x="92" y="70" font-family="${SANS}" font-size="15" fill="#aab6dd">${r.v} · ${x(t.length ? game : '')} · ${day(r.date)}</text>`}</svg>`;
+<text x="36" y="180" font-family="${SANS}" font-size="15" fill="#aab6dd">${day(r.date)}</text>${pill(850, 148, 'Details')}${die(800, 62, 60, '#ffcd64', 5)}`
+: `${die(48, 48, 48, COLORS[i % 5], (i % 5) + 1)}<text x="92" y="42" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(title.length > 48 ? title.slice(0, title.lastIndexOf(' ', 47)) + '…' : title)}</text><text x="92" y="70" font-family="${SANS}" font-size="15" fill="#aab6dd">${r.v} · ${x(t.length ? game : '')} · ${day(r.date)}</text>${pill(856, 31, 'Details')}`}</svg>`;
   };
   const days = [...Map.groupBy(fresh, (s) => s.date)];
   write('PATCHNOTES.md', [
@@ -188,9 +223,8 @@ ${big ? `<text x="36" y="48" font-family="${SANS}" font-size="17" font-weight="8
     P('🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b>'),
     fresh.length && bannerStrip('patch-fresh', 'Frisch serviert', `${fresh.length} kleine Patches`, '#77cca5', 3),
     ...days.map(([d, list], i) => fold(`<b>${day(d)}</b> · ${list.length} ${list.length === 1 ? 'Änderung' : 'Änderungen'}`, list.map(line).join('\n'), i === 0)),
-    P(img('patch-' + slug(newest.v), card(newest, 0, true), newest.title)),
-    fold('<b>Alle Details lesen</b>', [newest.body, olderNotes(newest, 0)].filter(Boolean).join('\n\n')),
+    drawer('patch-' + slug(newest.v), card(newest, 0, true), newest.title, [newest.body, olderNotes(newest, 0)].filter(Boolean).join('\n\n')),
     bannerStrip('patch-archive', 'Frühere große Patches', `${releases.length - 1}`, '#80a9ff', 4),
-    ...releases.slice(1).flatMap((r, i) => [`<p>${img('patch-' + slug(r.v), card(r, i, false), r.title)}</p>`, fold('Details', [r.body, olderNotes(r, i + 1)].filter(Boolean).join('\n\n'))]),
+    ...releases.slice(1).map((r, i) => drawer('patch-' + slug(r.v), card(r, i, false), r.title, [r.body, olderNotes(r, i + 1)].filter(Boolean).join('\n\n'))),
   ]);
 }

@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { drachenhort } from '@tabletop/shared';
 import { block, canvas, painted, paintWood, type Skins } from './look';
 import { coinGeometry } from './props';
-import { cursed, lost, secured, stowed } from './sound';
+import { cursed, found, lost, secured, stowed } from './sound';
 
 type Find = drachenhort.Find;
 type V = THREE.Vector3;
@@ -617,7 +617,8 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
         air.add(o);
         const face = Math.atan2(camera.position.x - at.x, camera.position.z - at.z);
         const near = at.clone().lerp(camera.position, 0.24).add(v(0, 0.6));
-        if (bad) cursed();
+        if (find === 'fluch') cursed();
+        else found(find);
         puff(at, bad ? '#7dff5a' : '#ffcf5a', 12, 0.8, 1.2, true);
         say(name, () => near.clone().add(v(0, 2.3)), bad ? 'bad' : '', 1.5, text);
         await run(0.4, (k) => {

@@ -738,6 +738,54 @@ export function curse(): Out {
   return level(filter(out, 'low', 5000), 0.6);
 }
 
+/** partials that ring out: [ratio, gain, seconds] */
+function chime(f: number, parts: readonly (readonly [number, number, number])[], attack: number): Out {
+  const out = secs(Math.max(...parts.map((p) => p[2])) * 1.1);
+  for (const [k, g, rt] of parts) {
+    const w = (2 * Math.PI * f * k) / RATE;
+    const phase = Math.random() * 6;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / RATE;
+      out[i]! += Math.sin(w * i + phase) * g * Math.min(1, t / attack) * Math.exp((-6.91 * t) / rt);
+    }
+  }
+  return out;
+}
+
+/** one soft beat of a heart */
+function beat(f: number): Out {
+  const out = secs(0.5);
+  let p = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RATE;
+    p += (2 * Math.PI * f * (1 + 0.6 * Math.exp(-t / 0.03))) / RATE;
+    out[i] = Math.sin(p) * Math.min(1, t / 0.006) * Math.exp(-t / 0.09);
+  }
+  return out;
+}
+
+/** something precious was hidden there and shows itself */
+export function found(what: 'juwel' | 'krone' | 'ei'): Out {
+  const out = secs(2.6);
+  if (what === 'juwel') {
+    // light in a cut stone
+    mix(out, glow(1.7, [587, 880, 1175, 1760], (t) => swell(t, 0.35, 0.6), 0.02), 0.8);
+    mix(out, chime(1175, [[1, 1, 1.6], [1.003, 0.5, 1.44], [2.76, 0.22, 0.64], [5.4, 0.06, 0.26]], 0.006), 0.3, 0.32);
+  }
+  if (what === 'krone') {
+    // gold that catches the light, a thick bowl touched once
+    mix(out, glow(2, [147, 220, 294, 440, 587], (t) => swell(t, 0.4, 0.5), 0.01), 0.85);
+    mix(out, beat(62), 0.7, 0.02);
+    mix(out, chime(294, [[1, 1, 1.5], [1.006, 0.8, 1.5], [2.71, 0.35, 0.82], [2.72, 0.25, 0.75], [5.15, 0.08, 0.3]], 0.012), 0.25, 0.5);
+  }
+  if (what === 'ei') {
+    // a heart beats in it
+    for (const [at, g] of [[0.02, 1], [0.2, 0.65], [0.85, 0.9], [1.03, 0.55]] as const) mix(out, beat(50), g, at);
+    mix(out, glow(1.9, [110, 165, 220], (t) => swell(t, 0.5, 0.45)), 0.45);
+  }
+  return level(filter(out, 'low', 5200), 0.6);
+}
+
 /** you are up: two soft beats, quiet enough for every turn */
 export function call(): Out {
   const out = secs(1.3);
@@ -809,5 +857,6 @@ export function takes(): Map<string, () => Out> {
   }
   add('collapse', collapse);
   for (const [what, look] of Object.entries(STOW) as [Stowed, Look][]) all.set(`stow-${what}`, () => stow(what, look));
+  for (const what of ['juwel', 'krone', 'ei'] as const) all.set(`found-${what}`, () => found(what));
   return all.set('call', call).set('secure', () => secure('C')).set('lost', () => burnt('C')).set('curse', curse);
 }
