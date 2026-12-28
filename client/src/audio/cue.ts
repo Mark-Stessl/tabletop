@@ -18,7 +18,7 @@ export function playCue(url: string, gain = 1): () => void {
     if (off) return;
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.connect(bus).connect(out.out);
+    src.connect(bus).connect(out.clear);
     src.onended = () => bus.disconnect();
     src.start();
   }, () => undefined);

@@ -26,5 +26,5 @@ export function unlock(tier: Tier) {
     sing([...MEN, { note: 62, male: true }], F, F + 2.4, 4, v, () => 0.95, 0.9, 0.04); sing([66, 69, 74, 78].map((note) => ({ note, male: false })), F + 0.005, F + 2.4, 3, (x) => v(x) * 0.62, () => 0.95, 1, 0.06);
   }
   wind(last + 0.12, gap - last - 0.12, (u) => 0.5 * u ** 3 * (u > 0.985 ? (1 - u) / 0.015 : 1), (u) => 300 + 2600 * u * u); wind(T, 1.1, (u) => (0.3 + 0.12 * tier) * Math.exp(-u * 5), (u) => 3800 * Math.exp(-u * 2.2) + 250);
-  return mix({ T, gap, hall: [1.3, 2, 2.7][tier]!, lift: 0.85, loud: [0.62, 0.7, 0.56][tier]!, under: bruch('stein', power, [...marks], T) });
+  return mix({ T, gap, hall: [1.3, 2, 2.7][tier]!, lift: 0.85, crack: 2.7, loud: [0.62, 0.7, 0.56][tier]!, under: bruch('stein', power, [...marks], T) });
 }

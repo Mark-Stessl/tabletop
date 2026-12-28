@@ -12,6 +12,8 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Kanonenboot steht mittig, das Wasser an Goldboot, Segelboot und Schlepper ist sauber gezeichnet <sub>v1.70.86</sub>
+- 🔴 Beim Freischalten eines Avatars sind Risse und Trommeln klarer zu hören <sub>v1.70.85</sub>
 - 🟢 Eigene Sounds für gekaufte Farben, gekaufte Würfel und das Willkommensgeschenk <sub>v1.70.84</sub>
 - 🟢 Gekaufte Avatare brechen mit Trommeln aus dem Stein; gewöhnlich, selten und legendär klingen verschieden groß <sub>v1.70.83</sub>
 - 🟢 Willkommensgeschenk für jedes Konto: der Würfel Sternenglas liegt neben deinem Profil zum Abholen <sub>v1.70.82</sub>

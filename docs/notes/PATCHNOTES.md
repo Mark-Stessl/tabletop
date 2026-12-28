@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.86` · 2026-12-28 · Alle: 🔴 **Fix** · Kanonenboot steht mittig, das Wasser an Goldboot, Segelboot und Schlepper ist sauber gezeichnet
+
+- `v1.70.85` · 2026-12-28 · Alle: 🔴 **Fix** · Beim Freischalten eines Avatars sind Risse und Trommeln klarer zu hören
+
+
 - `v1.70.84` · 2026-12-28 · Alle: 🟢 **Neu** · Eigene Sounds für gekaufte Farben, gekaufte Würfel und das Willkommensgeschenk
 
 - `v1.70.83` · 2026-12-28 · Alle: 🟢 **Neu** · Gekaufte Avatare brechen mit Trommeln aus dem Stein; gewöhnlich, selten und legendär klingen verschieden groß

@@ -294,9 +294,9 @@ function build(c: AudioContext) {
 }
 
 /** The context and the master input, for the music (./track.ts); null without Web Audio. Follows mute and the master volume. */
-export function audioOut(): { ctx: AudioContext; out: AudioNode; noise: AudioBuffer } | null {
+export function audioOut(): { ctx: AudioContext; out: AudioNode; /** past the warm roll-off, with all its highs */ clear: AudioNode; noise: AudioBuffer } | null {
   ensureContext();
-  return ctx && master && noise ? { ctx, out: master, noise } : null;
+  return ctx && master && bright && noise ? { ctx, out: master, clear: bright, noise } : null;
 }
 
 function roomImpulse(c: AudioContext, seconds: number) {
