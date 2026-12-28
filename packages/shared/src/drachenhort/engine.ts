@@ -11,6 +11,7 @@
 //   than the last. Now and then it opens its eyes: whoever moves then is caught, loses what is not secured and the
 //   turn. If it wakes, or anything falls, the night is over and the haul is gone. The most secured loot wins.
 
+import { castLots } from '../lots';
 import { createRng, type Rng } from '../stadtgold/rng';
 
 export const DH_MIN_PLAYERS = 2;
@@ -161,6 +162,8 @@ export interface State {
   /** Klassisch: who brought it down */
   loser: string | null;
   winners: string[];
+  /** the dice for who begins: one round per throw, a face per player (0: not in that round) */
+  startRolls?: number[][];
 }
 
 /** nothing is secret */
@@ -206,6 +209,12 @@ export function createGame(players: Player[], mode: Mode, rng: Rng): State {
     loser: null,
     winners: [],
   };
+}
+
+/** a die for everybody: the highest begins */
+export function rollForStart(g: State, rng: Rng): State {
+  const { rounds, first } = castLots(g.players.length, rng);
+  return { ...g, current: first, startRolls: rounds };
 }
 
 export function posesOf(g: State): number[] {

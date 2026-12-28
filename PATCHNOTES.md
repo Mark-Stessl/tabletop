@@ -12,7 +12,13 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Für jede gespielte Partie gibt es Münzen: gegen Bots mindestens 1, mit echten Mitspielern mindestens 3 <sub>v1.70.111</sub>
+- 🟢 Dein Würfel-Skin ist auch beim Würfeln um den Start zu sehen <sub>v1.70.110</sub>
 - 🔴 Der Würfel im Profil ist sofort da, dreht sich ohne Ruckeln und wechselt ohne Wartezeit <sub>v1.70.98</sub>
+
+<p><img src="docs/patch/glutruine.svg" width="100%" alt="Glutruine"></p>
+
+- 🟢 Vor jeder Partie wird gewürfelt, der höchste Wurf beginnt <sub>v1.70.109</sub>
 
 <p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
 

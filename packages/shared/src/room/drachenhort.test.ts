@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RoomManager } from './rooms';
 import { dhPlaces } from '../places';
-import { NIGHTS, POSE, applyAction, botDares, botPick, collapsed, createGame, hidden, layout, posesOf, takable, type State } from '../drachenhort';
+import { NIGHTS, POSE, applyAction, botDares, botPick, collapsed, createGame, rollForStart, hidden, layout, posesOf, takable, type State } from '../drachenhort';
 import { createRng } from '../stadtgold/rng';
 import type { ServerMessage } from '../protocol';
 
@@ -16,7 +16,12 @@ function table(names: string[], mode: 'schatz' | 'klassisch' = 'schatz') {
   names.slice(1).forEach((name, i) => say(`c${i + 1}`, { t: 'join', code, name }));
   if (mode !== 'schatz') say('c0', { t: 'dhMode', mode });
   const game = () => rooms.getRoom(code)!.dh!.game!;
-  return { rooms, code, say, last, inbox, game, tick: (ms: number) => (now += ms) };
+  /** a match in which the first seat begins, whatever the dice said */
+  const start = () => {
+    say('c0', { t: 'start' });
+    game().current = 0;
+  };
+  return { start, rooms, code, say, last, inbox, game, tick: (ms: number) => (now += ms) };
 }
 
 /** the turn result of a calm pull: the piece is gone (Schatzjagd) or lies on top (Klassisch), everything else stayed */
@@ -46,9 +51,29 @@ describe('Drachenhort', () => {
     expect(layout('klassisch', 5).some((p) => p.kind === 'drache')).toBe(false);
   });
 
-  it('keeps a pull unsecured until the player secures it, which passes the turn', () => {
+  it('lets the highest throw begin, and only the tied throw again', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const g = rollForStart(createGame([...duo, { id: 'c', name: 'C', color: 'z' }], 'schatz', createRng(3)), createRng(seed));
+      let tied = [0, 1, 2];
+      for (const roll of g.startRolls!) {
+        expect(roll.map((v) => v > 0)).toEqual([0, 1, 2].map((i) => tied.includes(i)));
+        tied = tied.filter((i) => roll[i] === Math.max(...roll));
+      }
+      expect(tied).toEqual([g.current]);
+    }
+  });
+
+  it('throws for every match', () => {
     const t = table(['Ada', 'Ben']);
     t.say('c0', { t: 'start' });
+    const g = t.game();
+    const last = g.startRolls!.at(-1)!;
+    expect(g.current).toBe(last.indexOf(Math.max(...last)));
+  });
+
+  it('keeps a pull unsecured until the player secures it, which passes the turn', () => {
+    const t = table(['Ada', 'Ben']);
+    t.start();
     const g = t.game();
     const piece = first(g);
     const worth = layout(g.mode, g.seed)[piece]!.points;
@@ -119,7 +144,7 @@ describe('Drachenhort', () => {
 
   it('only takes the turn from the player on it, and never a piece from the top', () => {
     const t = table(['Ada', 'Ben']);
-    t.say('c0', { t: 'start' });
+    t.start();
     const g = t.game();
     t.say('c1', { t: 'dhAction', action: pulled(g, first(g)) });
     expect(t.last('c1', 'error')!.code).toBe('NOT_YOUR_TURN');
@@ -132,7 +157,7 @@ describe('Drachenhort', () => {
 
   it('starts a new night when something fell, and after the last one the richest wins', () => {
     const t = table(['Ada', 'Ben', 'Cem']);
-    t.say('c0', { t: 'start' });
+    t.start();
     let g = t.game();
     t.say('c0', { t: 'dhAction', action: pulled(g, first(g)) });
     t.say('c0', { t: 'dhAction', action: secure(t.game()) });
@@ -181,7 +206,7 @@ describe('Drachenhort', () => {
 
   it('passes the moving stones on to the others only from the one at work', () => {
     const t = table(['Ada', 'Ben']);
-    t.say('c0', { t: 'start' });
+    t.start();
     const seq = t.game().seq;
     const p = [0, 1, 2, 3, 0, 0, 0, 1];
     t.say('c1', { t: 'dhPose', p, d: 0, seq });
@@ -193,7 +218,7 @@ describe('Drachenhort', () => {
 
   it('lets the host move the stones for a bot and for somebody who is gone', () => {
     const t = table(['Ada', 'Ben'], 'klassisch');
-    t.say('c0', { t: 'start' });
+    t.start();
     let g = t.game();
     t.say('c0', { t: 'dhAction', action: pulled(g, first(g)) });
     g = t.game();
@@ -206,7 +231,7 @@ describe('Drachenhort', () => {
   it('picks bot pieces that may be pulled, and keeps the mode across a reload', () => {
     const t = table(['Ada'], 'klassisch');
     t.say('c0', { t: 'addBot' });
-    t.say('c0', { t: 'start' });
+    t.start();
     const g = t.game();
     expect(g.mode).toBe('klassisch');
     const allowed = takable(g.mode, layout(g.mode, g.seed), posesOf(g), g.gone);

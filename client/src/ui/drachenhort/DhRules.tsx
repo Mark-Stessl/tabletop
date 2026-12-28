@@ -13,7 +13,7 @@ const PICS = Object.fromEntries((['pull', 'loot', 'classic', 'guard', 'fall'] as
 for (const src of Object.values(PICS)) new Image().src = src;
 
 const RULES: { title: string; pic: keyof typeof PICS; text: string }[] = [
-  { title: 'Ziehen', pic: 'pull', text: 'Wer dran ist, packt ein Teil der Ruine mit der Maus und zieht es heraus. Alles außer der obersten Lage ist erlaubt. Du darfst auch erst vorsichtig wackeln und dann ein anderes nehmen. Erst wenn die Ruine ruhig steht, ist der Nächste dran: Fällt sie vorher, zählt es für dich.' },
+  { title: 'Ziehen', pic: 'pull', text: 'Vor jeder Partie wird gewürfelt, der höchste Wurf beginnt. Wer dran ist, packt ein Teil der Ruine mit der Maus und zieht es heraus. Alles außer der obersten Lage ist erlaubt. Du darfst auch erst vorsichtig wackeln und dann ein anderes nehmen. Erst wenn die Ruine ruhig steht, ist der Nächste dran: Fällt sie vorher, zählt es für dich.' },
   { title: 'Klassisch', pic: 'classic', text: 'Das Teil muss wieder oben auf die Ruine. Passt es weiter unten in eine Lücke, leuchtet sie grün: Klick hinein. Wer etwas zum Einsturz bringt, verliert, alle anderen gewinnen.' },
   { title: 'Schatzjagd', pic: 'loot', text: 'Zieh in deinem Zug so viele Teile, wie du dich traust: Balken 1, Stein 2, Goldstein 5 Beute. Alles fliegt in die Truhe neben der Ruine, gehört dir aber erst, wenn du es sicherst. Dann klappt sie zu, und dein Zug ist vorbei.' },
   { title: 'Der Drache', pic: 'guard', text: 'Jedes Teil macht ihn unruhiger, jedes weitere im selben Zug noch mehr. Der Balken unter dem Auge zeigt es: Ab dem Strich kann er jederzeit aufwachen. Öffnet er die Augen, halte still! Wer sich dann bewegt, verliert die offene Beute und den Zug.' },

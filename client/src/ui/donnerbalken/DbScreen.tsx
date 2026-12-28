@@ -7,6 +7,7 @@ import { subscribeDbPoint } from '../../net/dbPointLink';
 import { useTableUp } from '../../net/loading';
 import { GameLoading } from '../LazyScene';
 import { useEarned } from '../MatchCoins';
+import { diceOf } from '../profile/dice';
 import { DbLobby } from './DbLobby';
 import tavern from './tavern.webp';
 import { usePortraits } from './usePortraits';
@@ -103,7 +104,7 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   }, [bookUp, reading]);
 
   useEffect(() => {
-    if (ready && game) post({ db: 'state', game, seats, hostId: room.hostId, playerId: myId });
+    if (ready && game) post({ db: 'state', game, seats, hostId: room.hostId, playerId: myId, dice: diceOf(room.looks) });
   }, [ready, game, seats, room.hostId, myId]);
 
   useEffect(() => {

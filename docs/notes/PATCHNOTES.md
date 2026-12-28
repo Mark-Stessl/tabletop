@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.70.111` · 2026-12-28 · Alle: 🟢 **Neu** · Für jede gespielte Partie gibt es Münzen: gegen Bots mindestens 1, mit echten Mitspielern mindestens 3
+
+- `v1.70.110` · 2026-12-28 · Alle: 🟢 **Neu** · Dein Würfel-Skin ist auch beim Würfeln um den Start zu sehen
+
+- `v1.70.109` · 2026-12-28 · Glutruine: 🟢 **Neu** · Vor jeder Partie wird gewürfelt, der höchste Wurf beginnt
+
+
 - `v1.70.108` · 2026-12-28 · Hoppelstumpf: 🔴 **Fix** · All of the 3 on the winners' podium can be seen
 
 

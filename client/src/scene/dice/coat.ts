@@ -1,6 +1,7 @@
 // A skin over a game's own die: a rounded cube with all six faces in one picture (public/dice, painted by us).
 // The next skin fades in over the last one, so the die never jumps when the turn passes on.
 import * as THREE from 'three';
+import { compiled } from '../bites';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { diceFile } from '../../ui/profile/dice';
@@ -107,7 +108,7 @@ export class DieCoat {
     const mesh: Mesh = new THREE.Mesh(this.geo, m);
     mesh.castShadow = mesh.receiveShadow = true;
     // without the wait the first frame with a new skin would stutter
-    if (this.place) await this.gl.compileAsync(mesh, this.place.camera, this.place.scene).catch(() => undefined);
+    if (this.place) await compiled(this.gl, mesh, this.place.camera, this.place.scene);
     // one picture per frame goes to the graphics card
     if (this.keep) for (const t of [maps.map, maps.stoff, maps.licht]) if (t && !this.dead) {
       this.gl.initTexture(t);

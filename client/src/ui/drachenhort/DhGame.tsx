@@ -14,6 +14,7 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import type { DhSceneHandle } from '../../scene/hort/DhScene';
 import type { Doing, Look, Role } from '../../scene/hort/table';
 import { Banner, BannerPaints, Call, DawnCard, Eye, FINDS, HostMark, Leave, Nights, Ranking, RoomCode, type Gain } from './DhHud';
+import { DhLots } from './DhLots';
 import { DhRules } from './DhRules';
 import NumberFlow from '@number-flow/react';
 import { DhWin } from './DhWin';
@@ -98,12 +99,15 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   }, [dh.seats, away, cur.id]);
 
   const loading = !!room.loading?.length;
-  const liveRole: Role = !playing || loading ? 'watch' : bot || away ? (isHost && (bot || standIn === cur.id) ? 'bot' : 'watch') : cur.id === myId ? 'mine' : 'watch';
+  /** the dice for who begins; nobody moves a stone before they lie still */
+  const [lots, setLots] = useState(() => live.phase === 'play' && live.seq === 0 && !!live.startRolls);
+  const liveRole: Role = !playing || loading || lots ? 'watch' : bot || away ? (isHost && (bot || standIn === cur.id) ? 'bot' : 'watch') : cur.id === myId ? 'mine' : 'watch';
   const role = hold?.role ?? liveRole;
   // the night that ended is held in the same render that brings the next one, so the scene never sees them swap
   const [last, setLast] = useState({ g: live, role: liveRole, seq: dh.eventsSeq });
   if (last.seq !== dh.eventsSeq || last.g !== live || (!hold && last.role !== liveRole)) {
     const dawn = last.seq === dh.eventsSeq ? undefined : dh.events.find((e): e is Dawn => e.type === 'dawn');
+    if (last.seq !== dh.eventsSeq && live.startRolls && dh.events.some((e) => e.type === 'started')) setLots(true);
     if (dawn && last.g !== live) setHold({ g: last.g, role: last.role, dawn });
     setLast({ g: live, role: liveRole, seq: dh.eventsSeq });
   }
@@ -282,7 +286,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
       </Banner>
 
       <div className="dh-bottom">
-        {(playing || fallen) && !hold && (
+        {(playing || fallen) && !hold && !lots && (
           <Call mine={myTurn && !fallen} loud={myTurn && doing === 'idle' && !g.drawn && !look} alarm={myTurn && look === 2}>
             <b>{title}</b>
             {hint && <span>{hint}</span>}
@@ -322,7 +326,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
           open: playing && i === g.current ? g.haul : 0,
           look: room.looks?.[p.id],
           me: p.id === myId,
-          on: playing ? i === g.current : g.winners.includes(p.id),
+          on: playing ? !lots && i === g.current : g.winners.includes(p.id),
           away: dh.seats.some((s) => s.id === p.id && !s.isBot && !s.connected),
         }))}
       />
@@ -335,6 +339,9 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
         {hold && <DawnCard key="dawn" title={hold.dawn.why === 'caught' ? caughtTitle(g, hold.dawn.player, myId) : DAWN[hold.dawn.why]} text={dawnText(hold.dawn, g, myId)} next={hold.dawn.night < drachenhort.NIGHTS ? `Nacht ${hold.dawn.night + 1} beginnt` : 'Das war die letzte Nacht'} />}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {lots && sceneReady && !loading && !hold && live.startRolls && <DhLots key={live.seed} players={live.players} rounds={live.startRolls} myId={myId} looks={room.looks} onDone={() => setLots(false)} />}
+      </AnimatePresence>
       <AnimatePresence>{showWin && <DhWin g={g} myId={myId} looks={room.looks} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>
       <AnimatePresence>{rules && <DhRules onClose={() => setRules(false)} />}</AnimatePresence>
     </div>

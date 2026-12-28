@@ -41,11 +41,21 @@ export function warmPictures() {
   });
 }
 
+/** the skin each player in the room wears */
+export const diceOf = (looks: Record<string, [number, number, number?]> | undefined): Record<string, number> =>
+  Object.fromEntries(Object.entries(looks ?? {}).map(([id, l]) => [id, DICE[l[2] ?? 0] ? (l[2] ?? 0) : 0]));
+
 let worn: Record<string, number> = {};
+/** outside React; 0 = the game's own die */
+export const wornDice = (player: string | undefined) => (player && worn[player]) || 0;
+/** the faces of the skins at the table, loaded before the first throw */
+const faces = new Map<number, HTMLImageElement[]>();
 const listeners = new Set<() => void>();
 /** the looks the room sent: whose die looks how */
 export function wearDice(looks: Record<string, [number, number, number?]> | undefined) {
-  worn = Object.fromEntries(Object.entries(looks ?? {}).map(([id, l]) => [id, DICE[l[2] ?? 0] ? (l[2] ?? 0) : 0]));
+  worn = diceOf(looks);
+  for (const id of Object.values(worn))
+    if (id && !faces.has(id)) faces.set(id, (['farbe', 'licht'] as const).filter((l) => l === 'farbe' || id !== 3).map((l) => Object.assign(new Image(), { src: diceFile(id, l) })));
   listeners.forEach((l) => l());
 }
 export function useWornDice(player: string | null | undefined): number {

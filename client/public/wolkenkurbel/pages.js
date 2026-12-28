@@ -208,7 +208,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
 
   // ---------- who begins ----------
   const PIPS = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
-  const cube = `<span class="cube3">${PIPS.map((at, k) => `<i class="s${k + 1}">${at.map((p) => `<b style="left:${((p - 1) % 3) * 27 + 23}%;top:${Math.floor((p - 1) / 3) * 27 + 23}%"></b>`).join('')}</i>`).join('')}</span>`;
+  const cube = (skin) => `<span class="cube3">${PIPS.map((at, k) => `<i class="dskin s${k + 1}" data-v="${k + 1}"${skin ? ` data-skin="${skin}"` : ''}>${at.map((p) => `<b style="left:${((p - 1) % 3) * 27 + 23}%;top:${Math.floor((p - 1) / 3) * 27 + 23}%"></b>`).join('')}</i>`).join('')}</span>`;
   // how the cube has to lie so that this number faces you
   const LIE = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
   /** Everybody throws one die in front of their balloon; the highest begins. Resolves when the page is gone again. */
@@ -228,7 +228,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
         const bowl = $('.mulde', all[i]), old = $('.wurf', bowl), side = k % 2 ? 1 : -1, delay = k * 90;
         if (old) play(old, [{ scale: 1 }, { scale: 0.01 }], { duration: 180, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'both' }).finished.then(() => old.remove());
         const die = document.createElement('span');
-        die.className = 'wurf', die.innerHTML = cube, bowl.append(die);
+        die.className = 'wurf', die.innerHTML = cube(state.dice?.[players[i].id]), bowl.append(die);
         const [x, y] = LIE[roll[i] - 1], rest = `rotateX(${x}deg) rotateY(${y}deg)`;
         $('.cube3', die).style.transform = rest;
         play($('.cube3', die), [{ transform: `rotateX(${x + 720 + 90 * side}deg) rotateY(${y - side * 540}deg)` }, { transform: rest }], { duration: 1150, delay, easing: 'cubic-bezier(.2,.65,.35,1)' });

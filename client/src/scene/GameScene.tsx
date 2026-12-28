@@ -4,7 +4,7 @@
 import { SCENE_DPR } from './quality';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useWornDice } from '../ui/profile/dice';
+import { useWornDice, wornDice } from '../ui/profile/dice';
 import type { GameEvent } from '@tabletop/shared';
 import type { GameSceneProps } from './contract';
 import { SceneAnimator } from './animator';
@@ -155,6 +155,7 @@ function SceneContent({
       )}
       <Dice
         skin={skin}
+        skinOf={(color) => wornDice(state.players.find((p) => p.color === color)?.id)}
         animator={animator}
         azimuth={azimuth}
         canRoll={canRoll}

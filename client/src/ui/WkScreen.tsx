@@ -4,6 +4,7 @@ import { useTableUp } from '../net/loading';
 import { setVolume, useSoundMuted, useVolumes } from '../audio/sound';
 import { GameLoading } from './LazyScene';
 import { useEarned } from './MatchCoins';
+import { diceOf } from './profile/dice';
 
 interface Props {
   room: RoomInfo;
@@ -63,7 +64,7 @@ export function WkScreen(p: Props) {
     return () => window.removeEventListener('message', handle);
   }, []);
   useEffect(() => {
-    if (booted) page.current?.contentWindow?.postMessage({ wk: 'sync', seats, game, match: room.match, myId, host, hostId: room.hostId, code: room.code, dice: Object.fromEntries(Object.entries(room.looks ?? {}).map(([id, l]) => [id, l[2] ?? 0])), earned, muted, volume }, location.origin);
+    if (booted) page.current?.contentWindow?.postMessage({ wk: 'sync', seats, game, match: room.match, myId, host, hostId: room.hostId, code: room.code, dice: diceOf(room.looks), earned, muted, volume }, location.origin);
   }, [booted, room, seats, game, myId, host, earned, muted, volume]);
   return (
     <>
