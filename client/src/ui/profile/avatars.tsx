@@ -4,6 +4,7 @@
 import { GLIMM_ART, KORA_ART, LUMO_ART } from '../crocodoc/reefArt';
 import type { ReactNode } from 'react';
 import { KRONE_ART } from './kroneArt';
+import { SEA_ART } from './seaArt';
 import { SG_TOKENS, SIX_COLORS } from '@tabletop/shared';
 import { COLOR_HEX } from '../common';
 import { TOKEN_NAME } from '../stadtgold/sg';
@@ -42,8 +43,8 @@ const head = (name: string, guest: number, rarity?: Rarity, price = 0): Entry =>
   tier: rarity && [rarity, price],
 });
 
-/** a head cut from the game's own figure (a ruler of the Krone, a pilot of Wolkenkurbel); without a price it is free */
-const own = (game: 'krone' | 'wolkenkurbel') => (name: string, n: number, rarity?: Rarity, price = 0): Entry => ({
+/** a head cut from the game's own figure (a ruler of the Krone, a pilot of Wolkenkurbel, a dragon of Glutruine); without a price it is free */
+const own = (game: 'krone' | 'wolkenkurbel' | 'glutruine') => (name: string, n: number, rarity?: Rarity, price = 0): Entry => ({
   name,
   node: <image href={`${import.meta.env.BASE_URL}${game}/heads/${n}.webp`} width="256" height="256" />,
   viewBox: '0 0 256 256',
@@ -53,6 +54,8 @@ const own = (game: 'krone' | 'wolkenkurbel') => (name: string, n: number, rarity
 });
 const ruler = own('krone');
 const pilot = own('wolkenkurbel');
+const ember = own('glutruine');
+const sea = (name: keyof typeof SEA_ART, rarity: Rarity, price: number): Entry => ({ name, node: <g dangerouslySetInnerHTML={{ __html: SEA_ART[name] }} />, viewBox: '0 0 64 64', tier: [rarity, price] });
 const sign = (name: keyof typeof KRONE_ART, rarity: Rarity, price: number): Entry => ({ name, node: <g dangerouslySetInnerHTML={{ __html: KRONE_ART[name] }} />, viewBox: '0 0 64 64', photo: true, tier: [rarity, price] });
 
 /** the golden outhouse */
@@ -153,10 +156,10 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
     name: 'Seeschlacht',
     short: 'Seeschlacht',
     list: [
-      ['Kapitän', '<circle cx="32" cy="32" r="28" fill="#0f3a6e"/><circle cx="32" cy="36" r="15" fill="#f2c9a0"/><path d="M8 64 Q10 47 32 47 Q54 47 56 64Z" fill="#f4f7f6"/><path d="M24 47 L32 58 L40 47Z" fill="#3f9bff"/><path d="M30 50 H34 L35 60 H29Z" fill="#14395c"/><path d="M11 53 L19 49 M53 53 L45 49" stroke="#ffc93c" stroke-width="4" stroke-linecap="round"/><path d="M15 29 Q16 12 32 12 Q48 12 49 29 Q32 24 15 29Z" fill="#f4f7f6"/><rect x="14" y="27" width="36" height="5" rx="2" fill="#14395c"/><circle cx="32" cy="21" r="3" fill="#3f9bff"/><circle cx="26" cy="38" r="2.2" fill="#2a2216"/><circle cx="38" cy="38" r="2.2" fill="#2a2216"/><path d="M26 44 Q32 48 38 44" fill="none" stroke="#2a2216" stroke-width="2" stroke-linecap="round"/>'],
-      ['Anker', '<circle cx="32" cy="32" r="28" fill="#123f78"/><circle cx="32" cy="14" r="5" fill="none" stroke="#bfe3ff" stroke-width="3.4"/><path d="M32 19 V50 M23 26 H41" stroke="#bfe3ff" stroke-width="3.6" stroke-linecap="round"/><path d="M12 38 Q14 54 32 54 Q50 54 52 38" fill="none" stroke="#bfe3ff" stroke-width="3.6" stroke-linecap="round"/><path d="M12 38 l-4 4 M12 38 l6 2 M52 38 l4 4 M52 38 l-6 2" stroke="#bfe3ff" stroke-width="3.4" stroke-linecap="round"/>'],
+      ['Kapitän', '<circle cx="32" cy="32" r="28" fill="#0f3a6e"/><path d="M4 64 Q5 51 22 48.500 H42 Q59 51 60 64Z" fill="#f4f7f6"/><path d="M27 38 H37 V49 L32 54 L27 49Z" fill="#d9a87c"/><path d="M22 48 L27 45.500 L32 53 L37 45.500 L42 48 L34 60 H30Z" fill="#3f9bff"/><path d="M30.200 53 H33.800 L35 62 H29Z" fill="#14395c"/><path d="M8.500 54.500 L18 50.500 M55.500 54.500 L46 50.500" stroke="#ffc93c" stroke-width="4" stroke-linecap="round"/><circle cx="19" cy="31" r="3" fill="#e4b48a"/><circle cx="45" cy="31" r="3" fill="#e4b48a"/><path d="M19 26 H45 V32 Q45 44.500 32 44.500 Q19 44.500 19 32Z" fill="#f2c9a0"/><circle cx="26.500" cy="30.500" r="2.100" fill="#2a2216"/><circle cx="37.500" cy="30.500" r="2.100" fill="#2a2216"/><path d="M27 37 Q32 40.500 37 37" fill="none" stroke="#2a2216" stroke-width="2" stroke-linecap="round"/><path d="M15.500 21 Q15 8.500 32 8.500 Q49 8.500 48.500 21 Q32 17 15.500 21Z" fill="#f4f7f6"/><path d="M17 20 Q32 16 47 20 V25 Q32 21.500 17 25Z" fill="#14395c"/><path d="M18 24.700 Q32 21.300 46 24.700 Q43 28 32 27 Q21 28 18 24.700Z" fill="#0a2036"/><circle cx="32" cy="16" r="3" fill="#ffc93c"/>'],
+      ['Anker', '<circle cx="32" cy="32" r="28" fill="#123f78"/><g transform="translate(32 32.500) scale(.72) translate(-32 -32.500)"><circle cx="32" cy="13" r="5" fill="none" stroke="#bfe3ff" stroke-width="4"/><path d="M32 18 V55 M22 25.500 H42" stroke="#bfe3ff" stroke-width="4.600" stroke-linecap="round"/><path d="M13 39 Q15 55 32 55 Q49 55 51 39" fill="none" stroke="#bfe3ff" stroke-width="4.600" stroke-linecap="round"/><path d="M8 44 L12.500 34 L20 42Z M56 44 L51.500 34 L44 42Z" fill="#bfe3ff" stroke="#bfe3ff" stroke-width="2" stroke-linejoin="round"/></g>'],
       ['Kanonenboot', '<circle cx="32" cy="32" r="28" fill="#0f3a6e"/><path d="M8 36 H56 L50 48 H14Z" fill="#8fa6bd"/><path d="M8 36 H56 L55 39 H9Z" fill="#d6483a"/><rect x="24" y="25" width="20" height="11" rx="2" fill="#e8f0f7"/><rect x="28" y="15" width="6" height="10" fill="#8fa6bd"/><rect x="31" y="6" width="2" height="10" fill="#4a5f78"/><path d="M33 6 h10 l-3 3 l3 3 h-10Z" fill="#8fd3ff"/><rect x="26" y="28" width="4" height="4" fill="#3f9bff"/><rect x="34" y="28" width="4" height="4" fill="#3f9bff"/><path d="M4 52 Q14 46 24 52 T44 52 T60 52 V60 H4Z" fill="#1f5fa8"/>'],
-      ['Leuchtturm', '<circle cx="32" cy="32" r="28" fill="#0b2c5c"/><path d="M24 54 L28 22 H36 L40 54Z" fill="#f4f7f6"/><path d="M26 44 H38 L39 36 H27Z M28 30 H36 L36.800 24 H28.800Z" fill="#d6483a"/><rect x="26" y="14" width="12" height="8" rx="1.500" fill="#ffd45a"/><path d="M26 14 L32 8 L38 14Z" fill="#14395c"/><path d="M22 18 L2 12 M42 18 L62 12 M22 20 L4 22 M42 20 L60 22" stroke="#ffe9a0" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M4 56 Q14 50 24 56 T44 56 T60 56 V62 H4Z" fill="#1f5fa8"/>'],
+      ['Leuchtturm', '<circle cx="32" cy="32" r="28" fill="#0b2c5c"/><path d="M29 17.500 L4 8 V27Z M35 17.500 L60 8 V27Z" fill="#ffe9a0" opacity=".38"/><path d="M4 53 Q11 49 18 52 T32 52 T46 52 T60 52 V64 H4Z" fill="#1f5fa8"/><path d="M15 55 Q17 47 25 46 H40 Q48 47 50 55 Q32 60 15 55Z" fill="#5d6b7a"/><path d="M15 55 Q17 47 25 46 H31 Q22 49 21 56.500 Q17 56 15 55Z" fill="#7d8c9b"/><path d="M23.500 49 L27 24 H37 L40.500 49 Q32 52 23.500 49Z" fill="#f4f7f6"/><path d="M26 31.200 H38 L38.800 37 H25.200Z M24.400 43 H39.600 L40.500 49 Q32 52 23.500 49Z" fill="#d6483a"/><path d="M34.500 24 H37 L40.500 49 Q38 50.300 35.500 50.600Z" fill="#0b2c5c" opacity=".16"/><rect x="24" y="21.500" width="16" height="3.400" rx="1.500" fill="#14395c" stroke="#8fb4d8" stroke-width="1"/><rect x="27.500" y="13" width="9" height="8.600" fill="#ffd45a"/><path d="M32 13 V21.600" stroke="#c98a10" stroke-width="1.300"/><path d="M25.500 13.500 Q27 7.500 32 6.500 Q37 7.500 38.500 13.500Z" fill="#d6483a"/><circle cx="32" cy="6" r="1.600" fill="#ffd45a"/><path d="M30 51 V46.500 Q32 43.500 34 46.500 V51Z" fill="#14395c"/><path d="M6 57 Q12 54 18 57 T31 57 T44 57 T57 57" fill="none" stroke="#8fd3ff" stroke-width="1.800" stroke-linecap="round"/>'],
     ],
   },
   {
@@ -254,6 +257,38 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       pilot('Pip', 5, 'legendaer', 500),
     ],
   },
+  {
+    // appended last, like every new set. All locked until the coins are tested
+    id: 'glutruine',
+    name: 'Glutruine',
+    short: 'Glutruine',
+    list: [
+      ember('Glut', 0, 'gewoehnlich', 100),
+      ember('Moos', 1, 'gewoehnlich', 100),
+      ember('Goldstein', 2, 'gewoehnlich', 100),
+      ember('Fackel', 3, 'gewoehnlich', 100),
+      ember('Frost', 4, 'selten', 250),
+      ember('Drachenei', 5, 'selten', 250),
+      ember('Nachtschwinge', 6, 'legendaer', 500),
+      ember('Aurum', 7, 'legendaer', 500),
+    ],
+  },
+  {
+    // more for Flutwacht, at the end for the same reason; the set above lends the name
+    id: 'mensch',
+    name: '',
+    short: '',
+    list: [
+      sea('Segelboot', 'gewoehnlich', 100),
+      sea('Rettungsring', 'gewoehnlich', 100),
+      sea('Schlepper', 'gewoehnlich', 100),
+      sea('Möwe', 'selten', 250),
+      sea('Kanone', 'selten', 250),
+      sea('Rückenwind', 'selten', 250),
+      sea('Strömung', 'legendaer', 500),
+      sea('Goldboot', 'legendaer', 500),
+    ],
+  },
 ];
 
 /** what the n-th figure of a game costs once the shop is there; the animals are free */
@@ -265,7 +300,9 @@ export interface AvatarItem {
   name: string;
   art: ReactNode;
   viewBox: string;
-  /** covers its plate to the rim: photos, and drawings that bring their own ground. Locked ones are dimmed, a silhouette would be a plain square */
+  /** drawings on a ground of their own: only the figure, for the silhouette while it is locked */
+  shape?: ReactNode;
+  /** covers its plate to the rim: photos, and drawings that bring their own ground. Locked photos are dimmed, a silhouette would be a plain square */
   round: boolean;
   rarity: Rarity;
   /** coins; 0 = free */
@@ -291,16 +328,20 @@ export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({
   const [rarity, price] = free ? (['frei', 0] as const) : (own?.tier ?? TIERS[top ? TIERS.length - 1 : (set === 'crocodoc' || set === 'zinnenwacht' ? n - 1 : n) % TIERS.length]!);
   // the disc becomes a whole ground, so the picture also reaches the corners of a square slot
   const drawn = Array.isArray(e) ? (DISCS[index] ? e[1].replace(/<circle cx="32" cy="32" r="\d+" fill="(#\w+)"\/>/, '<rect width="64" height="64" fill="$1"/>') : e[1]) : '';
+  // the swirl is its disc: without it a quarter would be missing
+  const shape = index === 33 ? <circle cx="32" cy="32" r="26" /> : Array.isArray(e) && DISCS[index] ? <g dangerouslySetInnerHTML={{ __html: e[1].replace(/<circle cx="32" cy="32" r="\d+" fill="#\w+"\/>/, '') }} /> : undefined;
   const look = Array.isArray(e) ? { name: e[0], art: <g dangerouslySetInnerHTML={{ __html: drawn }} />, viewBox: '0 0 64 64', photo: false } : { name: e.name, art: e.node, viewBox: e.viewBox, photo: !!e.photo };
   const [x, y, r] = DISCS[index] ? [32, 32, DISCS[index]!] : (FRAMES[index] ?? [0, 0, 0]);
   const half = DISCS[index] ? r : r * 1.07;
   const viewBox = r ? `${x - half} ${y - half} ${half * 2} ${half * 2}` : look.viewBox;
-  return { name: look.name, art: look.art, viewBox, round: look.photo || !!DISCS[index], set, index, rarity, price };
+  return { name: look.name, art: look.art, shape, viewBox, round: look.photo || !!DISCS[index], set, index, rarity, price };
 });
 
 /** sets whose locked figures can be bought now (the database list is supabase/shop.sql) */
 // Donnerbalken opens later: add 'donnerbalken' here and take the comment off its rows in supabase/shop.sql
 export const SHOP_SETS: string[] = ['mensch'];
+/** the newer Flutwacht figures wait like all the others: the database does not sell them yet */
+export const inShop = (a: AvatarItem) => SHOP_SETS.includes(a.set) && a.index < 100;
 
 export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id && a.name) })).filter((s) => s.name && s.items.length);
 
@@ -326,8 +367,10 @@ export const PROFILE_COLORS: { name: string; hex: string; price: number }[] = [
 const EDGED = ['tiere', 'mensch', 'hoppel', 'zinnenwacht'];
 const OUTLINE = { filter: ['1px 0', '-1px 0', '0 1px', '0 -1px'].map((o) => `drop-shadow(${o} 0 #1d2226)`).join(' ') };
 
-export function Avatar({ index, className = '' }: { index: number; className?: string }) {
+/** `shadow`: only the outline of the figure counts, so its ground is left out */
+export function Avatar({ index, className = '', shadow = false }: { index: number; className?: string; shadow?: boolean }) {
   const a = AVATARS[index] ?? AVATARS[0]!;
+  if (shadow && a.shape) return <svg viewBox="0 0 64 64" className={className} aria-hidden="true">{a.shape}</svg>;
   return (
     <svg viewBox={a.viewBox} className={`${a.round ? 'rounded-[28%]' : ''} ${className}`} aria-hidden="true">
       {EDGED.includes(a.set) ? <g style={OUTLINE}>{a.art}</g> : a.art}

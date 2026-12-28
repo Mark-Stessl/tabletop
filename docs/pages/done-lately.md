@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ Eight Flutwacht avatars from the sea chart and eight for Glutruine (dragons, gold, torch, egg)
 - ✅ Lobbies: the way back and the host badge sit inside every card, sharp pictures of the real tables behind them, four-letter room codes, one online dot for all
 - ✅ Orakel lobby with three tarot cards, Donnerbalken lobby with hanging wooden signs
 - ✅ Twelve avatars for Die zersplitterte Krone: the six rulers and six own signs

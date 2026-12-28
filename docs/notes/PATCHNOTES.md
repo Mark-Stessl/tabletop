@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.70.67` · 2026-12-28 · Seeschlacht: 🟡 **Überarbeitung** · Kapitän, Anker und Leuchtturm neu gezeichnet; gesperrte Avatare sind hier und in Farbblitz wieder nur als Umriss zu sehen
+
+- `v1.70.66` · 2026-12-28 · Glutruine: 🟢 **Neu** · Acht Avatare: fünf Drachen, Goldstein, Fackel und Drachenei
+
+- `v1.70.65` · 2026-12-28 · Flutwacht: 🟢 **Neu** · Acht neue Avatare von der Seekarte: Segelboot, Rettungsring, Schlepper, Möwe, Kanone, Rückenwind, Strömung und Goldboot
+
+
 # 🚀 `v1.70.64` · 2026-12-28 · Alle: Ballons, Beute und eine Burg bei Nacht
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
