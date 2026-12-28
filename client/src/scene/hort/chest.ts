@@ -739,7 +739,8 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
       shine.intensity = heap.visible ? (heap.count / COINS) * 9 * (1 + Math.sin(time * 5) * 0.06) : 0;
       eye.emissiveIntensity = 0.4 + (heap.count / COINS) * 1.6 + Math.sin(time * 2.2) * 0.25;
       const [x, y] = screen(place.localToWorld(v(0, -0.4, D / 2 + 0.1)));
-      label.style.transform = `translate(${x}px,${y}px) translate(-50%,-20%)`;
+      // never behind the banner at the bottom
+      label.style.transform = `translate(${x}px,${Math.min(y, el.clientHeight - 206)}px) translate(-50%,-20%)`;
       label.style.opacity = shown && heap.visible ? '1' : '0';
       if (sum.textContent !== String(shown)) sum.textContent = String(shown);
       if (whose.textContent !== owner) whose.textContent = owner;
