@@ -32,6 +32,7 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🔴 All of the 3 on the winners' podium can be seen <sub>v1.70.108</sub>
 - 🔴 Changing to the Schlucht map no longer stutters; the winner page shows your coins, and the rabbits on the podium wear their players' colours <sub>v1.70.107</sub>
 - 🟢 Dritte Karte Schlucht – über Hängebrücken mit Falltüren bis zur Eichel am Wasserfall <sub>v1.70.103</sub>
 

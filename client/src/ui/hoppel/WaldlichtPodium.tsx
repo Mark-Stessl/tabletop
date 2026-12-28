@@ -44,7 +44,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  const map=new T.CanvasTexture(cn);map.colorSpace=T.SRGBColorSpace;maps.push(map)
  const mat=new T.MeshBasicMaterial({map,transparent:true});materials.set('medal'+rank,mat)
  const size=rank===0?22:17,geo=new T.PlaneGeometry(size,size);owned.add(geo)
- let o=new T.Mesh(geo,mat);p.add(o);o.position.set(0,h-14,r+3.8);o.rotation.x=-.14
+ let o=new T.Mesh(geo,mat);p.add(o);o.position.set(0,h-(rank?11.5:14),r+3.8);o.rotation.x=-.14
  }
  function log(x:number,h:number,r:number,z:number,rank:number){
  const p=group(scene,x,0,z)
@@ -81,7 +81,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  }
  const animate:((t:number)=>void)[]=[]
  players.slice(0,3).forEach(({seat,color},rank)=>{
- const x=players.length===2?(rank?-36:36):[0,-64,64][rank]!,h=[43,31,23][rank]!,z=rank?0:8,r=rank?28:33
+ const x=players.length===2?(rank?-36:36):[0,-64,64][rank]!,h=[45,35,29][rank]!,z=rank?0:8,r=rank?28:33
  const stump=log(x,h,r,z,rank)
  const shadow=oval(scene,x,h+2.42,z,18,.4,16,'#9b5521')
  const body=group(scene,x,h+2.6,z),scale=rank?.86:1.00

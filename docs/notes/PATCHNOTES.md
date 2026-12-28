@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.108` · 2026-12-28 · Hoppelstumpf: 🔴 **Fix** · All of the 3 on the winners' podium can be seen
+
+
 - `v1.70.107` · 2026-12-28 · Hoppelstumpf: 🔴 **Fix** · Changing to the Schlucht map no longer stutters; the winner page shows your coins, and the rabbits on the podium wear their players' colours
 
 - `v1.70.106` · 2026-12-28 · Flutwacht: 🔴 **Fix** · Changing between Seekarte and Hafenstadt in the lobby no longer stutters
