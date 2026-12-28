@@ -27,7 +27,7 @@ window.wkStartBook = () => {
     [side('deck', 'Der Stapel', 'Einzelne Karten ziehst du von selbst. Leuchtet der Stapel, klick ihn an: Dann darfst du aus zwei Karten wählen.'),
       '<h2>So bekommst du Karten</h2><ol class="steps">' + step(2, 'Zum Start', 'Jeder beginnt mit zwei Karten.') + step('+1', 'Alle drei Züge', 'Nach je drei eigenen Zügen kommt eine dazu.') + step('+1', 'Neue Insel', 'Wenn du eine Insel zum ersten Mal erreichst.') + step('+1', 'Großer Absturz', 'Nach einem Sturz über 15 Felder.') + '</ol><p class="note">Höchstens sechs Karten auf der Hand.</p>'],
     [cards('Schneller voran', [1, 15, 13, 12, 6, 5]), cards('Gegner und Ballons', [2, 7, 14, 4, 3, 9])],
-    [cards('Schutz und Gold', [0, 8, 17, 16, 10, 11]),
+    [cards('Schutz und Gold', [0, 8, 17, 16, 10, 11, 18]),
       '<h2>Ein Zug zum Mitrechnen</h2><ol class="steps">' + step(1, 'Du stehst auf Feld 36', 'und spielst die Karte Turbinen: 4 Felder extra.') + step(2, 'Du würfelst eine 4', '4 vom Würfel und 4 von den Turbinen sind 8. Du ziehst auf Feld 44.') + step(3, 'Feld 44 ist ein Ballon', 'Er trägt dich 16 Felder weiter auf Feld 60.') + '</ol>' + chain('<b>36</b>', '<b>44</b>', pic('f8', 'field'), '<b class="win">60</b>') + '<p class="note">24 Felder in einem einzigen Zug.</p>'],
   ];
   let at = 0, busy = null;

@@ -6,8 +6,6 @@ import { audioOut, getVolumes, subscribeSound } from '../../audio/sound';
 import * as stones from './stones';
 import type { Body } from './stones';
 
-const STYLE = stones.STYLES.A;
-
 function out() {
   const a = audioOut();
   return a && a.ctx.state === 'running' && !document.hidden ? a : null;
@@ -27,7 +25,7 @@ function prepare() {
     if (e.data) made.set(e.data.name, e.data.data);
     else worker.terminate();
   };
-  worker.postMessage(STYLE);
+  worker.postMessage(null);
 }
 
 /** nothing yet while it is still being worked out */
@@ -43,10 +41,10 @@ function bufferOf(ctx: BaseAudioContext, name: string) {
 }
 
 /** the yard around the ruin: everything goes out dry and once more through its walls */
-let yard: { ctx: AudioContext; in: GainNode; full: boolean } | null = null;
+let yard: { ctx: AudioContext; in: GainNode; walls: GainNode; full: boolean } | null = null;
 function yardOf({ ctx, out: to }: { ctx: AudioContext; out: AudioNode }) {
   if (yard?.ctx !== ctx) {
-    yard = { ctx, in: ctx.createGain(), full: false };
+    yard = { ctx, in: ctx.createGain(), walls: ctx.createGain(), full: false };
     yard.in.connect(to);
   }
   const ears = yard.full ? [] : [made.get('yard-l'), made.get('yard-r')].map((x) => x && stones.atRate(x, ctx.sampleRate));
@@ -57,12 +55,10 @@ function yardOf({ ctx, out: to }: { ctx: AudioContext; out: AudioNode }) {
     const walls = ctx.createConvolver();
     walls.normalize = false;
     walls.buffer = both;
-    const wet = ctx.createGain();
-    wet.gain.value = STYLE.room;
-    yard.in.connect(walls).connect(wet).connect(to);
+    yard.walls.connect(walls).connect(to);
     yard.full = true;
   }
-  return yard.in;
+  return yard;
 }
 
 /** a voice per call; `rate` above 1 is a smaller piece, `side` -1..1 is left to right */
@@ -78,7 +74,11 @@ function playTake(name: string, gain: number, rate = 1, at = 0, side = 0) {
   g.gain.value = gain * getVolumes().sfx;
   const pan = ctx.createStereoPanner();
   pan.pan.value = side;
-  src.connect(g).connect(pan).connect(yardOf(a));
+  const around = yardOf(a);
+  const wet = ctx.createGain();
+  wet.gain.value = stones.styleOf(name).room;
+  src.connect(g).connect(pan).connect(around.in);
+  pan.connect(wet).connect(around.walls);
   src.start(ctx.currentTime + at);
 }
 
@@ -151,7 +151,10 @@ export function grinder() {
         src.loop = true;
         const gain = ctx.createGain();
         gain.gain.value = 0;
-        src.connect(gain).connect(yardOf(a));
+        const wet = ctx.createGain();
+        wet.gain.value = 0.14;
+        src.connect(gain).connect(yardOf(a).in);
+        gain.connect(wet).connect(yardOf(a).walls);
         src.start(0, Math.random() * 2.5);
         return { src, gain };
       });

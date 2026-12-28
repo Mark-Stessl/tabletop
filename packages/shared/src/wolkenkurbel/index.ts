@@ -31,7 +31,10 @@ export const CARD = {
   slipstream: 15,
   swap: 16,
   skids: 17,
+  magnet: 18,
 } as const;
+/** what a gold field gives */
+export const GOLD: readonly number[] = [CARD.sun, CARD.anchor, CARD.magnet];
 const COMMON = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17];
 
 /** where a balloon or a storm leads */
@@ -162,6 +165,9 @@ function deal(rng: Rng, hand: number[], except = -1): number {
   const pool = COMMON.filter((c) => c !== except);
   return pool[rng.int(0, pool.length - 1)]!;
 }
+function dealFrom(rng: Rng, hand: number[], why: Why): number {
+  return why === 'gold' ? GOLD[rng.int(0, GOLD.length - 1)]! : deal(rng, hand);
+}
 function dealTwo(rng: Rng, hand: number[]): number[] {
   const first = deal(rng, hand);
   return [first, deal(rng, hand, first)];
@@ -183,6 +189,7 @@ export function choices(s: Table, card: number): ({ target: number } | { field: 
     case CARD.chute:
       return [];
     case CARD.crane:
+    case CARD.magnet:
       return others((p) => p.pos > 1);
     case CARD.pirates:
       return others((p) => p.cards > 0);
@@ -217,6 +224,21 @@ export function stepsFor(active: number | null, wind: boolean, rolled: number): 
 
 /** where a storm ends when the wind has changed: as far up as it would have thrown you down */
 export const liftFrom = (f: number) => Math.min(GOAL, 2 * f - rides[f]!);
+
+/** where the crane and the magnet set somebody down */
+export const pulledTo = (pos: number) => Math.max(1, pos - 3);
+
+/** where somebody ends who is set down on `f` and has no parachute */
+export function restFrom(s: Pick<State, 'locks' | 'turn'>, f: number): number {
+  for (const seen = new Set<number>(); rides[f] && !seen.has(f); ) {
+    seen.add(f);
+    if (isLocked(s, f)) {
+      if (fieldAt(f) === 'balloon') return f;
+      f = liftFrom(f);
+    } else f = rides[f]!;
+  }
+  return f;
+}
 
 // ---------- the game ----------
 
@@ -281,13 +303,17 @@ function travel(s: State, p: number, to: number, by: Extract<Event, { type: 'mov
   who.pos = to;
 }
 
-/** the field the player stands on takes effect, and the next one after every ride, until something has to be decided */
-function land(s: State, rng: Rng): void {
-  const p = s.current;
+/**
+ * The field a player stands on takes effect, and the next one after every ride, until something has to be decided.
+ * Whoever was dragged there out of turn has nothing to decide: the parachute opens by itself, the cards just come.
+ */
+function land(s: State, rng: Rng, p = s.current): void {
   const me = s.players[p]!;
+  const dragged = p !== s.current;
+  const played = dragged ? null : s.active;
   for (;;) {
     const at = me.pos;
-    if (at === GOAL) return win(s);
+    if (at === GOAL) return win(s, p);
     if (s.chain.includes(at)) {
       s.events.push({ type: 'stay', p, why: 'loop' });
       break;
@@ -295,7 +321,7 @@ function land(s: State, rng: Rng): void {
     s.chain.push(at);
     const field = fieldAt(at);
     if (field === 'balloon') {
-      if (isLocked(s, at) && s.active !== CARD.tools) {
+      if (isLocked(s, at) && played !== CARD.tools) {
         s.events.push({ type: 'stay', p, why: 'locked' });
         break;
       }
@@ -308,47 +334,60 @@ function land(s: State, rng: Rng): void {
         continue;
       }
       if (me.hand.includes(CARD.chute)) {
+        if (dragged) {
+          openChute(s, p);
+          break;
+        }
         s.ask = { kind: 'chute', from: at, to: rides[at]! };
         return;
       }
-      fall(s, rng);
+      fall(s, rng, p);
       continue;
     }
     if (field === 'card' || field === 'gold' || field === 'post') {
       const why = field === 'card' ? 'field' : field;
       if (me.hand.length < HAND_LIMIT) {
+        if (dragged) {
+          give(s, p, dealFrom(rng, me.hand, why), why);
+          break;
+        }
         s.ask = { kind: 'draw', why };
         return;
       }
       s.events.push({ type: 'full', p, why });
     } else if (field === 'wind') {
-      if (s.active === CARD.skids) s.events.push({ type: 'stay', p, why: 'skids' });
+      if (played === CARD.skids) s.events.push({ type: 'stay', p, why: 'skids' });
       else {
         me.wind = true;
         s.events.push({ type: 'wind', p });
       }
     } else if (field === 'toll') {
-      if (s.active === CARD.skids) s.events.push({ type: 'stay', p, why: 'skids' });
+      if (played === CARD.skids) s.events.push({ type: 'stay', p, why: 'skids' });
       else if (!me.hand.length) s.events.push({ type: 'stay', p, why: 'noCards' });
       else discard(s, { card: me.hand.splice(rng.int(0, me.hand.length - 1), 1)[0]!, p, as: 'toll' });
     }
     break;
   }
-  settle(s, rng);
+  settle(s, rng, p);
 }
-function fall(s: State, rng: Rng): void {
-  const at = s.players[s.current]!.pos;
+function fall(s: State, rng: Rng, p = s.current): void {
+  const at = s.players[p]!.pos;
   const to = rides[at]!;
-  travel(s, s.current, to, 'storm');
-  if (at - to > 15) bonus(s, s.current, 'fall', rng);
+  travel(s, p, to, 'storm');
+  if (at - to > 15) bonus(s, p, 'fall', rng);
+}
+function openChute(s: State, p: number): void {
+  const { hand } = s.players[p]!;
+  hand.splice(hand.indexOf(CARD.chute), 1);
+  discard(s, { card: CARD.chute, p, as: 'chute' });
 }
 
 /** the chain is over: reward new levels, then the next player (or back to the roll after a card) */
-function settle(s: State, rng: Rng): void {
-  const me = s.players[s.current]!;
+function settle(s: State, rng: Rng, p = s.current): void {
+  const me = s.players[p]!;
   while (me.high < Math.floor((me.pos - 1) / 20)) {
     me.high += 1;
-    bonus(s, s.current, 'level', rng);
+    bonus(s, p, 'level', rng);
   }
   s.chain = [];
   if (s.rolled) nextTurn(s, rng);
@@ -365,11 +404,11 @@ function nextTurn(s: State, rng: Rng): void {
   // everybody gets a card after every three turns of their own
   if (s.turn >= 3 * n && s.turn % (3 * n) < n) bonus(s, s.current, 'round', rng);
 }
-function win(s: State): void {
+function win(s: State, p: number): void {
   s.phase = 'gameOver';
   s.chain = [];
-  s.winner = s.players[s.current]!.id;
-  s.events.push({ type: 'win', p: s.current });
+  s.winner = s.players[p]!.id;
+  s.events.push({ type: 'win', p });
 }
 
 function walk(s: State, rolled: number, rng: Rng): void {
@@ -397,7 +436,7 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
         s.ask = { kind: 'pick', why: 'post', cards: dealTwo(rng, me.hand) };
         return s;
       }
-      give(s, p, ask.why === 'gold' ? rng.int(CARD.sun, CARD.anchor) : deal(rng, me.hand), ask.why);
+      give(s, p, dealFrom(rng, me.hand, ask.why), ask.why);
       settle(s, rng);
       return s;
     }
@@ -415,8 +454,7 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
     }
     if (ask.kind === 'chute' && a.type === 'chute') {
       if (a.open) {
-        me.hand.splice(me.hand.indexOf(CARD.chute), 1);
-        discard(s, { card: CARD.chute, p, as: 'chute' });
+        openChute(s, p);
         settle(s, rng);
       } else {
         fall(s, rng);
@@ -458,11 +496,15 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
     card,
     p,
     as: 'play',
-    ...([CARD.crane, CARD.pirates, CARD.brake].includes(card as 2) ? { target } : [CARD.thunder, CARD.shift].includes(card as 4) ? { field } : card === CARD.reverse ? { steps } : {}),
+    ...([CARD.crane, CARD.pirates, CARD.brake, CARD.magnet].includes(card as 2) ? { target } : [CARD.thunder, CARD.shift].includes(card as 4) ? { field } : card === CARD.reverse ? { steps } : {}),
   });
   switch (card) {
     case CARD.crane:
-      travel(s, target, Math.max(1, s.players[target]!.pos - 3), 'crane');
+      travel(s, target, pulledTo(s.players[target]!.pos), 'crane');
+      break;
+    case CARD.magnet:
+      travel(s, target, pulledTo(s.players[target]!.pos), 'crane');
+      land(s, rng, target);
       break;
     case CARD.pirates: {
       const from = s.players[target]!.hand;
@@ -535,7 +577,7 @@ function worth(s: State, n: number): number {
 }
 
 /** the cards a bot likes to play, the best first */
-const LIKES = [10, 11, 1, 6, 12, 13, 15, 2, 7, 14, 16, 8, 4, 9, 17];
+const LIKES = [10, 11, 18, 1, 6, 12, 13, 15, 2, 7, 14, 16, 8, 4, 9, 17];
 
 export function botAction(s: State): Action | null {
   if (s.phase !== 'play') return null;
@@ -559,7 +601,13 @@ export function botAction(s: State): Action | null {
       const card = me.hand.indexOf(like);
       if (card < 0) continue;
       // balloons to lock and storms to turn: only those still ahead
-      const c = choices(table, like).filter((x) => x === null || !('field' in x) || x.field > me.pos)[0];
+      let ways = choices(table, like).filter((x) => x === null || !('field' in x) || x.field > me.pos);
+      if (like === CARD.magnet) {
+        // whoever it throws back furthest; a balloon would only help them
+        const loss = (x: (typeof ways)[number]) => (x && 'target' in x ? s.players[x.target]!.pos - restFrom(s, pulledTo(s.players[x.target]!.pos)) : 0);
+        ways = ways.filter((x) => loss(x) > 0).sort((a, b) => loss(b) - loss(a));
+      }
+      const c = ways[0];
       if (c !== undefined) return { seq, type: 'play', card, ...c };
     }
   }

@@ -9,6 +9,14 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
+<summary><b>Montag, 28. Dezember</b> · 2 Änderungen</summary>
+
+- 🟡 **Glutruine** · Neue Klänge für Ziehen, Drache, Beute und Züge <sub>v1.70.55</sub>
+- 🟢 **Wolkenkurbel** · Goldkarte Goldmagnet. Sie zieht einen Gegner 3 Felder zurück, und das Feld dort wirkt auf ihn. Ziele wählst du direkt am Spielfeld <sub>v1.70.54</sub>
+
+</details>
+
+<details>
 <summary><b>Sonntag, 27. Dezember</b> · 22 Änderungen</summary>
 
 - 🟡 **Glutruine** · alle Klänge von Grund auf neu berechnet <sub>v1.70.53</sub>
