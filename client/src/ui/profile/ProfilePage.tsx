@@ -70,7 +70,7 @@ const FILL = 'size-full !rounded-[10px]';
 const CARD = 'relative rounded-[26px] [background:linear-gradient(180deg,#221810,#17100a)] [box-shadow:inset_0_1px_0_#ffffff33,0_0_0_1px_#f7d98a55,0_40px_70px_-30px_#000]';
 /** behind it: an arch in my colour with a gold edge, game pieces pressed into it (still layers, no animation) */
 const ARCH = 'absolute left-[-30vw] right-[-30vw] top-[-62vh] h-[122vh] rounded-[50%] [background:radial-gradient(40%_34%_at_50%_66%,#ffffff4d,#0000_70%),linear-gradient(180deg,color-mix(in_srgb,var(--pf-me)_70%,#000)_45%,var(--pf-me)_75%,color-mix(in_srgb,var(--pf-me)_78%,#fff)_100%)] [box-shadow:0_2px_0_#f7d98a,0_8px_0_#17100a,0_9px_0_#f7d98a66,0_40px_90px_-20px_color-mix(in_srgb,var(--pf-me)_70%,#0000)]';
-const PIECES = 'absolute inset-x-0 top-0 h-[55vh] opacity-[0.14] [mask-image:linear-gradient(180deg,#000_45%,#0000)]';
+const PIECES = 'absolute inset-x-0 top-0 h-[55vh] [transition:opacity_0.7s_cubic-bezier(0.4,0,0.2,1)] [mask-image:linear-gradient(180deg,#000_45%,#0000)]';
 /** pawn, die, star and card, tiled; a style value because Tailwind would leave its "_" inside url() */
 const PIECES_ART = `url("data:image/svg+xml,${encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='white'><path d='M40 18a10 10 0 0 1 6 18l8 24H26l8-24a10 10 0 0 1 6-18Z'/><path fill-rule='evenodd' d='M122 104h28a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-28a6 6 0 0 1-6-6v-28a6 6 0 0 1 6-6Zm8 8a5 5 0 1 0 .1 0Zm12 14a5 5 0 1 0 .1 0Z'/><path d='M136 22l6 13 14 2-10 10 3 14-13-7-13 7 3-14-10-10 14-2Z'/><rect x='30' y='108' width='26' height='38' rx='4' transform='rotate(-14 43 127)'/></svg>",
@@ -177,7 +177,6 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
       setBurst(0);
       setPeek(null);
       void saveLook({ [kind]: i });
-      toast.success(`${{ avatar: AVATARS, color: PROFILE_COLORS, dice: DICE }[kind][i]!.name} gehört dir`);
     } else {
       setUnlocked(null);
       toast.error(result === 'poor' ? 'Zu wenige Münzen' : 'Kauf hat nicht geklappt');
@@ -229,7 +228,9 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
         <div className="relative min-h-full overflow-clip">
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
           <div className={ARCH} />
-          <div className={PIECES} style={{ backgroundImage: PIECES_ART, ...(pale && { filter: 'brightness(0)', opacity: 0.2 }) }} />
+          {/* white ones and dark ones: they pass into each other as slowly as the colour behind them */}
+          <div className={PIECES} style={{ backgroundImage: PIECES_ART, opacity: pale ? 0 : 0.14 }} />
+          <div className={`${PIECES} [filter:brightness(0)]`} style={{ backgroundImage: PIECES_ART, opacity: pale ? 0.2 : 0 }} />
         </div>
         <motion.div
           initial={{ opacity: 0, scale: 0.97, y: 14 }}
@@ -424,7 +425,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                               style={{ background: c.hex }}
                               onClick={() => pickColor(i)}
                             >
-                              {lockedColor(i) && <Lock />}
+                              {lockedColor(i) && <Lock middle />}
                             </button>
                           ))}
                         </div>
@@ -581,9 +582,9 @@ function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; 
   );
 }
 
-function Lock() {
+function Lock({ middle = false }: { middle?: boolean }) {
   return (
-    <span className="absolute bottom-[3px] right-[3px] grid size-[17px] place-items-center rounded-[6px] [background:#000b]">
+    <span className={`absolute ${middle ? 'inset-0 m-auto' : 'bottom-[3px] right-[3px]'} grid size-[17px] place-items-center rounded-[6px] [background:#000b]`}>
       <svg viewBox="0 0 24 24" width="11" height="11" fill="#ffd23a" aria-hidden="true">
         <path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm2 0h6V8a3 3 0 0 0-6 0z" />
       </svg>

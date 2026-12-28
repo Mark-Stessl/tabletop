@@ -34,7 +34,8 @@ function Parcel({ open, className }: { open?: boolean; className?: string }) {
         <linearGradient id={`${id}-gold`} x2="0" y2="1"><stop stopColor="#ffe58a" /><stop offset="1" stopColor="#e09a1c" /></linearGradient>
       </defs>
       <rect x="14" y="58" width="92" height="64" rx="8" fill={`url(#${id}-box)`} />
-      <rect x="14" y="58" width="92" height="11" fill="#0a0e3a" opacity=".5" />
+      {/* the lid's shadow goes with it */}
+      <rect x="14" y="58" width="92" height="11" fill="#0a0e3a" className="[transition:opacity_0.12s_ease]" opacity={open ? 0 : 0.5} />
       <Stars />
       <rect x="52" y="58" width="16" height="64" fill={`url(#${id}-gold)`} />
       <motion.g initial={false} animate={open ? { y: -92, x: 34, rotate: 38, opacity: 0 } : { y: 0, x: 0, rotate: 0, opacity: 1 }} transition={{ duration: 0.7, ease: OUT }} style={{ transformOrigin: '60px 50px' }}>

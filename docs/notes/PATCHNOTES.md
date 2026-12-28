@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.70.90` · 2026-12-28 · Alle: 🔴 **Fix** · Im Profil wechseln die Spielfiguren im Hintergrund weich mit der Farbe, die Schlösser sitzen mittig in den Farbkreisen, das Geschenk hat keine dunklen Ecken mehr
+
+- `v1.70.89` · 2026-12-28 · Glutruine: 🔴 **Fix** · Schrift und Symbole sitzen mittig auf den Bannern, der Host-Hinweis in der Lobby liegt vor den Fackeln
+
+- `v1.70.88` · 2026-12-28 · Glutruine: 🟢 **Neu** · Zur nächsten Nacht fliegen die Steine aus den Trümmern hoch und bauen die Ruine Stück für Stück wieder auf
+
+
 - `v1.70.87` · 2026-12-28 · Alle: 🔴 **Fix** · Die Profilseite bleibt gleich groß, wenn du zwischen Avataren, Farben und Würfeln wechselst
 
 
