@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { ACTION_INFO, actionAt, boardColors, type BoardSize, type Color } from '@tabletop/shared';
-import { BUOY_ICONS } from './buoyArt';
-import { seaLayout, harborPoint, viewAzimuth } from './layout';
+import { boardColors, type BoardSize, type Color } from '@tabletop/shared';
+import { seaLayout, viewAzimuth } from './layout';
+import { cellOf, portholes, portholeSheet } from './portholeArt';
 import { HEX_PRINT_R } from './hex';
 import { PRINT_SIZE } from './textures';
 
@@ -9,8 +9,9 @@ const ink = '#07354b', cream = '#fff2ca', brass = '#efad48';
 const paint = {red:'#f73735',blue:'#2071ff',orange:'#ff8121',green:'#26c66a',yellow:'#ffda25',purple:'#b65aff'};
 const tau=Math.PI*2;
 
-/** Bake the miniature archipelago once, so the water and ornament cost one draw. */
-export function seaChart(board:BoardSize,actions=false){
+/** Bake the miniature archipelago once, so the water and ornament cost one draw.
+ *  The fields stand on it as portholes (Portholes.tsx); the flat board has them painted in, facing its viewer. */
+export function seaChart(board:BoardSize,flat?:{actions:boolean;azimuth:number}){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=2048;
   const c=canvas.getContext('2d')!;
@@ -65,7 +66,6 @@ export function seaChart(board:BoardSize,actions=false){
   circle(0,0,radius-.34,'#06476566',cream,.03);
   circle(0,0,radius-.41,'transparent',brass);
   for(const color of boardColors(board)){
-    const hue=paint[color];
     const a=Math.PI/2-viewAzimuth(color,board);
     c.save();c.rotate(a+Math.PI/board);c.translate(port,0);
     if(board===4){
@@ -93,45 +93,13 @@ export function seaChart(board:BoardSize,actions=false){
       }
     }
     c.restore();
-    for(let i=0;i<4;i++){
-      const [x,y]=harborPoint(color,-1,i,board);
-      circle(x,y,.31,ink);circle(x,y,.275,hue,cream,.035);circle(x,y,.185,'#00000030');
-    }
     c.save();c.rotate(a-tau/(board*10));
     for(let j=0;j<4;j++){
       const r=radius-dock-j*spacing;
       c.fillStyle='#653a21';c.fillRect(r-.30,-.32,.60,.64);
       for(let p=0;p<4;p++){c.fillStyle=p%2?'#c88044':'#e29650';c.fillRect(r-.28+p*.145,-.29,.125,.58)}
-      circle(r,0,.273,ink);circle(r,0,.232,hue,cream,.03);
-      circle(r,0,.088,'transparent',cream,.025);
     }
     c.restore();
-    for(let i=0;i<10;i++){
-      const [x,y]=harborPoint(color,i,0,board);
-      c.save();c.translate(x,y);c.rotate(a+i*tau/(board*10));
-      const r=board===6?.249:.292;
-      circle(0,0,r,ink);
-      circle(0,0,r-.036,i?cream:hue,i?'#c99850':cream,.026);
-      if(!i)poly(cream,...Array.from({length:10},(_,j)=>[Math.sin(j*tau/10)*(j%2?.07:.165),Math.cos(j*tau/10)*(j%2?.07:.165)]).flat());
-      else if(board===6 && i===4){
-        circle(0,0,.187,'#006c81');
-        c.rotate(-Math.PI/2); // Shield tip points radially outward along local +x.
-        poly(cream,-.118,-.104,0,-.135,.118,-.104,.097,.043,0,.143,-.097,.043);
-      }
-      else if(i%3===1)poly(ink,-.113,-.083,0,-.022,.113,-.083,0,.113);
-      else circle(0,0,.044,'#c89956');
-      // a buoy field: its colour and icon over the plain harbour stone, readable from outside
-      const action=actions?actionAt(boardColors(board).indexOf(color)*10+i):null;
-      if(action){
-        const big=r*1.08;
-        circle(0,0,big,ink);circle(0,0,big-.03,ACTION_INFO[action].color,'#ffffff',.032);
-        c.rotate(-Math.PI/2);
-        const k=big*1.34/24;c.scale(k,k);c.translate(-12,-12);
-        c.strokeStyle='#ffffff';c.lineWidth=2.4;c.lineCap=c.lineJoin='round';
-        c.stroke(new Path2D(BUOY_ICONS[action]));
-      }
-      c.restore();
-    }
     c.save();c.rotate(a+Math.PI/board-.12);c.translate(radius-.39-1.08,0);
     for(let j=0;j<3;j++){
       const x=j*.35-.36,y=j===1?.26:-.12;
@@ -150,6 +118,16 @@ export function seaChart(board:BoardSize,actions=false){
   poly('#f55237',-.31,-.51,0,-.75,.31,-.51);
   c.fillStyle=ink;c.fillRect(-.25,-.31,.5,.07);c.fillRect(-.08,.32,.16,.24);
   for(let j=-2;j<=2;j++)circle(j*.21,.64-Math.abs(j)*.04,.138,'#35bbc4');
+  if(flat){
+    const sheet=portholeSheet(),n=sheet.width;
+    for(const p of portholes(board,flat.actions)){
+      const {u,v,r}=cellOf(p.kind);
+      c.save();c.translate(p.x,p.z);c.rotate(-flat.azimuth);
+      c.beginPath();c.arc(0,0,p.r,0,tau);c.clip();
+      c.drawImage(sheet,(u-r)*n,(v-r)*n,2*r*n,2*r*n,-p.r,-p.r,2*p.r,2*p.r);
+      c.restore();
+    }
+  }
   c.restore();
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
   const bump=new T.CanvasTexture(canvas);return {map,bump};

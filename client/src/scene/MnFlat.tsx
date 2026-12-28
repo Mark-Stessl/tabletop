@@ -118,9 +118,9 @@ function Die({ value, color, tumbling, glow, onTap }: { value: number; color: st
 export default function MnFlat({ state, events, eventsVersion, myColor, canMove, canRoll, onPieceClick, onDiceClick, onDiceSettled, autoThrow, onThrowStart, onThrow, onReady, onAnimatingChange, onAction }: GameSceneProps) {
   setMnClassic(!!state.classic);
   const board = state.board ?? 4;
-  const chart = useMemo(() => (state.classic ? null : (seaChart(board, !!state.actions).map.image as HTMLCanvasElement).toDataURL('image/webp', 0.85)), [board, state.classic, state.actions]);
   const half = board === 6 ? HEX_PRINT_R : PRINT_SIZE / 2;
   const az = viewAzimuth(myColor ?? 'red', board);
+  const chart = useMemo(() => (state.classic ? null : (seaChart(board, { actions: !!state.actions, azimuth: az }).map.image as HTMLCanvasElement).toDataURL('image/webp', 0.85)), [board, az, state.classic, state.actions]);
   const cos = Math.cos(az),
     sin = Math.sin(az);
   /** world (x, z) on the board plane → what the viewer sees: their own side at the bottom */

@@ -11,7 +11,7 @@ import { pieceKey, type SceneAnimator } from './animator';
 import { ACTION_MS, POPUP_MS, popupText } from './buoyArt';
 
 /** how far outward from its field a buoy floats */
-const OUT = 0.37;
+const OUT = 0.48;
 const dummy = new T.Object3D();
 
 function painted(geometry: T.BufferGeometry, color: string, y: number) {

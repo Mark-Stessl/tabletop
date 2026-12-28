@@ -9,9 +9,11 @@ import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { orakel } from '@tabletop/shared';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { cardBack, cardFace, medallion } from './cardArt';
+import { tableTop } from './tableTop';
 import towerUrl from './models/tower.glb?url';
 
 type Card = orakel.Card;
@@ -193,9 +195,40 @@ function Table({ players, meIdx, current, dealer }: { players: OrScenePlayer[]; 
   return (
     <group>
       <mesh geometry={t.tw_table!.geometry} material={tableMat} castShadow receiveShadow />
+      <Velvet />
       {players.map((p, i) => (
         <Seat key={p.id} sign={p.sign} angle={seatAngle(i, meIdx, n)} active={i === current} dealer={i === dealer} />
       ))}
+    </group>
+  );
+}
+
+/** the velvet top with its wooden edge and brass rail, laid over the model's plain slate */
+function Velvet() {
+  const { gl } = useThree();
+  const { map, bump, surface } = tableTop();
+  // something for the brass to mirror; the rest of the tower keeps its own light
+  const env = useMemo(() => {
+    const maker = new THREE.PMREMGenerator(gl);
+    const target = maker.fromScene(new RoomEnvironment(), 0.04);
+    maker.dispose();
+    return target;
+  }, [gl]);
+  useEffect(() => () => env.dispose(), [env]);
+  return (
+    <group>
+      <mesh position={[0, TABLE_Y + 0.00095, 0]} rotation-x={-Math.PI / 2} receiveShadow>
+        <circleGeometry args={[0.806, 96]} />
+        <meshPhysicalMaterial map={map} bumpMap={bump} bumpScale={1.6} roughnessMap={surface} metalnessMap={surface} roughness={1} metalness={1} envMap={env.texture} envMapIntensity={0.38} sheen={0.5} sheenColor="#3f52d8" sheenRoughness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.73, 0]} rotation-x={Math.PI / 2} castShadow receiveShadow>
+        <torusGeometry args={[0.826, 0.036, 12, 128]} />
+        <meshStandardMaterial color="#3a1e14" roughness={0.42} envMap={env.texture} envMapIntensity={0.3} />
+      </mesh>
+      <mesh position={[0, 0.752, 0]} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.806, 0.0055, 8, 128]} />
+        <meshStandardMaterial color="#d9a850" metalness={1} roughness={0.3} envMap={env.texture} envMapIntensity={0.7} />
+      </mesh>
     </group>
   );
 }
