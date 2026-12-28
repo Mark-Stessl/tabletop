@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.74` · 2026-12-28 · Glutruine: 🔴 **Fix** · Das Schild an der Truhe verdeckt keinen Fund mehr
+
+
 - `v1.70.73` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Die Beute rollt wieder sichtbar hoch, sobald das Gold bei dir ankommt
 
 - `v1.70.72` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Alle Anzeigen sind deutlich kleiner
