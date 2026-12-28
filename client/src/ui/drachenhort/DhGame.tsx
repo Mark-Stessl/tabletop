@@ -111,8 +111,10 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
     if (!hold) return;
     setSentSeq(-1);
     if (hold.dawn.why === 'woke') scene.current?.wake();
+    if (live.phase === 'play') scene.current?.prepare(live);
     const t = setTimeout(() => {
-      setDoing('idle');
+      // the ruin of the next night puts itself together first
+      setDoing(live.phase === 'play' ? 'building' : 'idle');
       setHold(null);
     }, DAWN_MS);
     return () => clearTimeout(t);
@@ -136,7 +138,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   }, [error?.id]);
 
   // the chime and the headline across the middle, once per turn of your own
-  const up = myTurn && sceneReady && !hold;
+  const up = myTurn && sceneReady && !hold && doing !== 'building';
   const turnKey = `${g.night}-${g.current}-${g.seq - g.drawn}`;
   useEffect(() => {
     if (up) yourTurn();
@@ -206,6 +208,8 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   const culprit = g.loser ? g.players.find((p) => p.id === g.loser)! : cur;
   const [title, hint] = doing === 'caught'
     ? ['Der Drache hat dich erwischt!', 'Du hast dich bewegt, während er wach war.']
+    : doing === 'building'
+    ? ['Die Ruine erhebt sich wieder', '']
     : fallen
     ? ['Die Ruine stürzt ein!', `${culprit.id === myId ? 'Du hast' : `${culprit.name} hat`} sie umgeworfen.`]
     : myTurn

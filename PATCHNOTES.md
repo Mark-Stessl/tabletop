@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Im Profil wechseln die Spielfiguren im Hintergrund weich mit der Farbe, die Schlösser sitzen mittig in den Farbkreisen, das Geschenk hat keine dunklen Ecken mehr <sub>v1.70.90</sub>
 - 🔴 Die Profilseite bleibt gleich groß, wenn du zwischen Avataren, Farben und Würfeln wechselst <sub>v1.70.87</sub>
 - 🔴 Kanonenboot steht mittig, das Wasser an Goldboot, Segelboot und Schlepper ist sauber gezeichnet <sub>v1.70.86</sub>
 - 🔴 Beim Freischalten eines Avatars sind Risse und Trommeln klarer zu hören <sub>v1.70.85</sub>
@@ -26,6 +27,8 @@
 
 <p><img src="docs/patch/glutruine.svg" width="100%" alt="Glutruine"></p>
 
+- 🔴 Schrift und Symbole sitzen mittig auf den Bannern, der Host-Hinweis in der Lobby liegt vor den Fackeln <sub>v1.70.89</sub>
+- 🟢 Zur nächsten Nacht fliegen die Steine aus den Trümmern hoch und bauen die Ruine Stück für Stück wieder auf <sub>v1.70.88</sub>
 - 🟡 Der verfluchte Schädel hat richtige Zähne im Kiefer, einer davon aus Gold <sub>v1.70.76</sub>
 - 🟡 Die Banner sind kleiner, rechts stehen nur noch die Symbole, „Du bist dran“ und die Beutezahl sind kleiner <sub>v1.70.75</sub>
 - 🔴 Das Schild an der Truhe verdeckt keinen Fund mehr <sub>v1.70.74</sub>

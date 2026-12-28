@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { drachenhort } from '@tabletop/shared';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CHEST, CHEST_HALF, createChest } from './chest';
-import { STAND } from './yard';
+import { GROUND, STAND } from './yard';
 import { createNight, createSkins, dragonMesh, loadDragon, pieceMesh, type Dragon } from './look';
 import { grinder, growl, hit, pulledOut, refuse, roar, rumble, setDown, stare, startWind } from './sound';
 import { GRIP, DT, addPiece, createWorld, hold, isOut, pull, reach, rotate } from './tower';
@@ -17,7 +17,7 @@ type View = drachenhort.View;
 
 export type Role = 'mine' | 'bot' | 'watch';
 /** what the one at work is busy with, for the text on screen */
-export type Doing = 'idle' | 'holding' | 'placing' | 'settling' | 'falling' | 'caught';
+export type Doing = 'idle' | 'holding' | 'placing' | 'settling' | 'falling' | 'caught' | 'building';
 
 export interface Hooks {
   onMove(p: number[], d: number, seq: number): void;
@@ -48,6 +48,9 @@ interface Item {
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
 const ORBIT_START = 6;
+/** a new night: how long one stone flies back, and by when the last one has taken off, in seconds */
+const FLIGHT = 0.95;
+const TAKE_OFF = 2;
 /** how far away the camera starts */
 const START = 31;
 /** and how far above the horizon: low enough to see the castle wall and the sky */
@@ -62,6 +65,8 @@ export interface Table {
   /** the newest state from the room, and what this browser is in it */
   update(game: View, role: Role, players: number): void;
   remote(p: number[], d: number, seq: number): void;
+  /** this ruin comes next: it is made ready bit by bit */
+  prepare(game: View): void;
   /** turn the piece in hand a step to the right (1) or the left (-1) (Klassisch) */
   /** the player has enough: once the ruin stands still the haul goes home */
   secure(): void;
@@ -182,6 +187,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let laying: { i: number; path: THREE.CatmullRomCurve3; from: THREE.Quaternion; to: THREE.Quaternion; t: number; time: number } | null = null;
   /** the dragon has woken and blows the ruin apart: only for show, the night is already over */
   let rage: number | null = null;
+  /** a new night: the stones rise from the rubble and find their places again, from the bottom to the top */
+  let rising: { t: number; way: { path: THREE.CatmullRomCurve3; from: THREE.Quaternion; to: THREE.Quaternion; wait: number; grow: boolean; landed: boolean }[] } | null = null;
   let doing: Doing = 'idle';
   let sent: number[] = [];
   let sentLook: Look = 0;
@@ -194,7 +201,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     if (item.mesh.visible && !flying.some((f) => f.mesh === item.mesh)) flying.push({ mesh: item.mesh, t: 0 });
   };
 
-  const working = () => role !== 'watch' && !!game && game.phase === 'play' && !done;
+  const working = () => role !== 'watch' && !!game && game.phase === 'play' && !done && !rising;
   const tell = (d: Doing) => {
     if (d !== doing) hooks.onDoing((doing = d));
   };
@@ -233,57 +240,150 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     });
   }
 
+  function scrap(mesh: THREE.Object3D) {
+    mesh.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      for (const m of [o.material].flat()) (m as THREE.Material).dispose();
+    });
+  }
   function clear() {
-    rage = null;
+    rage = rising = null;
     heard.length = 0;
     flying.length = 0;
     for (const item of items) {
       if (!item) continue;
       scene.remove(item.mesh);
-      item.mesh.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
-          o.geometry.dispose();
-          for (const m of [o.material].flat()) (m as THREE.Material).dispose();
-        }
-      });
+      scrap(item.mesh);
     }
     items = [];
     world?.free();
     world = null;
   }
 
-  function build(g: View) {
-    clear();
-    world = createWorld(RAPIER);
-    pieces = drachenhort.layout(g.mode, g.seed);
-    dragon = null;
-    chest.show(g.mode === 'schatz');
-    chest.reset(g.haul);
-    emptied = -1;
-    bumps = [];
-    bulk = null;
+  /** makes a ruin in small bites, so that it can also be done beside the game */
+  function* assemble(g: View) {
+    const world = createWorld(RAPIER);
+    const pieces = drachenhort.layout(g.mode, g.seed);
+    const bumps: RAPIER.Collider[] = [];
+    let dragon: Dragon | null = null;
     if (g.mode === 'schatz') {
-      const block = (shape: RAPIER.ColliderDesc, y: number) => bumps.push(world!.createCollider(shape.setTranslation(CHEST.x, y, CHEST.z).setFriction(0.8)));
+      const block = (shape: RAPIER.ColliderDesc, y: number) => bumps.push(world.createCollider(shape.setTranslation(CHEST.x, y, CHEST.z).setFriction(0.8)));
       block(RAPIER.ColliderDesc.cuboid(CHEST_HALF.x, CHEST_HALF.y, CHEST_HALF.z), CHEST.y + CHEST_HALF.y);
       block(RAPIER.ColliderDesc.cylinder(1, STAND.half), STAND.top - 1);
       block(RAPIER.ColliderDesc.cylinder(1, STAND.half + STAND.ledge), STAND.top - STAND.step - 1);
-      bump(false);
+      bumps.forEach((c) => c.setEnabled(false));
     }
-    items = pieces.map((piece, i) => {
+    const items: Item[] = [];
+    for (const [i, piece] of pieces.entries()) {
       let mesh: THREE.Object3D;
       if (piece.kind === 'drache') {
-        const d = dragonMesh(dragonModel);
-        dragon = d;
-        mesh = d.group;
+        dragon = dragonMesh(dragonModel);
+        mesh = dragon.group;
       } else mesh = pieceMesh(skins, piece, i);
       mesh.userData.piece = i;
       mesh.position.set(piece.pos.x, piece.pos.y, piece.pos.z);
-      scene.add(mesh);
-      return { mesh, body: addPiece(RAPIER, world!, piece) };
-    });
+      items.push({ mesh, body: addPiece(RAPIER, world, piece) });
+      yield;
+    }
+    if (!g.poses)
+      for (let i = 0; i < 1.5 / DT; i++) {
+        world.step();
+        yield;
+      }
+    return { world, pieces, items, dragon, bumps };
+  }
+  type Ruin = ReturnType<typeof assemble>;
+  const whole = (r: Ruin) => {
+    for (;;) {
+      const step = r.next();
+      if (step.done) return step.value;
+    }
+  };
+  /** the next night's ruin, made while the last one still lies there */
+  let ahead: { seed: number; ruin: Ruin; ready?: ReturnType<typeof whole> } | null = null;
+  function workAhead() {
+    if (!ahead || ahead.ready) return;
+    const until = performance.now() + 2.5;
+    while (performance.now() < until) {
+      const step = ahead.ruin.next();
+      if (step.done) return void (ahead.ready = step.value);
+    }
+  }
+  function dropAhead() {
+    if (!ahead) return;
+    const r = ahead.ready ?? whole(ahead.ruin);
+    ahead = null;
+    r.items.forEach((item) => scrap(item.mesh));
+    r.world.free();
+  }
+
+  function build(g: View) {
+    const next = ahead?.seed === g.seed && !g.poses ? (ahead.ready ?? whole(ahead.ruin)) : null;
+    if (next) ahead = null;
+    else dropAhead();
+    clear();
+    chest.show(g.mode === 'schatz');
+    chest.reset(g.haul);
+    emptied = -1;
+    bulk = null;
+    ({ world, pieces, items, dragon, bumps } = next ?? whole(assemble(g)));
+    items.forEach((item) => scene.add(item!.mesh));
     if (g.poses) load(g.poses);
-    else for (let i = 0; i < 1.5 / DT; i++) world.step();
     items.forEach((item, i) => item && setMesh(item.mesh, poses(), i));
+  }
+
+  /** the ruin of the next night is built out of what lies about; `rubble` is what was on screen until now */
+  function rebuild(g: View) {
+    const rubble = items.flatMap((item, i) => (item?.mesh.visible ? [{ kind: pieces[i]!.kind, at: item.mesh.position.clone(), turn: item.mesh.quaternion.clone() }] : []));
+    build(g);
+    const high = Math.max(...pieces.map((p) => p.pos.y));
+    rising = {
+      t: 0,
+      way: items.map((item, i) => {
+        const { mesh } = item!;
+        const to = mesh.position.clone();
+        const piece = pieces[i]!;
+        const k = rubble.findIndex((r) => r.kind === piece.kind);
+        const old = k < 0 ? undefined : rubble.splice(k, 1)[0]!;
+        const a = i * 2.4;
+        const at = old?.at ?? new THREE.Vector3(Math.cos(a) * 3.6, GROUND - 0.6, Math.sin(a) * 3.6);
+        // out and up round the ruin, then down onto its place from above
+        const out = new THREE.Vector3(at.x, 0, at.z);
+        if (out.length() < 0.5) out.set(Math.cos(a), 0, Math.sin(a));
+        const swing = out.normalize().applyAxisAngle(UP, 0.7).multiplyScalar(2.9);
+        const path = new THREE.CatmullRomCurve3([at, new THREE.Vector3(swing.x, Math.max(at.y, to.y * 0.75) + 0.9, swing.z), new THREE.Vector3(to.x, to.y + 0.8, to.z), to], false, 'centripetal');
+        const wait = piece.kind === 'drache' ? TAKE_OFF + 0.15 : 0.1 + (TAKE_OFF - 0.1) * (piece.pos.y / high) + (i % 4) * 0.035;
+        const from = old?.turn ?? new THREE.Quaternion().setFromAxisAngle(UP, a);
+        const flight = { path, from, to: mesh.quaternion.clone(), wait, grow: !old, landed: false };
+        mesh.position.copy(at);
+        mesh.quaternion.copy(from);
+        if (!old) mesh.scale.setScalar(0.01);
+        return flight;
+      }),
+    };
+  }
+  function rise(dt: number) {
+    const r = rising!;
+    r.t += dt;
+    let left = 0;
+    r.way.forEach((w, i) => {
+      const mesh = items[i]!.mesh;
+      const u = Math.min(1, Math.max(0, (r.t - w.wait) / FLIGHT));
+      if (u < 1) left++;
+      if (w.landed || u <= 0) return;
+      const k = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
+      mesh.position.copy(w.path.getPoint(k));
+      mesh.quaternion.slerpQuaternions(w.from, w.to, Math.min(1, k * 1.25));
+      if (w.grow) mesh.scale.setScalar(Math.min(1, 0.01 + u * 3));
+      if (u < 1) return;
+      w.landed = true;
+      if (i % 3 === 0) hit(pieces[i]!.kind, 0.32, pieces[i]!.size.x * pieces[i]!.size.y * pieces[i]!.size.z);
+    });
+    if (left) return;
+    rising = null;
+    heard.length = 0;
+    tell('idle');
   }
 
   /** a new turn: everybody's ruin is the one in the state */
@@ -321,7 +421,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     Object.assign(bot, { wait: 1.4, time: 0, tries: 0, not: [], desperate: false, asleep: false });
     scrape.move(0);
     glow(null);
-    tell('idle');
+    tell(rising ? 'building' : 'idle');
   }
 
   /** the hand is off everything */
@@ -337,7 +437,11 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     const old = game;
     role = next;
     players = count;
-    if (!old || old.seed !== g.seed || old.mode !== g.mode) {
+    if (old && old.seed !== g.seed && old.mode === g.mode && g.night > 1 && !document.hidden) {
+      rebuild(g);
+      game = g;
+      begin(g);
+    } else if (!old || old.seed !== g.seed || old.mode !== g.mode) {
       build(g);
       game = g;
       yaw = 0.7;
@@ -907,6 +1011,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   /** the night is over because the dragon woke: it beats its wings and the ruin flies apart */
   function wake() {
     if (rage !== null || !world) return;
+    if (rising) rise(9);
     letGo();
     done = true;
     placing = laying = null;
@@ -1148,6 +1253,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   const tickerUrl = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }));
   const ticker = new Worker(tickerUrl);
   ticker.onmessage = () => {
+    if (document.hidden && world && rising) rise(9);
     if (performance.now() - last > 250 && world && working()) work(0.05);
   };
 
@@ -1156,14 +1262,16 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     last = now;
     if (dt <= 0) return;
     time += dt;
+    workAhead();
     if (game && world) {
-      if (working()) work(dt);
+      if (rising) rise(dt);
+      else if (working()) work(dt);
       else {
         const ease = 1 - Math.exp(-dt * 14);
         items.forEach((item, i) => item?.body && setMesh(item.mesh, targets, i, ease));
       }
       if (rage !== null) storm(dt);
-      listen(dt);
+      if (!rising) listen(dt);
       // the more restless it is, the less it sleeps
       const open = rage !== null || falling !== null || look === 2 ? 1 : look === 1 ? 0.55 : 0.1 + game.wake * 0.002;
       dragon?.update(open, time, dt, (rage ?? falling ?? 9) < 1.6);
@@ -1188,6 +1296,11 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
 
   return {
     update,
+    prepare(g) {
+      if (g.seed === game?.seed || g.seed === ahead?.seed) return;
+      dropAhead();
+      ahead = { seed: g.seed, ruin: assemble(g) };
+    },
     remote,
     took(piece, points, find) {
       const mesh = items[piece]?.mesh;
@@ -1238,6 +1351,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       scrape.stop();
       stopWind();
       chest.dispose();
+      dropAhead();
       clear();
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.LineSegments) o.geometry.dispose();

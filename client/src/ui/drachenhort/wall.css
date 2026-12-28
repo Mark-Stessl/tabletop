@@ -15,6 +15,8 @@
 .dhw__shade { position: absolute; left: -500px; top: -300px; width: 2600px; height: 1600px; max-width: none; pointer-events: none; }
 .dhw__shade { background: radial-gradient(1100px 760px at 50% 54%, #0000 40%, #07050e99 100%); }
 .dhw__at { position: absolute; translate: -50% 0; text-align: center; white-space: nowrap; }
+/* the slab's hover card lies over the torches */
+.dhw__at:has(> .dhw__tablet) { z-index: 6; }
 .dhw__niche { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; overflow: visible; pointer-events: none; }
 .dhw__niche[data-state='gold'] { filter: drop-shadow(0 0 34px #ffb25766); }
 .dhw__torch { position: absolute; width: 48px; height: 104px; overflow: visible; pointer-events: none; }
