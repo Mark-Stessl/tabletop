@@ -13,9 +13,10 @@ import { DICE, DICE_GAMES, diceFile, GIFT } from './dice';
 import { OPEN_GIFT } from './Gift';
 import { Unlock, UnlockReady } from './Unlock';
 import { playCue, prepareCue } from '../../audio/cue';
+import { Ink } from './Ink';
 
 const DiceStage = lazy(() => import('./DiceStage'));
-/** the drums for a bought colour and a bought die */
+/** what a bought colour and a bought die sound like */
 const SOUND = { color: `${import.meta.env.BASE_URL}unlock/farbe.mp3`, dice: `${import.meta.env.BASE_URL}unlock/wuerfel.mp3` };
 
 type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
@@ -110,6 +111,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const [away, setAway] = useState(false);
   const plate = useRef<HTMLDivElement>(null);
   const [roll, setRoll] = useState(0);
+  const [ink, setInk] = useState(0);
   const peekAvatar = peek?.kind === 'avatar' ? AVATARS[peek.i]! : null;
   /** a figure that costs coins and is not yet mine */
   const locked = (a: (typeof AVATARS)[number]) => a.price > 0 && !me.owned.includes(a.index);
@@ -163,17 +165,21 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
     setBuying(true);
     // it takes off right away; the purchase catches up on the way
     if (kind === 'avatar') setUnlocked({ i, paid: false, from: plate.current?.firstElementChild?.getBoundingClientRect() });
+    // colour and die answer the click itself, not the database
+    else {
+      playCue(SOUND[kind]);
+      if (kind === 'dice') setRoll((n) => n + 1);
+      else setInk((n) => n + 1);
+    }
+    const shown = new Promise((r) => setTimeout(r, kind === 'dice' ? 1300 : 1150));
     const result = await buyItem(kind, i);
-    setBuying(false);
     if (result === 'ok' && kind === 'avatar') {
       setUnlocked((u) => u && { ...u, paid: true });
       setPeek(null);
       void saveLook({ avatar: i });
     } else if (result === 'ok') {
       setBurst((n) => n + 1);
-      playCue(SOUND[kind as 'color' | 'dice']);
-      if (kind === 'dice') setRoll((n) => n + 1);
-      await new Promise((r) => setTimeout(r, kind === 'dice' ? 1100 : 750));
+      await shown;
       setBurst(0);
       setPeek(null);
       void saveLook({ [kind]: i });
@@ -181,6 +187,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
       setUnlocked(null);
       toast.error(result === 'poor' ? 'Zu wenige Münzen' : 'Kauf hat nicht geklappt');
     }
+    setBuying(false);
   }
   function pickColor(i: number) {
     if (lockedColor(i)) {
@@ -252,7 +259,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
           <div className="grid items-stretch grid-cols-[1fr_340px] max-[760px]:grid-cols-1 min-[1200px]:grid-cols-[1fr_440px]">
             <section
               ref={stage}
-              className="grid grid-cols-[84px_1fr_84px] items-center gap-[10px] p-[18px] max-[760px]:items-start max-[760px]:pt-[84px] max-[520px]:grid-cols-[60px_1fr_60px] max-[520px]:px-[12px] min-[1200px]:grid-cols-[112px_1fr_112px] min-[1200px]:p-[30px]"
+              className="relative grid grid-cols-[84px_1fr_84px] items-center gap-[10px] p-[18px] max-[760px]:items-start max-[760px]:pt-[84px] max-[520px]:grid-cols-[60px_1fr_60px] max-[520px]:px-[12px] min-[1200px]:grid-cols-[112px_1fr_112px] min-[1200px]:p-[30px]"
             >
               <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
                 {gear('avatar', 'Avatar', <Avatar index={me.avatar} className={AVATARS[me.avatar]?.round ? FILL : 'size-full'} />, false, AVATARS[me.avatar]?.round)}
@@ -260,6 +267,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                 {gear('titel', 'Titel', <Glyph d="M32 6 40 24 60 26 45 39 50 58 32 48 14 58 19 39 4 26 24 24Z" />, true)}
               </div>
 
+              {ink > 0 && <Ink key={ink} color={color} />}
               {/* on a phone the figure sticks out of the card, up into the arch */}
               <div className="relative z-[30] grid min-w-0 justify-items-center max-[760px]:mt-[-159px]">
                 {/* no entrance of its own when it comes back from being unlocked */}
@@ -277,7 +285,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                 >
                   {onDice ? (
                     <Suspense fallback={<img src={diceFile(peek?.i ?? me.dice, 'bild')} alt="" className="size-full" />}>
-                      <DiceStage skin={peekDice ? peek!.i : me.dice} roll={roll} className="size-full rounded-full" />
+                      <DiceStage skin={peekDice ? peek!.i : me.dice} roll={roll} className="size-full overflow-clip rounded-full" />
                     </Suspense>
                   ) : (
                   <Avatar index={peekAvatar?.index ?? me.avatar} shadow={!!peekAvatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round && !peekAvatar?.shape ? 'size-full !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.round && !peekAvatar.shape ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
@@ -296,7 +304,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                         <span className="[font:700_22px/1.1_Georgia,serif]">{(peeked ?? peekColor)?.name}</span>
                           <button
                             type="button"
-                            disabled={buying || me.coins < peekPrice}
+                            disabled={!burst && !buying && me.coins < peekPrice}
                             style={{ '--f': buyTone } as CSSProperties}
                             className={`group relative mt-[8px] inline-flex cursor-pointer items-center gap-[10px] whitespace-nowrap rounded-full border-0 p-[6px_24px_6px_6px] [background:var(--f)] [box-shadow:inset_0_2px_0_color-mix(in_srgb,var(--f)_55%,#fff),inset_0_-2px_0_color-mix(in_srgb,var(--f)_65%,#000),0_5px_0_color-mix(in_srgb,var(--f)_45%,#000),0_9px_8px_#000a] hover:[translate:0_-2px] active:[translate:0_5px] active:[box-shadow:inset_0_2px_0_color-mix(in_srgb,var(--f)_55%,#fff),inset_0_-2px_0_color-mix(in_srgb,var(--f)_65%,#000),0_0_0_#0000,0_2px_4px_#000a] disabled:cursor-default disabled:[filter:saturate(0.2)_brightness(0.7)] disabled:hover:[translate:0_0] disabled:active:[translate:0_0] ${PRESS}`}
                             onClick={() => void buy(peek)}
@@ -308,7 +316,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                               {peekPrice}
                             </span>
                             {burst > 0 && <BuyBurst key={burst} price={peekPrice} />}
-                            <span className="[color:color-mix(in_srgb,var(--f)_4%,#000)] [font:700_21px/1_Fredoka,var(--font-sans)] [letter-spacing:0.03em] [text-shadow:0_1px_0_color-mix(in_srgb,var(--f)_45%,#fff)]">{me.coins < peekPrice ? 'Zu wenig' : buying ? '…' : 'Kaufen'}</span>
+                            <span className="[color:color-mix(in_srgb,var(--f)_4%,#000)] [font:700_21px/1_Fredoka,var(--font-sans)] [letter-spacing:0.03em] [text-shadow:0_1px_0_color-mix(in_srgb,var(--f)_45%,#fff)]">{burst ? 'Deins!' : buying ? '…' : me.coins < peekPrice ? 'Zu wenig' : 'Kaufen'}</span>
                           </button>
                       </motion.div>
                     ) : (

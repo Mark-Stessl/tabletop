@@ -1,11 +1,13 @@
 // Calculates the sounds for unlocking and the welcome present and writes them to client/public/unlock.
-//   node scripts/sounds/bake.ts            (needs ffmpeg)
+//   node scripts/sounds/bake.ts [names]    (needs ffmpeg)
 import { spawnSync } from 'node:child_process';
 import { unlock } from './unlock.ts';
 import { color, dice, open, shake } from './present.ts';
 
 const all = { gewoehnlich: () => unlock(0), selten: () => unlock(1), legendaer: () => unlock(2), 'geschenk-ruetteln': shake, 'geschenk-auf': open, farbe: color, wuerfel: dice };
+const only = process.argv.slice(2);
 for (const [name, make] of Object.entries(all)) {
+  if (only.length && !only.includes(name)) continue;
   const [l, r] = make(), pcm = new Int16Array(l.length * 2);
   for (let i = 0; i < l.length; i++) {
     pcm[2 * i] = l[i]! * 32000;

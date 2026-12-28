@@ -49,9 +49,10 @@ function transform(n) {
 
 const known = {};
 export const knows = (name) => name in MODELS;
-export function echo(name, rounds = 160) {
+/** `model`: a measurement kept somewhere else */
+export function echo(name, rounds = 160, model = MODELS[name]) {
   let seed = 7;
-  return (known[name] ??= find({ ...MODELS[name], clean: CLEAN.includes(name) }, () => (seed = (seed * 48271) % 2147483647) / 2147483647, rounds));
+  return (known[name] ??= find({ ...model, clean: CLEAN.includes(name) }, () => (seed = (seed * 48271) % 2147483647) / 2147483647, rounds));
 }
 // Behind a shout there is always the place it was recorded in. In these that hum is measured, too, and taken away, so
 // that the voices do not bring a foreign room along that starts and stops with them.

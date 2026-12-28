@@ -31,10 +31,15 @@ function plainDie() {
   return g;
 }
 
-export default function DiceStage({ skin, roll = 0, className }: { skin: number; /** thrown whenever this changes */ roll?: number; className?: string }) {
+/** a bought die does one flip: seconds until it lands */
+const LAND = 0.6;
+const smooth = (x: number) => (x = Math.max(0, Math.min(1, x))) * x * (3 - 2 * x);
+
+export default function DiceStage({ skin, roll = 0, className }: { skin: number; /** moves whenever this changes */ roll?: number; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const show = useRef<(id: number) => void>(() => undefined);
   const toss = useRef<() => void>(() => undefined);
+  const perform = useRef<() => void>(() => undefined);
   /** what it starts with: its picture stands in until the die is drawn */
   const [start] = useState(skin);
   const [drawn, setDrawn] = useState(false);
@@ -99,6 +104,31 @@ export default function DiceStage({ skin, roll = 0, className }: { skin: number;
       rest = up(1 + Math.floor(Math.random() * 6));
       axis.set(Math.random() * 2 - 1, (Math.random() - 0.5) * 0.8, Math.random() * 2 - 1).normalize();
     };
+    // the ring it sends over the table when it lands
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 96), new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.01;
+    scene.add(ring);
+    let act = false, since = 0;
+    const extra = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+    perform.current = () => {
+      if (calm) return;
+      thrown = -9;
+      act = true;
+      since = performance.now() / 1000;
+    };
+    /** where it is `s` seconds into the flip: turns it by `extra` and lifts it */
+    const pose = (s: number) => {
+      const v = Math.min(1, s / LAND), after = s - LAND;
+      extra.setFromAxisAngle(X, v < 1 ? -Math.PI * 2 * smooth(v * 0.94 + 0.03) : 0);
+      const press = after > 0 ? Math.exp(-after * 11) * Math.cos(after * 30) : 0;
+      die.scale.set(1 + 0.1 * press, 1 - 0.15 * press, 1 + 0.1 * press);
+      die.position.y = 0.5 * die.scale.y + 2.1 * v * (1 - v);
+      const o = after > 0 ? Math.min(1, after / 0.55) : 1;
+      ring.scale.setScalar(0.6 + 0.75 * (1 - (1 - o) ** 3));
+      ring.material.opacity = 0.55 * (1 - o) ** 1.5;
+      if (after > 0.8) act = false;
+    };
     const release = (e: PointerEvent) => {
       if (hold && hold.far < 5 && e.type === 'pointerup') toss.current();
       hold = null;
@@ -123,6 +153,10 @@ export default function DiceStage({ skin, roll = 0, className }: { skin: number;
       const f = 1 - (1 - u) ** 2.4;
       die.position.y = 0.5 + (u < 1 ? Math.abs(Math.cos(u * Math.PI * 2.5)) * 0.62 * (1 - u) ** 1.5 + 0.18 * (1 - u) : 0);
       die.quaternion.setFromAxisAngle(Y, yaw).multiply(q.setFromAxisAngle(axis, (1 - f) * 12)).multiply(turn.copy(rest));
+      if (act) {
+        pose(performance.now() / 1000 - since);
+        die.quaternion.setFromAxisAngle(Y, yaw).multiply(turn.copy(rest)).premultiply(extra);
+      }
       coat.tick(dt);
       own.visible = coat.cover < 1;
       gl.render(scene, camera);
@@ -146,7 +180,7 @@ export default function DiceStage({ skin, roll = 0, className }: { skin: number;
   }, [start]);
   useEffect(() => show.current(skin), [skin]);
   useEffect(() => {
-    if (roll) toss.current();
+    if (roll) perform.current();
   }, [roll]);
 
   return (

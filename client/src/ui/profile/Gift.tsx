@@ -1,14 +1,15 @@
 // The welcome present: everybody with an account gets one dice skin, also those who joined before it existed.
 // A parcel waits next to the player card until it is opened; opened, it shakes and the die jumps out.
-import { lazy, Suspense, useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { toast } from 'sonner';
 import { buy, saveLook, type Account } from '../../net/account';
 import { playCue, prepareCue } from '../../audio/cue';
+import type { GiftStep } from './GiftStage';
 import { diceFile, DICE, GIFT } from './dice';
 
-const DiceStage = lazy(() => import('./DiceStage'));
+const GiftStage = lazy(() => import('./GiftStage'));
 /** the profile page asks for the present too */
 export const OPEN_GIFT = 'tabletop:gift';
 const SHAKE = `${import.meta.env.BASE_URL}unlock/geschenk-ruetteln.mp3`, OPEN = `${import.meta.env.BASE_URL}unlock/geschenk-auf.mp3`;
@@ -22,9 +23,10 @@ const Stars = () => (
     ))}
   </g>
 );
-/** night blue like the die inside, with a golden ribbon; the lid can fly off */
-function Parcel({ open, className }: { open?: boolean; className?: string }) {
-  // two parcels can be there at once: a shared colour would vanish together with the hidden one
+/** ms: the box tips three times, the bow comes undone, light and drum roll until the die jumps out (as long as the sounds) */
+const SHAKING = 1600, UNTYING = 900, ROLLING = 1340;
+/** the small one in the corner; the one that is opened is GiftStage */
+function Parcel({ className }: { className?: string }) {
   const id = useId();
   return (
     <svg viewBox="0 0 120 130" className={`overflow-visible ${className ?? ''}`} aria-hidden="true">
@@ -34,16 +36,14 @@ function Parcel({ open, className }: { open?: boolean; className?: string }) {
         <linearGradient id={`${id}-gold`} x2="0" y2="1"><stop stopColor="#ffe58a" /><stop offset="1" stopColor="#e09a1c" /></linearGradient>
       </defs>
       <rect x="14" y="58" width="92" height="64" rx="8" fill={`url(#${id}-box)`} />
-      {/* the lid's shadow goes with it */}
-      <rect x="14" y="58" width="92" height="11" fill="#0a0e3a" className="[transition:opacity_0.12s_ease]" opacity={open ? 0 : 0.5} />
+      <rect x="14" y="58" width="92" height="11" fill="#0a0e3a" opacity="0.5" />
       <Stars />
-      <rect x="52" y="58" width="16" height="64" fill={`url(#${id}-gold)`} />
-      <motion.g initial={false} animate={open ? { y: -92, x: 34, rotate: 38, opacity: 0 } : { y: 0, x: 0, rotate: 0, opacity: 1 }} transition={{ duration: 0.7, ease: OUT }} style={{ transformOrigin: '60px 50px' }}>
-        <rect x="8" y="40" width="104" height="24" rx="7" fill={`url(#${id}-lid)`} />
-        <rect x="52" y="40" width="16" height="24" fill={`url(#${id}-gold)`} />
-        <path d="M60 41C46 41 30 34 33 22c3-11 19-8 27 19Zm0 0c14 0 30-7 27-19-3-11-19-8-27 19Z" fill="none" stroke={`url(#${id}-gold)`} strokeWidth="7.5" strokeLinejoin="round" />
-        <circle cx="60" cy="40" r="7" fill="#ffd45a" />
-      </motion.g>
+      <rect x="8" y="40" width="104" height="24" rx="7" fill={`url(#${id}-lid)`} />
+      <rect x="52" y="40" width="16" height="82" fill={`url(#${id}-gold)`} />
+      {[-1, 1].map((s) => (
+        <path key={s} d={`M60 41c${s * 14} 0 ${s * 30} -7 ${s * 27} -19c${s * -3} -11 ${s * -19} -8 ${s * -27} 19Z`} fill="none" stroke={`url(#${id}-gold)`} strokeWidth="7.5" strokeLinejoin="round" />
+      ))}
+      <circle cx="60" cy="40" r="7" fill="#ffd45a" />
     </svg>
   );
 }
@@ -52,10 +52,14 @@ export function Gift({ me }: { me: Extract<Account, { status: 'in' }> }) {
   const still = useReducedMotion();
   const waiting = me.diceReady && !me.ownDice.includes(GIFT);
   const [show, setShow] = useState(false);
-  const [step, setStep] = useState<'shut' | 'shake' | 'open'>('shut');
+  const [step, setStep] = useState<GiftStep>('shut');
+  /** counts openings: one that was closed halfway does not go on in the next */
+  const run = useRef(0);
+  const hush = useRef(() => {});
 
   useEffect(() => {
     const ask = () => {
+      run.current++;
       setStep('shut');
       setShow(true);
     };
@@ -67,24 +71,32 @@ export function Gift({ me }: { me: Extract<Account, { status: 'in' }> }) {
     void prepareCue(SHAKE);
     void prepareCue(OPEN);
     // ready before the lid is off
-    void import('./DiceStage').then(() => import('../../scene/dice/coat')).then((m) => m.loadSkin(GIFT)).catch(() => undefined);
+    void import('./GiftStage').then(() => import('../../scene/dice/coat')).then((m) => m.loadSkin(GIFT)).catch(() => undefined);
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopImmediatePropagation();
       setShow(false);
     };
     document.addEventListener('keydown', esc, true);
-    return () => document.removeEventListener('keydown', esc, true);
+    return () => {
+      document.removeEventListener('keydown', esc, true);
+      hush.current();
+    };
   }, [show]);
 
   async function unpack() {
     if (step !== 'shut') return;
-    setStep('shake');
-    if (!still) playCue(SHAKE);
-    const [got] = await Promise.all([buy('dice', GIFT), new Promise((r) => setTimeout(r, still ? 0 : 1150))]);
+    const mine = ++run.current, pause = (ms: number) => new Promise((r) => setTimeout(r, still ? 0 : ms));
+    const next = (s: GiftStep) => mine === run.current && setStep(s);
+    next('shake');
+    if (!still) hush.current = playCue(SHAKE);
+    const [got] = await Promise.all([buy('dice', GIFT), pause(SHAKING).then(() => next('untie')).then(() => pause(UNTYING))]);
+    if (mine !== run.current) return;
     if (got === 'ok') {
-      playCue(OPEN);
-      return setStep('open');
+      next('lid');
+      hush.current = playCue(OPEN);
+      await pause(ROLLING);
+      return next('open');
     }
     setStep('shut');
     toast.error('Das Geschenk klemmt gerade. Versuch es gleich nochmal.');
@@ -122,28 +134,21 @@ export function Gift({ me }: { me: Extract<Account, { status: 'in' }> }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: 0.25 } }}
               exit={{ opacity: 0, transition: { duration: 0.2 } }}
-              onClick={(e) => e.target === e.currentTarget && step !== 'shake' && setShow(false)}
+              onClick={(e) => e.target === e.currentTarget && (step === 'shut' || step === 'open') && setShow(false)}
             >
               <div className="pointer-events-none grid justify-items-center gap-[20px] text-center">
                 <div className="relative grid size-[min(360px,46vh)] place-items-center">
-                  <motion.span aria-hidden className="absolute inset-[-34%] rounded-full [background:radial-gradient(#ffe9a8cc,#7a86ff55_38%,#0000_68%)]" initial={false} animate={step === 'open' ? { opacity: [0, 1, 0.42], scale: [0.6, 1.1, 1] } : { opacity: 0, scale: 0.6 }} transition={{ duration: 0.9, ease: OUT }} />
-                  <motion.button
-                    type="button"
-                    aria-label="Geschenk öffnen"
-                    disabled={step !== 'shut'}
-                    onClick={() => void unpack()}
-                    className={`absolute size-[78%] cursor-pointer border-0 bg-transparent p-0 ${step === 'open' ? '' : 'pointer-events-auto'} ${step === 'shake' && !still ? 'gift-shake' : ''}`}
-                    initial={{ scale: 0.9, opacity: 0 }}
-                    animate={step === 'open' ? { opacity: 0, y: 70, scale: 0.94, transition: { delay: 0.32, duration: 0.45, ease: OUT } } : { scale: 1, opacity: 1, y: 0, transition: { type: 'spring', duration: 0.5, bounce: 0.3 } }}
+                  {/* the picture is larger than its place: lid, light and die need the room */}
+                  <motion.div
+                    className="absolute inset-0"
+                    initial={{ scale: 0.92, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1, transition: { type: 'spring', duration: 0.5, bounce: 0.3 } }}
                     whileHover={step === 'shut' ? { scale: 1.03 } : undefined}
                   >
-                    <Parcel open={step === 'open'} className="size-full" />
-                  </motion.button>
-                  {/* the die lies ready inside the parcel: setting it up takes a moment, and that would show in the jump */}
-                  <motion.div className={`absolute inset-0 ${step === 'open' ? 'pointer-events-auto' : 'pointer-events-none'}`} initial={false} animate={step === 'open' ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: still ? 1 : 0.5, y: still ? 0 : 60 }} transition={step === 'open' ? { delay: 0.12, type: 'spring', duration: 0.8, bounce: 0.35 } : { duration: 0 }}>
-                      <Suspense fallback={<img src={diceFile(GIFT, 'bild')} alt="" className="size-full" />}>
-                        <DiceStage skin={GIFT} className="size-full" />
-                      </Suspense>
+                    <Suspense fallback={null}>
+                      <GiftStage step={step} still={!!still} className={`absolute left-[-80%] top-[-42%] h-[160%] w-[260%] ${step === 'open' ? 'pointer-events-auto cursor-grab touch-none active:cursor-grabbing' : ''}`} />
+                    </Suspense>
+                    {step === 'shut' && <button type="button" aria-label="Geschenk öffnen" onClick={() => void unpack()} className="pointer-events-auto absolute inset-[8%] cursor-pointer border-0 bg-transparent p-0" />}
                   </motion.div>
                 </div>
                 <div className="grid min-h-[136px] content-start justify-items-center gap-[8px]">
