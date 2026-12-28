@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.70.101` · 2026-12-28 · Orakel: 🟢 **Neu** · Neues Bild im Hauptmenü mit dem Samttisch
+
+- `v1.70.100` · 2026-12-28 · Flutwacht: 🔴 **Fix** · Rausgeworfene Boote segeln ruckelfrei nach Hause, Wörter auf den Feldern berühren den Rand nicht mehr
+
+- `v1.70.99` · 2026-12-28 · Flutwacht: 🟡 **Überarbeitung** · Startfelder leuchten ganz in ihrer Farbe mit erhöhtem Ring, neue Bilder im Hauptmenü und in der Lobby
+
+
 - `v1.70.98` · 2026-12-28 · Alle: 🔴 **Fix** · Der Würfel im Profil ist sofort da, dreht sich ohne Ruckeln und wechselt ohne Wartezeit
 
 

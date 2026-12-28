@@ -14,6 +14,15 @@
 
 - 🔴 Der Würfel im Profil ist sofort da, dreht sich ohne Ruckeln und wechselt ohne Wartezeit <sub>v1.70.98</sub>
 
+<p><img src="docs/patch/flutwacht.svg" width="100%" alt="Flutwacht"></p>
+
+- 🔴 Rausgeworfene Boote segeln ruckelfrei nach Hause, Wörter auf den Feldern berühren den Rand nicht mehr <sub>v1.70.100</sub>
+- 🟡 Startfelder leuchten ganz in ihrer Farbe mit erhöhtem Ring, neue Bilder im Hauptmenü und in der Lobby <sub>v1.70.99</sub>
+
+<p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
+
+- 🟢 Neues Bild im Hauptmenü mit dem Samttisch <sub>v1.70.101</sub>
+
 <p><a href="docs/pages/patch-v1-70-97.md"><img src="docs/pages/patch-v1-70-97.svg" width="100%" alt="Alle: Geschenke, Farben und Samt"></a></p>
 
 <p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
