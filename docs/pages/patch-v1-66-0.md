@@ -8,6 +8,9 @@
 
 ## 📋 Patch-Details
 
+
+<p><img src="../patch/glutruine.svg" width="100%" alt="Glutruine"></p>
+
 ### Grafik & Kamera
 
 - 🟢 **Neu** · Ein neuer, großer Drache: er atmet, blinzelt und faltet die Flügel

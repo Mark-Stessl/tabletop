@@ -4,6 +4,8 @@
 
 <p><img src="patch-v1-51-0-top.svg" width="100%" alt="Pecunia: Pecunia non olet ist da"></p>
 
+<p><img src="../patch/pecunia.svg" width="100%" alt="Pecunia non olet"></p>
+
 - **Neu** · Sechstes Spiel: Pecunia non olet für 2–6 Spieler, mit Lobby, Regelbuch und Bots
 - **Neu** · Karten werden vom Tisch ausgeteilt, gespielt und gemischt; gestaffelter Siegerbildschirm
 - **Neu** · Alle einzeln stehenden Knöpfe sinken beim Drücken ein und klicken

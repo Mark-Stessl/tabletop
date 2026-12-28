@@ -7,6 +7,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { drachenhort } from '@tabletop/shared';
 import { block, canvas, painted, paintWood, type Skins } from './look';
 import { coinGeometry } from './props';
+import { hudScale } from './hud';
+import { createSkull } from './skull';
 import { createStand, STAND } from './yard';
 import { cursed, found, lost, secured, stowed } from './sound';
 
@@ -375,15 +377,7 @@ function finds(skins: Skins): Record<Find, THREE.Group> {
   });
   shell.castShadow = shell.receiveShadow = true;
 
-  const fluch = new THREE.Group();
-  const bone = std('#d8e8b8', 0.6, 0, { emissive: '#3c8a1c', emissiveIntensity: 0.55 });
-  const hole = std('#0c1a06', 1, 0, { emissive: '#4dff3a', emissiveIntensity: 0.25 });
-  add(fluch, new THREE.SphereGeometry(0.34, 24, 18), bone, 0, 0.1, 0).scale.set(0.95, 0.95, 1.05);
-  add(fluch, new RoundedBoxGeometry(0.36, 0.22, 0.3, 3, 0.08), bone, 0, -0.2, 0.12);
-  add(fluch, new RoundedBoxGeometry(0.3, 0.1, 0.26, 3, 0.04), bone, 0, -0.36, 0.12);
-  for (const x of [-1, 1]) add(fluch, new THREE.SphereGeometry(0.1, 14, 12), hole, x * 0.13, 0.04, 0.28).scale.set(1, 1.1, 0.7);
-  add(fluch, new THREE.ConeGeometry(0.045, 0.1, 3), hole, 0, -0.1, 0.33);
-  for (let i = -2; i <= 2; i++) add(fluch, new THREE.BoxGeometry(0.012, 0.13, 0.02), hole, i * 0.06, -0.28, 0.275);
+  const fluch = createSkull(skins, gold);
 
   const all = { juwel: fuse(juwel), krone: fuse(krone), ei: fuse(ei), fluch: fuse(fluch) };
   ei.add(shell);
@@ -463,8 +457,10 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
 
   const label = document.createElement('div');
   label.className = 'dh-haul';
-  const sum = label.appendChild(document.createElement('b'));
-  const whose = label.appendChild(document.createElement('span'));
+  const plate = label.appendChild(document.createElement('div'));
+  plate.append(document.createElement('i'));
+  const sum = plate.appendChild(document.createElement('b'));
+  const whose = plate.appendChild(document.createElement('span'));
   el.append(label);
 
   // ---- motion ----
@@ -522,12 +518,20 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
     w.className = 'dh-word';
     w.dataset.tone = tone;
     w.setAttribute('role', 'status');
-    w.append(text);
-    if (small) w.appendChild(document.createElement('span')).append(small);
+    const card = w.appendChild(document.createElement('div'));
+    card.appendChild(document.createElement('b')).append(text);
+    if (small) {
+      card.dataset.band = '';
+      card.appendChild(document.createElement('span')).append(small);
+    }
     el.append(w);
     words.add(w);
     void run(seconds, (k) => {
-      const [x, y] = screen(at());
+      let [x, y] = screen(at());
+      // always whole on the screen, and clear of the banners
+      const [halfW, halfH] = [w.offsetWidth / 2, w.offsetHeight / 2];
+      x = Math.max(halfW + 8, Math.min(el.clientWidth - halfW - 8, x));
+      y = Math.max(halfH + 44, y);
       w.style.transform = `translate(${x}px,${y - 34 * out(k)}px) translate(-50%,-50%) scale(${Math.min(1, 0.85 + k)})`;
       w.style.opacity = String(Math.min(1, k * 8, (1 - k) * 4));
     }).then(() => {
@@ -743,7 +747,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
       eye.emissiveIntensity = 0.4 + (heap.count / COINS) * 1.6 + Math.sin(time * 2.2) * 0.25;
       const [x, y] = screen(place.localToWorld(v(0, -0.4, D / 2 + 0.1)));
       // never behind the banner at the bottom
-      label.style.transform = `translate(${x}px,${Math.min(y, el.clientHeight - 206)}px) translate(-50%,-20%)`;
+      label.style.transform = `translate(${x}px,${Math.min(y, el.clientHeight - 196 * hudScale(el.clientWidth, el.clientHeight))}px) translate(-50%,-20%)`;
       label.style.opacity = shown && heap.visible ? '1' : '0';
       if (sum.textContent !== String(shown)) sum.textContent = String(shown);
       if (whose.textContent !== owner) whose.textContent = owner;

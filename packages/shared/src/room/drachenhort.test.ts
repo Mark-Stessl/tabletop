@@ -80,9 +80,22 @@ describe('Drachenhort', () => {
   it('takes the haul and the turn from whoever moves while the dragon looks', () => {
     let g = createGame(duo, 'schatz', createRng(3));
     g = act(g, pulled(g, first(g)) as never).state;
-    const r = act(g, { type: 'caught', seq: g.seq, poses: posesOf(g) });
+    const before = g.poses;
+    const poses = posesOf(g);
+    poses[first(g) * 7] = 1.2;
+    const r = act(g, { type: 'caught', seq: g.seq, poses, held: first(g) });
+    // the next one does not inherit the half-pulled piece
+    expect(r.state.poses).toEqual(before);
     expect(r.events).toEqual([{ type: 'caught', player: 'a', lost: g.haul }]);
     expect(r.state).toMatchObject({ haul: 0, drawn: 0, current: 1, night: 1, points: [0, 0] });
+  });
+
+  it('says caught, not collapsed, when the ruin falls under the eyes of the dragon', () => {
+    const g = createGame(duo, 'schatz', createRng(3));
+    const down = posesOf(g).map((n, k) => (k % 7 === 1 ? 0.3 : n));
+    const why = (action: object) => act(g, { seq: g.seq, poses: down, ...action } as never).events.find((e) => e.type === 'dawn');
+    expect(why({ type: 'caught', held: null })).toMatchObject({ why: 'caught', player: 'a' });
+    expect(why({ type: 'settle', taken: null })).toMatchObject({ why: 'fell', player: 'a' });
   });
 
   it('hides treasures in the pieces: a crown pays, a curse takes half', () => {

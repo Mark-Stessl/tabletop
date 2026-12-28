@@ -7,6 +7,9 @@
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
 ## 📋 Patch-Details
+
+<p><img src="../patch/donnerbalken.svg" width="100%" alt="Donnerbalken"></p>
+
 - 🟢 **Neu** · Die Höfe deiner Gegner stehen rechts immer sichtbar am Tisch
 - 🟢 **Neu** · Ein Würfel für jeden entscheidet, wer anfängt
 - 🟡 **Überarbeitung** · Danach geht es streng abwechselnd weiter
@@ -18,6 +21,8 @@
 
 ### Der kleine Patch darin
 
-- 🟢 **Donnerbalken** · Wer dran ist, zeigt als Geisterhand am Tisch, worauf er schaut und was er wählt, auch die Bots <sub>v1.63.1</sub>
+<p><img src="../patch/donnerbalken.svg" width="100%" alt="Donnerbalken"></p>
+
+- 🟢 Wer dran ist, zeigt als Geisterhand am Tisch, worauf er schaut und was er wählt, auch die Bots <sub>v1.63.1</sub>
 
 <p><a href="../../PATCHNOTES.md">← Alle Patches</a></p>

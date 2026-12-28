@@ -9,9 +9,7 @@
 
 ## 📋 Patch-Details
 
----
-
-![ALLE SPIELE](../patch/alle.svg)
+<p><img src="../patch/alle.svg" width="100%" alt="Alle"></p>
 
 ### 🪟 Oberfläche
 
@@ -20,17 +18,13 @@
 - 🔴 **Fix** · Nichts im Spiel lässt sich mehr blau markieren, nur Eingabefelder
 - 🔴 **Fix** · Profil öffnet sich wieder als Kreis aus dem Knopf, Spielfiguren im Farbbogen werden angezeigt
 
----
-
-![FARBBLITZ](../patch/farbblitz.svg)
+<p><img src="../patch/farbblitz.svg" width="100%" alt="Farbblitz"></p>
 
 ### 🪟 Oberfläche
 
 - 🟢 **Neu** · Links steht eine Tafel mit Raumcode, Regeln und wie viele Karten jeder hält
 
----
-
-![STADTGOLD](../patch/stadtgold.svg)
+<p><img src="../patch/stadtgold.svg" width="100%" alt="Stadtgold"></p>
 
 ### 📦 Inhalt
 

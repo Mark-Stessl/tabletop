@@ -9,9 +9,7 @@
 
 ## 📋 Patch-Details
 
----
-
-![ALLE SPIELE · PROFIL & MÜNZEN](../patch/alle.svg)
+<p><img src="../patch/alle.svg" width="100%" alt="Alle"></p>
 
 ### 📦 Inhalt
 
@@ -35,9 +33,7 @@
 
 - 🔴 **Fix** · Niemand kann sich als Gastgeber ausgeben, leere Verbindungen blockieren keinen Raum
 
----
-
-![STADTGOLD](../patch/stadtgold.svg)
+<p><img src="../patch/stadtgold.svg" width="100%" alt="Stadtgold"></p>
 
 ### 📦 Inhalt
 
@@ -75,9 +71,7 @@
 - 🔴 **Fix** · Beim Startwurf bleibt die Würfelfläche frei
 - 🔴 **Fix** · Figuren stehen auf den Eckfeldern am Boden
 
----
-
-![FARBBLITZ](../patch/farbblitz.svg)
+<p><img src="../patch/farbblitz.svg" width="100%" alt="Farbblitz"></p>
 
 ### 🪟 Oberfläche
 
@@ -93,9 +87,7 @@
   - „Alles ablegen“ stapelt der Reihe nach, wer ausscheidet, lässt keine Hand liegen
 - 🔴 **Fix** · Wer das Rufen vergisst, kann erst nach 2 Sekunden erwischt werden
 
----
-
-![HOPPELSTUMPF](../patch/hoppelstumpf.svg)
+<p><img src="../patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
 ### 📦 Inhalt
 
@@ -113,17 +105,13 @@
 
 - 🔴 **Fix** · Bachlauf: Wasser, hellere Karotte, Seerosenblätter und Hasen hüpfen um die Mühle
 
----
-
-![MENSCH ÄRGERE DICH NICHT](../patch/mensch.svg)
+<p><img src="../patch/mensch.svg" width="100%" alt="Mensch ärgere dich nicht"></p>
 
 ### 🎨 Grafik & Kamera
 
 - 🔴 **Fix** · Der Würfel bleibt auf dem 6er-Brett ruhig liegen, der Bot-Knopf sitzt am nächsten freien Platz
 
----
-
-![PECUNIA NON OLET](../patch/pecunia.svg)
+<p><img src="../patch/pecunia.svg" width="100%" alt="Pecunia non olet"></p>
 
 ### 🪟 Oberfläche
 

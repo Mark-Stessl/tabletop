@@ -8,6 +8,9 @@
 
 ## 📋 Patch-Details
 
+
+<p><img src="../patch/farbblitz.svg" width="100%" alt="Farbblitz"></p>
+
 ### Farbwahl
 
 - 🟢 **Neu** · Beim Farbe-Wählen trägt jedes Feld ein eigenes Zeichen und den Farbnamen (Dreieck Rot, Quadrat Gelb, Raute Grün, Kreis Blau)

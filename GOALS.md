@@ -8,7 +8,7 @@
 
 <p align="center"><img src="docs/pages/progress.svg" width="100%" alt="65 done, 23 open"></p>
 
-<p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
+<p align="center"><a href="DONE.md"><img src="docs/pages/way-done.svg" width="300" alt="Done and learned"></a> &nbsp; <a href="PATCHNOTES.md"><img src="docs/pages/way-patches.svg" width="300" alt="Patch notes"></a></p>
 
 <p><img src="docs/pages/goals-profile-page.svg" width="100%" alt="Profile page"></p>
 

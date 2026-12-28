@@ -2,7 +2,7 @@
 // Whoever is at work moves the stones in their own browser and reports the result: the player on turn, or the
 // host for a bot and for somebody who has been gone for a while.
 
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { DELAYS, drachenhort, type RoomInfo } from '@tabletop/shared';
 import type { DhRoomState, RoomError } from '../../net/useRoom';
@@ -16,6 +16,7 @@ import type { Doing, Look, Role } from '../../scene/hort/table';
 import { Banner, BannerPaints, Call, DawnCard, Eye, FINDS, HostMark, Leave, Nights, Ranking, RoomCode, type Gain } from './DhHud';
 import { DhRules } from './DhRules';
 import { DhWin } from './DhWin';
+import { hudScale } from '../../scene/hort/hud';
 
 const DhScene = lazy(() => import('../../scene/hort/DhScene'));
 
@@ -40,7 +41,18 @@ interface Props {
   onLeave: () => void;
 }
 
-const DAWN = { woke: 'Der Drache ist wach!', fell: 'Die Ruine stürzt ein!', empty: 'Alles geplündert!' };
+const DAWN = { woke: 'Der Drache ist wach!', fell: 'Die Ruine stürzt ein!', caught: 'Der Drache hat dich erwischt!', empty: 'Alles geplündert!' };
+/** the size of the display, kept in step with the window */
+function useHudScale() {
+  const [k, setK] = useState(() => hudScale(innerWidth, innerHeight));
+  useEffect(() => {
+    const on = () => setK(hudScale(innerWidth, innerHeight));
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return k;
+}
+const caughtTitle = (g: drachenhort.View, who: string, myId: string | null) => (who === myId ? DAWN.caught : `Der Drache hat ${g.players.find((p) => p.id === who)?.name ?? 'jemanden'} erwischt!`);
 function dawnText(e: Dawn, g: drachenhort.View, myId: string | null) {
   const me = e.player === myId;
   const name = g.players.find((p) => p.id === e.player)?.name ?? '';
@@ -50,6 +62,7 @@ function dawnText(e: Dawn, g: drachenhort.View, myId: string | null) {
 
 export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPose, onAgain, onLeave }: Props) {
   const live = dh.game;
+  const zoom = useHudScale();
   const [sentSeq, setSentSeq] = useState(-1);
   /** a night has just ended: its ruin stays on screen for a moment, whatever the room says already */
   const [hold, setHold] = useState<{ g: drachenhort.View; role: Role; dawn: Dawn } | null>(null);
@@ -183,9 +196,11 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
 
   // the headline over the players; a second line only where somebody has to know which key to press
   // (the fall is told here and only here, from the first stone until the winners' page)
-  const fallen = doing === 'falling' || (!!g.loser && !showWin);
+  const fallen = doing === 'falling' || doing === 'caught' || (!!g.loser && !showWin);
   const culprit = g.loser ? g.players.find((p) => p.id === g.loser)! : cur;
-  const [title, hint] = fallen
+  const [title, hint] = doing === 'caught'
+    ? ['Der Drache hat dich erwischt!', 'Du hast dich bewegt, während er wach war.']
+    : fallen
     ? ['Die Ruine stürzt ein!', `${culprit.id === myId ? 'Du hast' : `${culprit.name} hat`} sie umgeworfen.`]
     : myTurn
       ? doing === 'placing'
@@ -196,7 +211,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
       : [`${cur.name} ist am Zug`, away ? (standIn === cur.id ? 'Verbindung weg – ein Bot spielt weiter.' : 'Verbindung weg – gleich übernimmt ein Bot.') : ''];
 
   return (
-    <div className="fixed inset-0 overflow-hidden select-none [-webkit-user-select:none] [background:#171220]">
+    <div className="dh-screen fixed inset-0 overflow-hidden select-none [-webkit-user-select:none] [background:#171220]" style={{ '--dh-zoom': zoom } as CSSProperties}>
       <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
         <Suspense fallback={null}>
           <DhScene
@@ -210,9 +225,9 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
             }}
             onDoing={setDoing}
             onLook={setLook}
-            onCaught={(seq, poses) => {
+            onCaught={(seq, poses, held) => {
               setSentSeq(seq);
-              onAction({ type: 'caught', seq, poses });
+              onAction({ type: 'caught', seq, poses, held });
             }}
             onSecure={(seq) => {
               setSentSeq(seq);
@@ -240,10 +255,10 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
         </button>
       </Banner>
       {g.mode === 'schatz' && (
-        <>
-          <Eye wake={g.wake} look={look} awake={!!hold || doing === 'falling'} />
+        <div className="dh-watch" style={{ width: hostTab ? 412 : 322 }}>
+          <Eye wake={g.wake} look={look} awake={!!hold || fallen} />
           <Nights night={g.night} />
-        </>
+        </div>
       )}
       <Banner side="right" width={hostTab ? 412 : 322}>
         {hostTab && <HostMark />}
@@ -264,14 +279,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
             {hint && <span>{hint}</span>}
             {g.mode === 'schatz' && g.drawn > 0 && !myTurn && <span>{g.haul} Beute noch nicht gesichert</span>}
             {myTurn && g.drawn > 0 && doing === 'idle' && (
-              <button
-                className="dh-secure"
-                disabled={sentSeq === g.seq}
-                onClick={() => {
-                  setSentSeq(g.seq);
-                  onAction({ type: 'secure', seq: g.seq });
-                }}
-              >
+              <button className="dh-secure" disabled={sentSeq === g.seq} onClick={() => scene.current?.secure()}>
                 <svg viewBox="0 0 24 24" aria-hidden>
                   <path d="M3 11h18v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 11V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v2M10 11v3h4v-3" />
                 </svg>
@@ -312,9 +320,9 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
       {up && <div key={turnKey} className="dh-shout" aria-hidden>Du bist dran!</div>}
       <AnimatePresence>
         {caught && (
-          <DawnCard key="caught" title="Erwischt!" text={`Der Drache hat ${caught.who === myId ? 'dich' : g.players.find((p) => p.id === caught.who)?.name} gesehen. ${caught.lost ? `${caught.lost} Beute weg.` : 'Der Zug ist vorbei.'}`} />
+          <DawnCard key="caught" title={caughtTitle(g, caught.who, myId)} text={`${caught.who === myId ? 'Du hast dich' : 'Eine Bewegung,'} ${caught.who === myId ? 'bewegt, während er wach war' : 'während er wach war'}. ${caught.lost ? `${caught.lost} Beute weg.` : 'Der Zug ist vorbei.'}`} />
         )}
-        {hold && <DawnCard key="dawn" title={DAWN[hold.dawn.why]} text={dawnText(hold.dawn, g, myId)} next={hold.dawn.night < drachenhort.NIGHTS ? `Nacht ${hold.dawn.night + 1} beginnt` : 'Das war die letzte Nacht'} />}
+        {hold && <DawnCard key="dawn" title={hold.dawn.why === 'caught' ? caughtTitle(g, hold.dawn.player, myId) : DAWN[hold.dawn.why]} text={dawnText(hold.dawn, g, myId)} next={hold.dawn.night < drachenhort.NIGHTS ? `Nacht ${hold.dawn.night + 1} beginnt` : 'Das war die letzte Nacht'} />}
       </AnimatePresence>
 
       <AnimatePresence>{showWin && <DhWin g={g} myId={myId} looks={room.looks} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>

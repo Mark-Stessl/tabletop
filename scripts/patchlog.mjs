@@ -16,7 +16,7 @@
 // 🪟 Oberfläche, 🎨 Grafik & Kamera, 🔧 Sonstiges) with bullets, and a line under the patch.
 // Every bullet keeps its type and names the game in brackets; details go indented under it.
 // "## Alle" (everything that concerns all games) always comes first, wherever it was given.
-// An item "## Farbblitz" starts a game (its coloured bar, docs/patch/<game>.svg), "# Steuerung" an
+// An item "## Farbblitz" starts a game (its coloured bar, see games.mjs), "# Steuerung" an
 // area. A patch covering several games is sorted by game first, so the bullets need no [Game] tag.
 //
 // Bundles: once 30 small lines have piled up (60 at most), merge them by hand into one titled patch in
@@ -27,6 +27,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { gameOf } from './games.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'notes', 'PATCHNOTES.md');
@@ -49,13 +50,17 @@ function tag(line) {
   }
   return `${{ Fix: '🔴', Neu: '🟢', Überarbeitung: '🟡' }[t]} **${t}** · ${m[2].trim()}`;
 }
+const unknown = (name) => {
+  console.error(`no bar for "${name}": add the game to scripts/games.mjs and its picture to docs/patch/`);
+  process.exit(1);
+};
 const bar = (line) => line.match(/^##\s*(.+)$/)?.[1];
 const area = (line) => line.match(/^#(?!#)\s*(.+)$/)?.[1];
 // cut in front of every game, then the block for all games goes to the top (the sort keeps the rest)
 const games = items.reduce((g, i) => (bar(i) || !g.length ? [...g, [i]] : [...g.slice(0, -1), [...g.at(-1), i]]), []);
 const forAll = (g) => (bar(g[0]) === 'Alle' ? 0 : 1);
 const sorted = games.sort((x, y) => forAll(x) - forAll(y)).flat();
-const lines = kind === 'big' ? sorted.map((i) => (bar(i) ? `\n---\n\n![${bar(i)}](docs/patch/${bar(i).toLowerCase()}.svg)\n` : area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
+const lines = kind === 'big' ? sorted.map((i) => (bar(i) ? `\n---\n\n![${bar(i)}](docs/patch/${gameOf(bar(i))?.file ?? unknown(bar(i))}.svg)\n` : area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
 
 const old = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
 // 60 small lines in a row is the limit: the next one is only written after they are merged into a bundle

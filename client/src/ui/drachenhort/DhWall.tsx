@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useSyncExternalStore, type CSSProperties, typ
 import { Avatar, PROFILE_COLORS } from '../profile/avatars';
 import type { Look } from '../profile/SeatFace';
 import { SIGNS } from './DhIcons';
+import './dh.css';
 import './wall.css';
 
 const W = 2600;

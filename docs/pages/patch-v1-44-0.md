@@ -4,6 +4,8 @@
 
 <p><img src="patch-v1-44-0-top.svg" width="100%" alt="Stadtgold: Neues Spielgefühl"></p>
 
+<p><img src="../patch/stadtgold.svg" width="100%" alt="Stadtgold"></p>
+
 - **Neu** · Würstelstand am Rastplatz mit kleinen Überraschungen
 - **Neu** · Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
 - **Überarbeitung** · „Meine Straßen“ ist eine Schublade mit kleinen Besitzkarten, die geöffnete Karte gleitet daneben heraus
