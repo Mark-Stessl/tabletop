@@ -101,6 +101,23 @@
 }
 
 /* one view of the profile drawer takes over from the next */
+/* the present by the player card: a small hop now and then */
+@keyframes gift-hop {
+  0%, 78%, 100% { transform: none; }
+  82% { transform: translateY(-5px) rotate(-7deg); }
+  87% { transform: translateY(0) rotate(6deg); }
+  92% { transform: translateY(-2px) rotate(-3deg); }
+}
+@keyframes gift-shake {
+  0%, 100% { translate: 0; rotate: 0deg; }
+  8%, 40%, 70% { rotate: -5deg; translate: -6px 0; }
+  16%, 48%, 77% { rotate: 5deg; translate: 6px 0; }
+  24%, 56%, 84% { rotate: -3deg; translate: -3px 0; }
+  31%, 62%, 91% { rotate: 0deg; translate: 0; }
+}
+.gift-hop { animation: gift-hop 4.5s ease-in-out infinite; }
+.gift-shake { animation: gift-shake 1.15s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .gift-hop, .gift-shake { animation: none; } }
 @keyframes pf-swap {
   from {
     opacity: 0;

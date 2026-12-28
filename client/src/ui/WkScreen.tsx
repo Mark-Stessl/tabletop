@@ -19,7 +19,7 @@ interface Props {
   onLeave(): void;
 }
 
-type WkWindow = Window & { boot?: (three: unknown, rules: unknown) => void };
+type WkWindow = Window & { boot?: (three: unknown, rules: unknown, coat: unknown) => void };
 
 /** Lobby, match and winners all live in one page of their own (client/public/wolkenkurbel); this hands it the room. */
 export function WkScreen(p: Props) {
@@ -63,7 +63,7 @@ export function WkScreen(p: Props) {
     return () => window.removeEventListener('message', handle);
   }, []);
   useEffect(() => {
-    if (booted) page.current?.contentWindow?.postMessage({ wk: 'sync', seats, game, match: room.match, myId, host, hostId: room.hostId, code: room.code, earned, muted, volume }, location.origin);
+    if (booted) page.current?.contentWindow?.postMessage({ wk: 'sync', seats, game, match: room.match, myId, host, hostId: room.hostId, code: room.code, dice: Object.fromEntries(Object.entries(room.looks ?? {}).map(([id, l]) => [id, l[2] ?? 0])), earned, muted, volume }, location.origin);
   }, [booted, room, seats, game, myId, host, earned, muted, volume]);
   return (
     <>
@@ -76,8 +76,8 @@ export function WkScreen(p: Props) {
         onLoad={async (e) => {
           const win = e.currentTarget.contentWindow as WkWindow | null;
           // building the islands stops the page, so the loading screen fades in first
-          const [three] = await Promise.all([import('three'), new Promise((r) => setTimeout(r, 340))]);
-          if (win && win === page.current?.contentWindow) win.boot?.(three, wolkenkurbel);
+          const [three, { DieCoat }] = await Promise.all([import('three'), import('../scene/dice/coat'), new Promise((r) => setTimeout(r, 340))]);
+          if (win && win === page.current?.contentWindow) win.boot?.(three, wolkenkurbel, DieCoat);
         }}
       />
       <GameLoading game="wolkenkurbel" show={!ready} />

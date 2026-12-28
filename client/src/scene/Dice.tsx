@@ -13,6 +13,7 @@ import { DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_Y, surfaceAt } from '
 import { DieController } from './dice/controller';
 import { loadPhysics } from './dice/physics';
 import { faceNormal } from './dice/steer';
+import { DieCoat } from './dice/coat';
 
 export const DIE_SIZE = SIZE;
 const H = DIE_HALF;
@@ -68,6 +69,8 @@ interface DiceProps {
   /** my seat's camera azimuth: the die first lies on the viewer's near-right side */
   azimuth: number;
   canRoll?: boolean;
+  /** the dice skin of the player whose turn it is; 0 = this game's own die */
+  skin?: number;
   /** legacy, unused: taps on the die throw it automatically */
   onRoll?: () => void;
   myColor?: Color | null;
@@ -99,13 +102,19 @@ export function Dice({
   onThrow,
   onDicePose,
   subscribeDicePose,
+  skin = 0,
 }: DiceProps) {
   const group = useRef<THREE.Group>(null);
   const pipGroup = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   const glow = useRef(0);
   const hovered = useRef(false);
-  const { gl, camera } = useThree();
+  const body = useRef<THREE.Group>(null);
+  const own = useRef<THREE.Group>(null);
+  const { gl, camera, scene } = useThree();
+  const coat = useMemo(() => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }), [gl, scene, camera]);
+  useEffect(() => () => coat.dispose(), [coat]);
+  useEffect(() => coat.set(skin), [coat, skin]);
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
   const interactive = !!onThrow;
 
@@ -278,6 +287,11 @@ export function Dice({
     g.position.copy(ctl.pos);
     g.quaternion.copy(ctl.quat);
     pipGroup.current?.quaternion.copy(ctl.pip);
+    coat.tick(dt);
+    if (body.current && own.current) {
+      body.current.visible = own.current.visible = coat.cover < 1;
+      own.current.scale.setScalar(1 - 0.06 * coat.cover); // the pips sink in while a skin fades over them
+    }
 
     const active = ctl.canPickUp();
     glow.current += ((active ? 1 : 0) - glow.current) * (1 - Math.exp(-dt * 6));
@@ -298,9 +312,14 @@ export function Dice({
   return (
     <>
       <group ref={group}>
-        <RoundedBox args={[DIE_SIZE, DIE_SIZE, DIE_SIZE]} radius={DIE_EDGE_RADIUS} smoothness={5} castShadow receiveShadow material={material} />
+        <group ref={body}>
+          <RoundedBox args={[DIE_SIZE, DIE_SIZE, DIE_SIZE]} radius={DIE_EDGE_RADIUS} smoothness={5} castShadow receiveShadow material={material} />
+        </group>
         <group ref={pipGroup}>
-          <Pips />
+          <group ref={own}>
+            <Pips />
+          </group>
+          <primitive object={coat.group} />
         </group>
         {interactive && (
           // generous, invisible grab area (fingers are bigger than a die)

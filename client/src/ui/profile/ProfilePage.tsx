@@ -1,7 +1,7 @@
 // The player's own page, laid out like a game's inventory: the figure on stage with its equipment
 // slots around it, and a drawer with what fits the chosen slot. Locked things can be looked at:
 // the stage shows them as a silhouette with their price.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
@@ -9,10 +9,14 @@ import { buy as buyItem, cleanName, deleteAccount, saveLook, saveProfileName, si
 import { saveName } from '../../net/session';
 import { Coin } from '../Coin';
 import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY } from './avatars';
+import { DICE, DICE_GAMES, diceFile, GIFT } from './dice';
+import { OPEN_GIFT } from './Gift';
+
+const DiceStage = lazy(() => import('./DiceStage'));
 
 type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
 /** a locked thing the player is looking at */
-type Peek = { kind: 'avatar' | 'color'; i: number } | null;
+type Peek = { kind: 'avatar' | 'color' | 'dice'; i: number } | null;
 
 const TITLES: Record<Slot, string> = { avatar: 'Avatare', farbe: 'Farben', titel: 'Titel', wuerfel: 'Würfel', figur: 'Spielfiguren', karten: 'Kartenrücken' };
 /** coins, sparks and the price rising out of the coin when a purchase went through */
@@ -104,8 +108,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const color = (peekColor ?? PROFILE_COLORS[me.color] ?? PROFILE_COLORS[0]!).hex;
   // on a light arch the pressed-in pieces are dark, or nobody would see them
   const pale = [1, 3, 5].reduce((sum, at, i) => sum + parseInt(color.slice(at, at + 2), 16) * [0.3, 0.59, 0.11][i]!, 0) > 175;
-  const peekPrice = peekAvatar?.price ?? peekColor?.price ?? 0;
-  const buyTone = peekAvatar && peekAvatar.rarity !== 'gewoehnlich' ? RARITY[peekAvatar.rarity].color : '#aeb7bf';
+  const peekDice = peek?.kind === 'dice' ? DICE[peek.i]! : null;
+  const lockedDice = (i: number) => i > 0 && !me.ownDice.includes(i);
+  const onDice = slot === 'wuerfel';
+  const peeked = peekAvatar ?? peekDice;
+  const peekPrice = (peeked ?? peekColor)?.price ?? 0;
+  const buyTone = peeked && peeked.rarity !== 'gewoehnlich' ? RARITY[peeked.rarity].color : '#aeb7bf';
+  const ringTone = peeked ? RARITY[peeked.rarity].color : 'var(--pf-me)';
   const shown = AVATAR_SETS.find((s) => s.id === set)!;
 
   useEffect(() => setDraft(me.name), [me.name]);
@@ -149,13 +158,20 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
       setBurst(0);
       setPeek(null);
       void saveLook({ [kind]: i });
-      toast.success(`${(kind === 'avatar' ? AVATARS : PROFILE_COLORS)[i]!.name} gehört dir`);
+      toast.success(`${{ avatar: AVATARS, color: PROFILE_COLORS, dice: DICE }[kind][i]!.name} gehört dir`);
     } else toast.error(result === 'poor' ? 'Zu wenige Münzen' : 'Kauf hat nicht geklappt');
   }
   function pickColor(i: number) {
     if (lockedColor(i)) return setPeek({ kind: 'color', i });
     setPeek(null);
     void saveLook({ color: i });
+  }
+
+  function pickDice(i: number) {
+    if (i === GIFT && lockedDice(i)) return void window.dispatchEvent(new Event(OPEN_GIFT));
+    if (lockedDice(i)) return setPeek({ kind: 'dice', i });
+    setPeek(null);
+    void saveLook({ dice: i });
   }
 
   const gear = (key: Slot, label: string, art: ReactNode, locked = false, full = false) => (
@@ -216,17 +232,23 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
               {/* on a phone the figure sticks out of the card, up into the arch */}
               <div className="relative z-[30] grid min-w-0 justify-items-center max-[760px]:mt-[-159px]">
                 <motion.div
-                  key={peekAvatar ? `peek-${peekAvatar.index}` : me.avatar}
+                  key={onDice ? 'dice' : peekAvatar ? `peek-${peekAvatar.index}` : me.avatar}
                   className="grid aspect-square w-[min(190px,100%)] place-items-center rounded-full max-[760px]:w-[min(150px,100%)] min-[1200px]:w-[min(300px,100%)]"
                   style={{
-                    background: peekAvatar ? `radial-gradient(circle at 50% 40%, ${RARITY[peekAvatar.rarity].color}55, #1a120a 75%)` : 'radial-gradient(circle at 50% 35%, #fff8e6, color-mix(in srgb, var(--pf-me) 45%, #efe4c8))',
-                    boxShadow: `0 0 0 5px ${peekAvatar ? RARITY[peekAvatar.rarity].color : 'var(--pf-me)'}, 0 0 0 6.5px #ffffff59, 0 16px 26px -12px #000b`,
+                    background: onDice ? 'radial-gradient(circle at 50% 30%, #4a3a28, #17100a 78%)' : peekAvatar ? `radial-gradient(circle at 50% 40%, ${RARITY[peekAvatar.rarity].color}55, #1a120a 75%)` : 'radial-gradient(circle at 50% 35%, #fff8e6, color-mix(in srgb, var(--pf-me) 45%, #efe4c8))',
+                    boxShadow: `0 0 0 5px ${ringTone}, 0 0 0 6.5px #ffffff59, 0 16px 26px -12px #000b`,
                   }}
                   initial={{ scale: 0.84, rotate: -7 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={SOFT}
                 >
+                  {onDice ? (
+                    <Suspense fallback={<img src={diceFile(peek?.i ?? me.dice, 'bild')} alt="" className="size-full" />}>
+                      <DiceStage skin={peekDice ? peek!.i : me.dice} className="size-full rounded-full" />
+                    </Suspense>
+                  ) : (
                   <Avatar index={peekAvatar?.index ?? me.avatar} shadow={!!peekAvatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round && !peekAvatar?.shape ? 'size-full !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.round && !peekAvatar.shape ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
+                  )}
                 </motion.div>
                 <div className="mt-[14px] h-[30px] w-[min(210px,100%)] rounded-[50%] [background:radial-gradient(#000a,#0000_70%)]" />
 
@@ -234,10 +256,10 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   <AnimatePresence mode="popLayout" initial={false}>
                     {peek ? (
                       <motion.div key={`${peek.kind}-${peek.i}`} className="grid justify-items-center gap-[6px] text-center" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-                        <span className="uppercase [font:800_11px/1_var(--font-sans)] [letter-spacing:0.14em]" style={{ color: peekAvatar ? RARITY[peekAvatar.rarity].color : '#f4ead0' }}>
-                          {peekAvatar ? RARITY[peekAvatar.rarity].name : 'Farbe'}
+                        <span className="uppercase [font:800_11px/1_var(--font-sans)] [letter-spacing:0.14em]" style={{ color: peeked ? RARITY[peeked.rarity].color : '#f4ead0' }}>
+                          {peeked ? RARITY[peeked.rarity].name : 'Farbe'}
                         </span>
-                        <span className="[font:700_22px/1.1_Georgia,serif]">{peekAvatar?.name ?? peekColor?.name}</span>
+                        <span className="[font:700_22px/1.1_Georgia,serif]">{(peeked ?? peekColor)?.name}</span>
                           <button
                             type="button"
                             disabled={buying || me.coins < peekPrice}
@@ -276,7 +298,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
               </div>
 
               <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
-                {gear('wuerfel', 'Würfel', <Glyph d="M14 8H50a6 6 0 0 1 6 6V50a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6Z" />, true)}
+                {gear('wuerfel', 'Würfel', <img src={diceFile(me.dice, 'bild')} alt="" className="size-full [transform:scale(1.35)]" />)}
                 {gear('figur', 'Figur', <Glyph d="M32 6a12 12 0 0 1 7 22l10 26H15l10-26a12 12 0 0 1 7-22Z" />, true)}
                 {gear('karten', 'Karten', <Glyph d="M18 6H46a4 4 0 0 1 4 4V54a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" />, true)}
               </div>
@@ -373,7 +395,56 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                         </div>
                       )}
 
-                      {slot !== 'avatar' && slot !== 'farbe' && (
+                      {onDice && (
+                        <>
+                          <div className="grid grid-cols-4 gap-[8px]">
+                            {DICE.map((d, i) => (
+                              <button
+                                key={d.name}
+                                type="button"
+                                className={`${SLOT} ${peekDice && peek!.i === i ? '![border-color:#fff]' : ''}`}
+                                aria-pressed={me.dice === i}
+                                aria-label={i === GIFT && lockedDice(i) ? `${d.name} (Geschenk, noch nicht abgeholt)` : lockedDice(i) ? `${d.name} (gesperrt, ${d.price} Münzen)` : d.name}
+                                title={d.name}
+                                onClick={() => pickDice(i)}
+                              >
+                                <img src={diceFile(i, 'bild')} alt="" className={`size-full ${lockedDice(i) && i !== GIFT ? '[filter:grayscale(1)_brightness(0.5)]' : ''}`} />
+                                {lockedDice(i) && (i === GIFT ? <span className="absolute inset-x-[6px] bottom-[6px] rounded-full [background:#ffc53a] py-[3px] text-center [color:#3a2206] [font:800_10px/1_var(--font-sans)]">Geschenk</span> : <Lock />)}
+                                {lockedDice(i) && i !== GIFT && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[d.rarity].color }} />}
+                              </button>
+                            ))}
+                            {Array.from({ length: 8 - DICE.length }, (_, i) => (
+                              <span key={i} className={EMPTY} />
+                            ))}
+                          </div>
+                          <div className="mt-[6px] grid gap-[8px]">
+                            <span className="[font:700_13px/1.2_Georgia,serif] [color:#fff6da]">Wo soll dein Skin gelten?</span>
+                            {DICE_GAMES.map((g) => {
+                              const on = !me.diceOff.includes(g.id);
+                              return (
+                                <button
+                                  key={g.id}
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={on}
+                                  aria-label={`${g.name}: ${on ? 'mein Skin' : 'Würfel des Spiels'}`}
+                                  className={`group flex cursor-pointer items-center justify-between gap-[10px] rounded-[13px] p-[7px_7px_7px_14px] text-left [border:0] [background:#2c2013] [color:#f4ead0] [box-shadow:inset_0_3px_10px_#0009] ${PRESS}`}
+                                  onClick={() => void saveLook({ diceOff: on ? [...me.diceOff, g.id] : me.diceOff.filter((x) => x !== g.id) })}
+                                >
+                                  <span className="[font:700_14px/1_var(--font-sans)]">{g.name}</span>
+                                  <span className="relative grid grid-cols-2 rounded-[10px] [background:#0006] p-[3px] text-center [font:700_12px/1_var(--font-sans)]">
+                                    <span aria-hidden className={`absolute bottom-[3px] left-[3px] top-[3px] w-[calc(50%-3px)] rounded-[8px] [transition:translate_0.28s_cubic-bezier(0.32,0.72,0,1),background-color_0.28s_ease] motion-reduce:[transition:none] ${on ? '[background-color:#ffd23a]' : 'translate-x-full [background-color:#cdbfa3]'}`} />
+                                    <span className={`relative p-[8px_12px] [transition:color_0.2s_ease] ${on ? '[color:#2a1a06]' : 'opacity-70'}`}>Mein Skin</span>
+                                    <span className={`relative p-[8px_12px] [transition:color_0.2s_ease] ${on ? 'opacity-70' : '[color:#2a1a06]'}`}>Vom Spiel</span>
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+
+                      {slot !== 'avatar' && slot !== 'farbe' && !onDice && (
                         <>
                           <div className="grid grid-cols-4 gap-[8px]">
                             {Array.from({ length: CELLS }, (_, i) => (

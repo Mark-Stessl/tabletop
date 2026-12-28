@@ -15,12 +15,16 @@ alter table public.profiles add column if not exists avatar smallint not null de
 -- live databases made before the figure sets grew past 31: alter table public.profiles drop constraint profiles_avatar_check, add constraint profiles_avatar_check check (avatar >= 0 and avatar <= 255);
 alter table public.profiles add column if not exists color smallint not null default 0 check (color between 0 and 26); -- shop.sql says which ones are free
 
+-- the dice skin worn (0 = each game's own) and the games that keep their own die; shop.sql says which skins one may wear
+alter table public.profiles add column if not exists dice smallint not null default 0 check (dice between 0 and 99);
+alter table public.profiles add column if not exists dice_off text[] not null default '{}' check (dice_off <@ array['mensch', 'stadtgold', 'wolkenkurbel'] and cardinality(dice_off) <= 3);
+
 alter table public.profiles enable row level security;
 
 revoke all on table public.profiles from public, anon, authenticated;
 grant select on table public.profiles to authenticated;
 grant insert (id, name) on table public.profiles to authenticated;
-grant update (name, avatar, color) on table public.profiles to authenticated;
+grant update (name, avatar, color, dice, dice_off) on table public.profiles to authenticated;
 
 drop policy if exists "read own profile" on public.profiles;
 create policy "read own profile" on public.profiles

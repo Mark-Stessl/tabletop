@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { setSoundScope } from './audio/sound';
 import { useAccount } from './net/account';
+import { wearDice } from './ui/profile/dice';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
@@ -109,12 +110,16 @@ export function App() {
   const account = useAccount();
   const lookAvatar = account.status === 'in' ? account.avatar : -1;
   const lookColor = account.status === 'in' ? account.color : -1;
+  // my dice skin too, unless I keep this game's own die
+  const lookDice = account.status === 'in' && !account.diceOff.includes(r.game ?? '') ? account.dice : 0;
   const sendLook = useRef(r.look);
   sendLook.current = r.look;
   const lookRoom = r.room?.code;
   useEffect(() => {
-    if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor);
-  }, [lookAvatar, lookColor, lookRoom, r.playerId, r.connection]);
+    if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor, lookDice);
+  }, [lookAvatar, lookColor, lookDice, lookRoom, r.playerId, r.connection]);
+  const looks = r.room?.looks;
+  useEffect(() => wearDice(looks), [looks]);
   useEffect(() => {
     const t = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => warmAvatars()), 1500);
     return () => clearTimeout(t);

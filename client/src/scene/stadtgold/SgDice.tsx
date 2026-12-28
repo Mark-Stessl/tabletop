@@ -16,6 +16,7 @@ import { BOARD_HALF, DICE_COUNT, DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HO
 import { DiceSetController, type DiceHost } from '../dice2/controller';
 import { diceHold, inTray, setTray, trayAt, trayRest } from '../dice2/tray';
 import { loadPhysics } from '../dice2/physics';
+import { DieCoat } from '../dice/coat';
 
 export const DIE_SIZE = SIZE;
 
@@ -60,6 +61,8 @@ function faceTexture(value: number): THREE.CanvasTexture {
 }
 
 export interface SgDiceProps {
+  /** the dice skin of the player whose turn it is; 0 = this game's own dice */
+  skin?: number;
   animator: SgAnimator;
   /** my player id (null = spectator / preview) */
   myId?: string | null;
@@ -101,8 +104,13 @@ export function SgDice({
   onThrow,
   onDicePose,
   subscribeDicePose,
+  skin = 0,
 }: SgDiceProps) {
-  const { gl, camera } = useThree();
+  const { gl, camera, scene } = useThree();
+  const coats = useMemo(() => Array.from({ length: DICE_COUNT }, () => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera })), [gl, scene, camera]);
+  useEffect(() => () => coats.forEach((c) => c.dispose()), [coats]);
+  useEffect(() => coats.forEach((c) => c.set(skin)), [coats, skin]);
+  const own = useRef<(THREE.Group | null)[]>([]);
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
   /** the camera controls' state before a grab (off in free view), restored on release */
   const wasEnabled = useRef(true);
@@ -360,6 +368,8 @@ export function SgDice({
         g.quaternion.copy(ctl.quat[i]);
       }
       pips.current[i]?.quaternion.copy(ctl.pip[i]);
+      coats[i]!.tick(dt);
+      if (own.current[i]) own.current[i]!.visible = coats[i]!.cover < 1;
       const r = rings.current[i];
       if (r) {
         r.visible = glow.current > 0.01;
@@ -378,10 +388,13 @@ export function SgDice({
       {Array.from({ length: DICE_COUNT }, (_, i) => (
         <group key={i} ref={(el) => void (bodies.current[i] = el)}>
           <group ref={(el) => void (pips.current[i] = el)}>
-            {/* Blender die (bevelled ivory, recessed pips); the printed box stands in while it loads */}
-            <Suspense fallback={<mesh geometry={geo} material={mats} castShadow receiveShadow />}>
-              <ModelDie body={bodyMat} pip={pipMat} />
-            </Suspense>
+            <primitive object={coats[i]!.group} />
+            <group ref={(el) => void (own.current[i] = el)}>
+              {/* Blender die (bevelled ivory, recessed pips); the printed box stands in while it loads */}
+              <Suspense fallback={<mesh geometry={geo} material={mats} castShadow receiveShadow />}>
+                <ModelDie body={bodyMat} pip={pipMat} />
+              </Suspense>
+            </group>
           </group>
           {interactive && (
             // generous, invisible grab area (fingers are bigger than a die); one grab takes both dice

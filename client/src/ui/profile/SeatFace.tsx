@@ -4,7 +4,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Avatar, AVATARS, PROFILE_COLORS } from './avatars';
 
-export type Look = [avatar: number, color: number] | undefined;
+export type Look = [avatar: number, color: number, dice?: number] | undefined;
 
 /** the player's own colour (undefined: a bot or a guest) */
 export function faceColor(look: Look): string | undefined {

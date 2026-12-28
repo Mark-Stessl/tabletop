@@ -6,6 +6,7 @@ import { signInWithGoogle, useAccount } from '../net/account';
 import { Coin } from './Coin';
 import { Avatar, AVATARS, PROFILE_COLORS } from './profile/avatars';
 import { ProfilePage } from './profile/ProfilePage';
+import { Gift } from './profile/Gift';
 
 const CHIP =
   'inline-flex items-center gap-[8px] rounded-[14px] px-[14px] py-[10px] cursor-pointer [border:0] bg-[#14101a99] text-white backdrop-blur-[18px] [font:650_14px/1.2_var(--font-sans)] [box-shadow:inset_0_1px_0_#ffffff24,inset_0_0_0_1px_#ffffff14,0_18px_40px_-20px_#000] [transition:translate_0.2s_cubic-bezier(0.3,1.5,0.4,1),scale_0.12s] hover:[translate:0_-2px] active:scale-[0.96]';
@@ -86,6 +87,8 @@ export function AccountChip({ onName, card }: { onName: (name: string) => void; 
   return (
     <>
       {card ? (
+        <div className="flex items-center gap-[12px] self-end">
+        <Gift me={account} />
         <button
           type="button"
           className="group flex cursor-pointer items-center gap-[12px] self-end rounded-[22px] bg-[#14101a99] py-[7px] pl-[7px] pr-[14px] text-left text-white backdrop-blur-[18px] [border:0] [box-shadow:inset_0_1px_0_#ffffff24,inset_0_0_0_1px_#ffffff14,0_18px_40px_-20px_#000] [transition:translate_0.2s_cubic-bezier(0.2,1,0.3,1),scale_0.12s] hover:[translate:0_-2px] active:scale-[0.97]"
@@ -109,6 +112,7 @@ export function AccountChip({ onName, card }: { onName: (name: string) => void; 
           </span>
           <span aria-hidden className="text-[20px] opacity-55 [transition:translate_0.2s,opacity_0.2s] group-hover:translate-x-[3px] group-hover:opacity-100">›</span>
         </button>
+        </div>
       ) : (
         <button
           type="button"

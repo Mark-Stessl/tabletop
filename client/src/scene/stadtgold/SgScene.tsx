@@ -23,6 +23,7 @@ import { SgBoard } from './SgBoard';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
+import { useWornDice } from '../../ui/profile/dice';
 import { SgEnvironment } from './SgEnvironment';
 import { SgFx } from './SgFx';
 import { DECK_TOP_Y, SgTable } from './SgTable';
@@ -239,6 +240,7 @@ function SceneContent({
   // After the pull, the drawn card's flight may take a moment to arrive from the host: a short grace.
   const deckHold = useRef<{ deck: stadtgold.DeckId; seen: boolean; since: number } | null>(null);
   const vienna = useVienna();
+  const skin = useWornDice(current);
   const deckFocus = useMemo(
     () => () => {
       const w = animator.cardWait;
@@ -288,6 +290,7 @@ function SceneContent({
         <SceneReady onReady={onReady} />
       </Suspense>
       <SgDice
+        skin={skin}
         animator={animator}
         myId={myId}
         azimuth={azimuth}

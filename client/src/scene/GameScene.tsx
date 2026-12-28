@@ -4,6 +4,7 @@
 import { SCENE_DPR } from './quality';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
+import { useWornDice } from '../ui/profile/dice';
 import type { GameEvent } from '@tabletop/shared';
 import type { GameSceneProps } from './contract';
 import { SceneAnimator } from './animator';
@@ -123,6 +124,7 @@ function SceneContent({
   }, [canMove, canRoll]);
 
   setMnClassic(!!state.classic);
+  const skin = useWornDice(state.phase === 'playing' ? state.players[state.turn]?.id : null);
   const board = state.board ?? 4;
   const azimuth = viewAzimuth(myColor ?? 'red', board);
 
@@ -152,6 +154,7 @@ function SceneContent({
         }),
       )}
       <Dice
+        skin={skin}
         animator={animator}
         azimuth={azimuth}
         canRoll={canRoll}
