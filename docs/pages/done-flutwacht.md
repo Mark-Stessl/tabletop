@@ -4,7 +4,7 @@
 
 <p><img src="done-flutwacht-top.svg" width="100%" alt="Flutwacht"></p>
 
-- ✅ Before: Mensch ärgere dich nicht. Sea chart as the main board with the wooden board to choose, action buoys and a quick game, boats that sail the way they travel
+- ✅ Before: Mensch ärgere dich nicht. Sea chart as the main board, a harbour town as the second one, action buoys and a quick game, boats that sail the way they travel
 - ✅ For up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
 - ✅ Wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
 

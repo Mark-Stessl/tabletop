@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import { trackLength, type BoardSize, type Color } from '@tabletop/shared';
 import { planHops, easeInOutSine, type Arc, type HopPlan, type Obstacle } from './hops';
-import { FIELD, harborPoint } from './layout';
+import { harbourSpot, nearestField, quayTangent } from './harbour/plan';
+import { absoluteFieldOf, FIELD, harborPoint } from './layout';
+import { mnHarbour } from './mnMap';
 
 /** how long a sailed stretch takes: a short start and stop, then a steady pace */
 export const sailMs = (fields: number) => 260 + 170 * fields;
@@ -84,12 +86,27 @@ const still = new THREE.Quaternion();
 
 /**
  * The way of travel where a boat stands (angle on the board, atan2(z, x)): along the ring, towards
- * the middle on the jetty, and in the harbour the way it will set off.
+ * the middle on the jetty, and in the harbour the way it will set off (in the harbour town: towards the quay).
  */
 export function heading(color: Color, progress: number, piece: number, board: BoardSize = 4) {
+  if (mnHarbour()) {
+    const field = absoluteFieldOf(color, progress, board);
+    if (field !== null) return quayTangent(field, board);
+    const [x, , z] = progress < 0 ? harbourMiddle(color, board) : harbourSpot(color, progress, null, piece, board);
+    return Math.atan2(z, x) + Math.PI;
+  }
   const [x, z] = harborPoint(color, Math.max(0, progress), piece, board);
   return Math.atan2(z, x) + (progress < trackLength(board) ? Math.PI / 2 : Math.PI);
 }
+
+/** the middle of a colour's four berths */
+function harbourMiddle(color: Color, board: BoardSize) {
+  const spots = [0, 1, 2, 3].map((i) => harbourSpot(color, -1, null, i, board));
+  return [0, 1, 2].map((k) => spots.reduce((s, p) => s + p[k]!, 0) / 4) as [number, number, number];
+}
+
+/** the way a boat lies that stands somewhere on the ring */
+export const headingAt = (x: number, z: number, board: BoardSize) => (mnHarbour() ? quayTangent(nearestField(x, z, board), board) : Math.atan2(z, x) + Math.PI / 2);
 
 /** turns the hull so its bow points along `angle` */
 export const turnTo = (angle: number, out: THREE.Quaternion) => out.setFromAxisAngle(UP, REST_HEADING - angle);

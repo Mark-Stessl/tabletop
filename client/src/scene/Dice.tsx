@@ -9,7 +9,7 @@ import { RoundedBox } from '@react-three/drei';
 import type { Color, DiceThrow } from '@tabletop/shared';
 import { fromViewerSpace, type Vec3 } from './layout';
 import type { SceneAnimator } from './animator';
-import { DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_Y, surfaceAt } from './dice/constants';
+import { diceBoard, diceTown, DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_Y, surfaceAt } from './dice/constants';
 import { DieController } from './dice/controller';
 import { loadPhysics } from './dice/physics';
 import { faceNormal } from './dice/steer';
@@ -20,6 +20,8 @@ const H = DIE_HALF;
 
 /** where the die lies before the first throw (viewer space: near right of the board) */
 export const DIE_REST: Vec3 = [4.1, H, 7.0];
+/** beside the harbour town for six, whose corner reaches over the usual place */
+export const TOWN_REST: Vec3 = [6, H, 6.9];
 
 const D = 0.165;
 /** pip positions on a face (u, w = the face's two tangents); faces follow DIE_FACE_NORMALS */
@@ -122,7 +124,7 @@ export function Dice({
     () =>
       new DieController(
         { animator, myColor, azimuth, canRoll, preroll },
-        new THREE.Vector3(...fromViewerSpace(DIE_REST, azimuth)),
+        new THREE.Vector3(...fromViewerSpace(diceTown && diceBoard === 6 ? TOWN_REST : DIE_REST, azimuth)),
         0.4 + azimuth,
         animator.diceValue,
       ),

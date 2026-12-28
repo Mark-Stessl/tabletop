@@ -19,7 +19,7 @@ interface Props {
   hostTab: boolean;
   onAddBot: () => void;
   onBoard: (board: BoardSize) => void;
-  onMap: (classic: boolean) => void;
+  onMap: (harbour: boolean) => void;
   onQuick: (quick: boolean) => void;
   onRemove: (playerId: string) => void;
   onStart: () => void;
@@ -31,7 +31,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
   const canStart = isHost && count >= MIN_PLAYERS;
   // the server picks the colour, so offer "add bot" only on the next free seat
   const board = state.board ?? 4;
-  // the classic four first, so switching boards only adds or takes away at the end
+  // the first four first, so switching boards only adds or takes away at the end
   const seats = seatOrder(board);
   const firstEmpty = seats.find((c) => !state.players.some((p) => p.color === c));
   const host = state.players.find((p) => p.id === room.hostId);
@@ -147,21 +147,21 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
 
             {/* the host picks the board; the others see which one is on the table */}
             <div className="fw__maps" role="radiogroup" aria-label="Karte">
-              {([false, true] as const).map((classic) => (
+              {([false, true] as const).map((harbour) => (
                 <button
-                  key={String(classic)}
+                  key={String(harbour)}
                   role="radio"
-                  aria-checked={!!state.classic === classic}
+                  aria-checked={!!state.harbour === harbour}
                   disabled={!isHost}
                   className="fw__map"
                   onClick={() => {
-                    if (!!state.classic === classic) return;
+                    if (!!state.harbour === harbour) return;
                     play('click');
-                    onMap(classic);
+                    onMap(harbour);
                   }}
                 >
-                  <MapArt classic={classic} />
-                  <span>{classic ? 'Klassisch' : 'Seekarte'}</span>
+                  <MapArt harbour={harbour} />
+                  <span>{harbour ? 'Hafenstadt' : 'Seekarte'}</span>
                 </button>
               ))}
             </div>
@@ -186,7 +186,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
                     ))}
                   </span>
                   <span>
-                    {state.classic ? `${size}er-Brett` : `${size} Häfen`} · bis {size} Spieler
+                    {size} Häfen · bis {size} Spieler
                   </span>
                 </button>
               ))}
@@ -258,52 +258,46 @@ function Waves() {
 
 const ART_COLORS = ['#e5483d', '#3b7df0', '#2fa563', '#dd9d10'];
 
-/** a small picture of the board: the sea ring with its lighthouse, or the classic wooden cross */
-function MapArt({ classic }: { classic: boolean }) {
+/** a small picture of the board: the sea ring with its lighthouse, or the harbour town round its basin */
+function MapArt({ harbour }: { harbour: boolean }) {
   const dot = (x: number, y: number, r: number, fill: string, key: string) => <circle key={key} cx={x} cy={y} r={r} fill={fill} />;
-  const track = '#fff9e8';
+  // the quay is a rounded square: how far out it lies in each direction
+  const out = (a: number) => (harbour ? 42 / (Math.abs(Math.cos(a)) ** 4 + Math.abs(Math.sin(a)) ** 4) ** 0.25 : 42);
+  const roofs = ['#d8573a', '#e07b3c', '#3d86a8', '#c9453f'];
   return (
     <svg className="fw__art" viewBox="0 0 140 140" aria-hidden>
-      {classic ? (
+      <rect width="140" height="140" fill={harbour ? '#1c7f92' : '#4fb8a8'} />
+      {harbour ? (
         <>
-          <rect width="140" height="140" fill="#e4bd7f" />
-          {Array.from({ length: 9 }, (_, i) => i)
-            .filter((i) => i !== 4)
-            .flatMap((i) => [58, 82].flatMap((o) => [dot(22 + i * 12, o, 4.6, track, `h${i}-${o}`), dot(o, 22 + i * 12, 4.6, track, `v${i}-${o}`)]))}
-          {[1, 2, 3].flatMap((i) => [
-            dot(22 + i * 12, 70, 4.6, ART_COLORS[0]!, `a${i}`),
-            dot(70, 22 + i * 12, 4.6, ART_COLORS[1]!, `b${i}`),
-            dot(118 - i * 12, 70, 4.6, ART_COLORS[2]!, `c${i}`),
-            dot(70, 118 - i * 12, 4.6, ART_COLORS[3]!, `d${i}`),
-          ])}
-          {[
-            [22, 70],
-            [118, 70],
-            [70, 22],
-            [70, 118],
-          ].map(([x, y]) => dot(x!, y!, 4.6, track, `e${x}-${y}`))}
-          {dot(70, 70, 6, '#8a5a32', 'mid')}
+          <rect x="21" y="21" width="98" height="98" rx="27" fill="#eadcc0" />
+          {[0, 90, 180, 270].map((turn) => (
+            <g key={turn} transform={`rotate(${turn} 70 70)`}>
+              <rect x="36" y="0" width="68" height="24" fill="#eadcc0" />
+              {[0, 1, 2, 3].map((i) => (
+                <g key={i}>
+                  <path d={`M${39 + i * 16} 18v-8l7-6 7 6v8z`} fill="#fff1d6" />
+                  <path d={`M${37.5 + i * 16} 10.5l8.5-7.5 8.5 7.5z`} fill={roofs[(i + turn / 90) % 4]} />
+                </g>
+              ))}
+            </g>
+          ))}
+          <rect x="36" y="36" width="68" height="68" rx="19" fill="#1fa3ab" />
         </>
       ) : (
-        <>
-          <rect width="140" height="140" fill="#4fb8a8" />
-          {dot(70, 70, 50, '#155a70', 'sea')}
-          {Array.from({ length: 32 }, (_, i) => dot(70 + 42 * Math.cos((i * Math.PI) / 16), 70 + 42 * Math.sin((i * Math.PI) / 16), 3.2, '#fff2ca', `r${i}`))}
-          {[Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 0].flatMap((a, k) =>
-            [1, 2, 3].map((j) => dot(70 + (42 - j * 9) * Math.cos(a), 70 + (42 - j * 9) * Math.sin(a), 3.4, ART_COLORS[k]!, `g${k}-${j}`)),
-          )}
-          <path d="M66 80l3-20h2l3 20z" fill="#fff2ca" />
-          <path d="M67 71h6" stroke="#e5483d" strokeWidth="3" />
-        </>
+        dot(70, 70, 50, '#155a70', 'sea')
       )}
-      {[
-        [38, 38],
-        [102, 38],
-        [102, 102],
-        [38, 102],
-      ].map(([x, y], k) => (
+      {Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16).map((a, i) => dot(70 + out(a) * Math.cos(a), 70 + out(a) * Math.sin(a), 3.2, harbour ? '#17708a' : '#fff2ca', `r${i}`))}
+      {[Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 0].flatMap((a, k) =>
+        [1, 2, 3].map((j) => dot(70 + (42 - j * 9) * Math.cos(a), 70 + (42 - j * 9) * Math.sin(a), 3.4, ART_COLORS[k]!, `g${k}-${j}`)),
+      )}
+      <path d="M66 80l3-20h2l3 20z" fill="#fff2ca" />
+      <path d="M67 71h6" stroke="#e5483d" strokeWidth="3" />
+      {(harbour
+        ? [[15, 15], [125, 15], [125, 125], [15, 125]]
+        : [[38, 38], [102, 38], [102, 102], [38, 102]]
+      ).map(([x, y], k) => (
         <g key={k}>
-          {dot(x!, y!, 12, classic ? '#fff6e0' : '#f2d594', 'home')}
+          {!harbour && dot(x!, y!, 12, '#f2d594', 'home')}
           {[-4, 4].flatMap((a) => [-4, 4].map((b) => dot(x! + a, y! + b, 3, ART_COLORS[k]!, `${a}${b}`)))}
         </g>
       ))}

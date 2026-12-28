@@ -3,6 +3,7 @@
 // simulation and the replay, so the die in the hand and the die in flight behave as one object.
 
 import { BOARD_SIZE, BOARD_TOP } from '../layout';
+import { roofAt, trayLevel } from '../harbour/plan';
 import { onHex } from '../hex';
 import { TABLE } from '../room/dims';
 
@@ -28,18 +29,23 @@ export const BOARD_HALF = BOARD_SIZE / 2;
 export { BOARD_TOP };
 
 /** which board lies on the table (the scene sets it) */
-export let diceBoard = 4;
-export function setDiceBoard(board: number) {
+export let diceBoard: 4 | 6 = 4;
+/** the harbour town: the die never lands in it, it slides off an unseen roof back onto the table */
+export let diceTown = false;
+export function setDiceBoard(board: 4 | 6, town = false) {
   diceBoard = board;
+  diceTown = town;
 }
 
 export function onBoard(x: number, z: number): boolean {
+  if (diceTown) return trayLevel(x, z, diceBoard) <= 1;
   return diceBoard === 6 ? onHex(x, z) : Math.abs(x) <= BOARD_HALF && Math.abs(z) <= BOARD_HALF;
 }
 
 /** surface height (table or board) under a point */
 export function surfaceAt(x: number, z: number): number {
-  return onBoard(x, z) ? BOARD_TOP : 0;
+  if (!onBoard(x, z)) return 0;
+  return diceTown ? roofAt(trayLevel(x, z, diceBoard)) : BOARD_TOP;
 }
 
 /** release speed limits (units/s): a gentle roll … a hard throw */

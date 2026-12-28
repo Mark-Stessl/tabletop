@@ -24,6 +24,7 @@ import layout from './waldlicht.json';
 import bach from './bach.json';
 import bachUrl from './models/bach.glb?url';
 import { cloverGeometry } from './clover';
+import { ACORN as GORGE_ACORN, buildGorge, LADDER, SPACE as GORGE, TABLE as GORGE_TABLE, TOP as GORGE_TOP, TRAPS } from './gorge';
 import { hpMap, setHpMap } from './hpMap';
 import type { HpMap } from '@tabletop/shared';
 import { play } from '../../audio/sound';
@@ -57,8 +58,8 @@ export const HP_FUR = ['#f4f0ea', '#c98a4b', '#5d544d', '#ecc4d2'] as const;
 // ---------- layout ----------
 const V = (a: number[]) => new THREE.Vector3(a[0]!, a[1]!, a[2]!);
 const TABLE_Y = layout.topZ;
-/** everything a table needs to know about where things are (stump: layout.json, stream: bach.json) */
-function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, meadowY: number, meadowR: number, wayR: number, pile: [number, number]) {
+/** everything a table needs to know about where things are (stump: layout.json, stream: bach.json, gorge: gorge.ts) */
+function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, meadowY: number, meadowR: number, wayR: number, pile: [number, number], climb: THREE.Vector3[] = []) {
   return {
     spaces: j.spaces.map(V),
     normals: j.normals.map(V),
@@ -71,6 +72,8 @@ function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; 
     meadowY,
     meadowR,
     wayR,
+    /** from there up to the first space */
+    climb,
     deck: new THREE.Vector3(-pile[0], TABLE_Y, pile[1]),
     discard: new THREE.Vector3(pile[0], TABLE_Y, pile[1]),
   };
@@ -78,6 +81,20 @@ function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; 
 const TABLES = {
   stump: tableOf(layout, TABLE_Y, 0.465, 0.395, [0.43, 0.4]),
   bach: tableOf(bach, bach.ground, 0.475, 0.452, [0.45, 0.45]),
+  schlucht: tableOf(
+    {
+      spaces: GORGE.map((p) => p.toArray()),
+      normals: GORGE.map(() => [0, 1, 0]),
+      acorn: GORGE_ACORN.toArray(),
+      topSpot: GORGE_TOP.toArray(),
+      legs: [...GORGE, GORGE_TOP].map((p, k) => [GORGE[k - 1] ?? LADDER[1]!, p].map((v) => v.toArray())),
+    },
+    GORGE_TABLE + 0.0095,
+    0.475,
+    0.515,
+    [0.45, 0.45],
+    LADDER,
+  ),
 };
 const T = () => TABLES[hpMap()];
 /** on the stream map the lane bends inward round the mill house and its wheel (at about 155°) */
@@ -90,7 +107,7 @@ function laneRadius(a: number, r: number): number {
 /** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
 function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector3[] {
   const pts = [start.clone()];
-  const { legs, wayR } = T();
+  const { legs, wayR, climb } = T();
   for (let k = from; k < to && k < legs.length; k++) {
     if (k > 0) {
       pts.push(...legs[k]!.slice(1));
@@ -107,7 +124,7 @@ function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector
       const r = laneRadius(a, wayR);
       pts.push(new THREE.Vector3(Math.cos(a) * r, start.y, Math.sin(a) * r));
     }
-    pts.push(end.clone());
+    pts.push(...climb.map((p) => p.clone()), end.clone());
   }
   return pts;
 }
@@ -142,7 +159,11 @@ function seatXZ(k: number, n: number, r: number): [number, number] {
 interface Pose {
   pos: THREE.Vector3;
   yaw: number;
+  /** on this hanging bridge of the gorge (its place in TRAPS) */
+  bridge?: number;
 }
+/** the gorge's bridges: how far each gives, how fast, and whether a rabbit sits on it */
+const bridges = TRAPS.map(() => ({ dip: 0, speed: 0, load: false }));
 /** the rabbit model looks along +z: the yaw that turns it towards (dx, dz) */
 const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
 
@@ -154,7 +175,7 @@ function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
     const p = t.spaces[pos - 1]!;
     const next = pos < hoppel.PATH_LEN ? t.spaces[pos]! : t.acorn;
     // in its cup, or on the lid of a hole (layout.json has where it stands)
-    return { pos: p.clone(), yaw: yawTo(next.x - p.x, next.z - p.z) };
+    return { pos: p.clone(), yaw: yawTo(next.x - p.x, next.z - p.z), bridge: hpMap() === 'schlucht' ? TRAPS.indexOf(pos) : -1 };
   }
   // the meadow: four spots in a little arc in front of the player, facing the stump
   const a = seatAngle(k, n) + (1.5 - rabbit) * 0.15;
@@ -288,7 +309,12 @@ function CameraRig() {
 
 // ---------- stump, lids, acorn ----------
 function Table({ preview = false }: { preview?: boolean }) {
-  return hpMap() === 'bach' ? <StreamTable /> : <Waldlicht preview={preview} />;
+  const map = hpMap();
+  return map === 'schlucht' ? <BareTable /> : map === 'bach' ? <StreamTable /> : <Waldlicht preview={preview} />;
+}
+function BareTable() {
+  const { nodes } = useBoard();
+  return <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />;
 }
 function Waldlicht({ preview }: { preview: boolean }) {
   const { nodes } = useBoard();
@@ -316,6 +342,62 @@ const cloverMat = vcol({ roughness: 0.5, side: THREE.DoubleSide, emissive: '#1f4
 const landMat = vcol({ roughness: 0.72 });
 const whirlMat = vcol({ roughness: 0.3 });
 const flapMat = vcol({ roughness: 0.72, side: THREE.DoubleSide });
+
+// ---------- the gorge (./gorge.ts): rocks in a river, a trapdoor in every hanging bridge ----------
+type Gorge = ReturnType<typeof buildGorge>;
+function useGorge(seats: string[]): Gorge | null {
+  const on = hpMap() === 'schlucht';
+  const key = seats.join();
+  const gorge = useMemo(
+    () =>
+      on
+        ? buildGorge(
+            key.split(',').map((color, k, all) => ({
+              color,
+              angle: seatAngle(k, all.length),
+              spots: [0, 1, 2, 3].map((r): [number, number] => {
+                const { pos } = restPose(0, k, all.length, r);
+                return [pos.x, pos.z];
+              }),
+            })),
+          )
+        : null,
+    [on, key],
+  );
+  useEffect(
+    () => () =>
+      gorge?.group.traverse((o) => {
+        const { geometry, material } = o as THREE.Mesh;
+        geometry?.dispose();
+        for (const m of [material ?? []].flat()) {
+          (m as THREE.MeshStandardMaterial).map?.dispose();
+          m.dispose();
+        }
+      }),
+    [gorge],
+  );
+  return gorge;
+}
+function GorgeTable({ gorge, open }: { gorge: Gorge; open: number[] }) {
+  useEffect(() => gorge.open(open), [gorge, open]);
+  useFrame(({ clock }, d) => {
+    const dt = Math.min(0.05, d);
+    bridges.forEach((b, i) => {
+      // a bridge gives a little under a rabbit and swings out
+      b.speed += ((b.load ? -0.004 : 0) - b.dip) * 260 * dt - b.speed * 7 * dt;
+      b.dip += b.speed * dt;
+      b.load = false;
+      gorge.dip[i] = b.dip;
+    });
+    gorge.tick(clock.elapsedTime, dt);
+  });
+  return <primitive object={gorge.group} dispose={null} />;
+}
+const CLOSED: number[] = [];
+function GorgePreview({ seats }: { seats: string[] }) {
+  const gorge = useGorge(seats);
+  return gorge && <GorgeTable gorge={gorge} open={CLOSED} />;
+}
 
 function StreamTable() {
   const { nodes } = useBoard();
@@ -559,7 +641,7 @@ function StreamClover() {
   return <mesh geometry={geometry} material={cloverMat} castShadow />;
 }
 
-function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
+function Acorn({ gorge, turn, now, canTurn, onTurn }: { gorge: Gorge | null; turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
   const { nodes } = useBoard();
   const isStream = hpMap() === 'bach';
   const g = useRef<THREE.Group>(null);
@@ -579,6 +661,7 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
     const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
     // only a soft shine while it may be turned; no glow while or after it turns
     o.scale.setScalar(isStream ? 1 : 1 + pulse * 0.06);
+    if (gorge) gorge.acorn.position.set(0, 0, 0);
     cloverMat.emissiveIntensity = 0.55 + pulse * 0.6;
     if (light.current) light.current.intensity = pulse * 0.06;
   });
@@ -594,7 +677,9 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
         onPointerOver={() => (document.body.style.cursor = canTurn ? 'pointer' : '')}
         onPointerOut={() => (document.body.style.cursor = '')}
       >
-        {isStream ? (
+        {gorge ? (
+          <primitive object={gorge.acorn} dispose={null} />
+        ) : isStream ? (
           <StreamClover />
         ) : (
           <mesh geometry={nodes.hp_acorn!.geometry} material={barkMat} castShadow />
@@ -660,6 +745,7 @@ function Rabbit({
   const [hover, setHover] = useState(false);
   const { nodes } = useBoard();
   const yaw = useRef(rest?.yaw ?? 0);
+  const landed = useRef<(typeof bridges)[number]>(undefined);
   const seed = useMemo(() => Math.random() * 10, []);
   useFrame((state, dt) => {
     const o = g.current;
@@ -734,7 +820,7 @@ function Rabbit({
         squash = u < 0.12 ? -(u / 0.12) * 0.18 : u > 0.85 ? -((u - 0.85) / 0.15) * 0.22 : Math.sin(Math.PI * u) * 0.14;
       } else {
         // the fall: a startled hop up, then down into the hole, spinning and getting small
-        const up = u < 0.25 ? Math.sin((Math.PI / 2) * (u / 0.25)) * 0.03 : 0.03 - Math.pow((u - 0.25) / 0.75, 2) * 0.09;
+        const up = u < 0.25 ? Math.sin((Math.PI / 2) * (u / 0.25)) * 0.03 : 0.03 - Math.pow((u - 0.25) / 0.75, 2) * (cur.from.bridge! >= 0 ? cur.from.pos.y - GORGE_TABLE + 0.03 : 0.09);
         pose = { pos: cur.from.pos.clone().add(new THREE.Vector3(0, up, 0)), yaw: 0 };
         wantYaw = cur.from.yaw + u * Math.PI * 3;
         shrink = u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6;
@@ -749,6 +835,13 @@ function Rabbit({
     o.visible = visible && !!pose;
     if (!pose) return;
     o.position.copy(pose.pos);
+    const under = cur ? undefined : bridges[pose.bridge ?? -1];
+    if (under) {
+      if (!under.load && landed.current !== under) under.speed = -0.09;
+      under.load = true;
+      o.position.y += under.dip;
+    }
+    landed.current = under;
     // turn smoothly (the shorter way round)
     let d = wantYaw - yaw.current;
     d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -1112,6 +1205,7 @@ export function HpBoardPreview({ seats, map = 'stump', onReady, active = true }:
       <Lights />
       <Suspense fallback={null}>
         <Table key={shown} preview />
+        <GorgePreview seats={colors} />
         <PlayRoom seats={colors} />
         <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>
@@ -1164,6 +1258,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
   const meIdx = Math.max(0, game.players.findIndex((p) => p.id === myId));
   const rel = (i: number) => (i - meIdx + n) % n;
   const [open, setOpen] = useState<number[]>(game.open);
+  const gorge = useGorge(Array.from({ length: n }, (_, k) => game.players[(meIdx + k) % n]!.color));
   const [flights, setFlights] = useState<CardFlight[]>([]);
   /** the discard pile shows its top once the drawn card has landed */
   const [discardShown, setDiscardShown] = useState<hoppel.HpCard | null>(game.discardTop);
@@ -1291,7 +1386,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
             for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
             const arcs = over ? 1 : Math.max(1, n);
             const dur = (over ? 1.35 : arcs) * A.hop;
-            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? 0.045 + prev.pos.distanceTo(dest.pos) * 0.18 : 0.024 });
+            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? (gorge ? 0.08 : 0.045) + prev.pos.distanceTo(dest.pos) * 0.18 : 0.024 });
             play(last || !over ? 'hopLand' : 'hop', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
             at += dur;
             prev = dest;
@@ -1301,7 +1396,8 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
             const first = T().spaces[0]!;
             const walk = trailPath(0, 1, prev.pos);
             const total = walk.reduce((d, q, j) => d + (j ? q.distanceTo(walk[j - 1]!) : 0), 0);
-            const mid = walk[walk.length - 2]!;
+            const { climb } = T();
+            const mid = walk[walk.length - 2 - climb.length]!;
             const midPose = { pos: mid.clone(), yaw: yawTo(first.x - mid.x, first.z - mid.z) };
             const turnBy = Math.atan2(mid.z, mid.x) - Math.atan2(prev.pos.z, prev.pos.x);
             // from the far side of the stump the walk would take ages: take the burrow instead
@@ -1314,13 +1410,13 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
                 at += 2 * A.hop;
                 prev = midPose;
               } else {
-                const part = walk.slice(0, -1);
+                const part = walk.slice(0, -1 - climb.length);
                 const pd = part.reduce((d, q, j) => d + (j ? q.distanceTo(part[j - 1]!) : 0), 0);
                 hopAlong(part, midPose, false, Math.max(1, Math.round(pd / 0.12)));
               }
-              if (space === 1) hopAlong([mid.clone(), first.clone()], to, false, 1);
+              if (space === 1) hopAlong([mid.clone(), ...climb, first.clone()], to, false, 1 + climb.length);
               else if (space <= 4) hopAlong([], to, true, 1);
-              else hopAlong([mid.clone(), ...trailPath(1, space, first)], to, false, space);
+              else hopAlong([mid.clone(), ...climb, ...trailPath(1, space, first)], to, false, space);
             }
           } else hopAlong(trailPath(prevPos, space, prev.pos), to, steps > 1 || space - prevPos > 1, steps);
           prevPos = space;
@@ -1343,8 +1439,9 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
 
   return (
     <>
-      {hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
-      <Acorn turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
+      {gorge && <GorgeTable gorge={gorge} open={open} />}
+      {!gorge && hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
+      <Acorn gorge={gorge} turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
       {hpMap() === 'bach' && <SpacePaws />}
       {game.players.map((p, i) =>
         p.rabbits.map((pos, r) => {

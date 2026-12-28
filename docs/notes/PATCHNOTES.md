@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.70.104` · 2026-12-28 · Wolkenkurbel: 🟢 **Neu** · beim Doppelwurf wirfst du den zweiten Würfel selbst
+
+- `v1.70.103` · 2026-12-28 · Hoppelstumpf: 🟢 **Neu** · dritte Karte Schlucht – über Hängebrücken mit Falltüren bis zur Eichel am Wasserfall
+
+- `v1.70.102` · 2026-12-28 · Flutwacht: 🟢 **Neu** · neue Karte Hafenstadt statt des Holzbretts – Boote hüpfen über den Kai, Rausgeworfene fliegen ins Hafenbecken, für 4 und 6 Spieler
+
+
 - `v1.70.101` · 2026-12-28 · Orakel: 🟢 **Neu** · Neues Bild im Hauptmenü mit dem Samttisch
 
 - `v1.70.100` · 2026-12-28 · Flutwacht: 🔴 **Fix** · Rausgeworfene Boote segeln ruckelfrei nach Hause, Wörter auf den Feldern berühren den Rand nicht mehr

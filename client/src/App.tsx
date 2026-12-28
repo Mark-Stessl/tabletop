@@ -240,7 +240,7 @@ export function App() {
       <div className={`app relative min-h-[100dvh] [isolation:isolate] ${ACCENT[screen.slice(0, 2)] ?? ACCENT.me}`} data-screen={screen}>
         <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board absolute [inset:-4%] [filter:brightness(0.72)] [transform:scale(1.04)]">
-            {showBackdrop && <BackdropBoard kind={kind} animal={r.cr?.animal} map={r.hp?.map} />}
+            {showBackdrop && <BackdropBoard kind={kind} animal={r.cr?.animal} map={kind === 'mensch' ? (r.state?.harbour ? 'harbour' : 'sea') : r.hp?.map} />}
             {showBackdrop &&
               idle &&
               mounted.map((k) => (
@@ -252,6 +252,7 @@ export function App() {
                   board={r.state?.board ?? 4}
                   seats={r.hp?.seats.map((s) => s.color)}
                   map={r.hp?.map}
+                  harbour={!!r.state?.harbour}
                   onReady={() => setReady3d((rs) => (rs.includes(k) ? rs : [...rs, k]))}
                 />
               ))}

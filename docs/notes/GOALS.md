@@ -64,10 +64,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Skins for game characters
 - [ ] Achievements
 
-## Ideas
-
-- [ ] Hoppelstumpf map "Hängebrücken" (concept 5): Mark likes it too, kept for later
-
 ## New game ideas
 
 Games that already exist elsewhere get our own name, art and world; rules may stay close, names and pictures may not.

@@ -108,9 +108,9 @@ export interface Opening {
 export interface GameState {
   /** absent = the classic board */
   board?: BoardSize;
-  /** the wooden board instead of the sea chart (looks only) */
-  classic?: boolean;
-  /** buoys with actions on the track (games on the sea chart) */
+  /** the harbour town instead of the sea chart (looks only) */
+  harbour?: boolean;
+  /** buoys with actions on the track */
   actions?: boolean;
   /** quick game: two boats home win */
   quick?: boolean;

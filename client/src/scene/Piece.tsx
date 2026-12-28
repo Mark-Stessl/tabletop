@@ -2,12 +2,10 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Color } from '@tabletop/shared';
-import { BOARD_TOP, PIECE_COLORS } from './layout';
+import { BOARD_TOP, deckTop, PIECE_COLORS } from './layout';
 import { pieceKey, type SceneAnimator } from './animator';
 import { cutter } from './seaChart';
 import { SeaImpact } from './SeaImpact';
-import { ClassicPiece } from './ClassicPiece';
-import { mnClassic } from './mnMap';
 import { FOOT_RADIUS, HEAD_R, HEAD_Y, PIECE_SCALE } from './pieceShape';
 
 // ---- shared geometry (built once) -------------------------------------------------------------
@@ -258,10 +256,6 @@ function stepKnock(k: Knock, dt: number): number {
   return k.a;
 }
 
-export function Piece(props: PieceProps) {
-  return mnClassic() ? <ClassicPiece {...props} /> : <Cutter {...props} />;
-}
-
 /** the Rettungsring: orange with four cream bands, shared by every protected boat */
 const lifeRing = new THREE.TorusGeometry(0.27, 0.04, 10, 40);
 const lifeBand = new THREE.TorusGeometry(0.27, 0.043, 10, 8, Math.PI / 7);
@@ -313,7 +307,7 @@ function Wake({ animator, pieceKey }: { animator: SceneAnimator; pieceKey: strin
   );
 }
 
-function Cutter({ color, index, animator, legal = false, dimmed = false, ringed = false, onSelect }: PieceProps) {
+export function Piece({ color, index, animator, legal = false, dimmed = false, ringed = false, onSelect }: PieceProps) {
   const lifebuoy = useRef<THREE.Group>(null);
   const boat = useMemo(() => cutter(color), [color]);
   const { halo, haloPlane, marker } = highlightAssets();
@@ -553,17 +547,19 @@ function Cutter({ color, index, animator, legal = false, dimmed = false, ringed 
     material.emissiveIntensity = 0.22 + glow.current * (0.16 + 0.14 * pulse) + (hovered ? 0.12 : 0);
 
     const visible = glow.current > 0.01;
+    // the light lies on whatever the boat stands on
+    const foot = deckTop() === BOARD_TOP ? BOARD_TOP : pos.y;
     const r = ringRef.current;
     if (r) {
       r.visible = visible;
-      r.position.set(pos.x, BOARD_TOP + 0.014, pos.z);
+      r.position.set(pos.x, foot + 0.014, pos.z);
       r.scale.setScalar(0.94 + 0.14 * pulse);
       ringMat.opacity = glow.current * (0.7 + 0.3 * pulse);
     }
     const h = haloRef.current;
     if (h) {
       h.visible = visible;
-      h.position.set(pos.x, BOARD_TOP + 0.01, pos.z);
+      h.position.set(pos.x, foot + 0.01, pos.z);
       h.scale.setScalar(0.9 + 0.15 * pulse);
       haloMat.opacity = glow.current * (0.32 + 0.28 * pulse);
     }

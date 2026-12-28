@@ -1689,12 +1689,14 @@ let RoundedBox = class extends BoxGeometry {
   }
 
   // ---- playing what happened
+  /** Doppelwurf: the first die lies there, the second waits to be thrown */
+  var firstThrow = (n) => ["Erster Wurf: " + n + (mine() ? ". Würfle noch einmal." : "")];
   /** puts the table where the view says it is, without any movement */
   function setUp(v) {
     players.forEach((p) => world.scene.remove(p.mesh));
     players = v.players.map((p) => { let figure = Math.max(0, COLORS.indexOf(p.color)); return { ...p, figure, mesh: makePilot(figure) }; });
     waste = [], world.pile(null, 0), v.waste.forEach((e) => toWaste(e, doing(e)));
-    me = v.me, current = v.current, turnNo = v.turn, locks = v.locks, active = v.active, used = v.used, over = v.phase === "gameOver", hand = [...v.hand], says = [];
+    me = v.me, current = v.current, turnNo = v.turn, locks = v.locks, active = v.active, used = v.used, over = v.phase === "gameOver", hand = [...v.hand], says = v.first ? firstThrow(v.first) : [];
     delete handBox.dataset.key, notice.hidden = true, pips = 3, world.fling = null, world.resetDie(), nextGesture = clock + 3.5, cameraHome(), placeAll(), refresh();
   }
   function settle(v) {
@@ -1753,7 +1755,7 @@ let RoundedBox = class extends BoxGeometry {
       case "full":
         return tell("Hand voll: 6 von 6 Karten"), pause(500);
       case "roll":
-        for (let n of e.dice) await world.toss(n), pips = n, window.wkUi?.(), await pause(220);
+        for (let n of e.dice) await world.toss(n), pips = n, v.first && (says = firstThrow(n)), window.wkUi?.(), await pause(220);
         return;
       case "steps":
         return p.wind = false, says = [...e.braked ? ["Gegenwind"] : [], e.n + (e.n === 1 ? " Schritt" : " Schritte")], refresh();
@@ -1870,7 +1872,7 @@ let RoundedBox = class extends BoxGeometry {
   var running = null;
   window.wk = {
     card: cardHtml, post, esc, roll,
-    get players() { return players; }, get me() { return me; }, get turn() { return current; }, get over() { return over; }, get ready() { return canAct() && !aim; }, get pips() { return pips; }, get text() { return says.join(" · "); },
+    get players() { return players; }, get me() { return me; }, get turn() { return current; }, get over() { return over; }, get ready() { return canAct() && !aim; }, get second() { return !!shownView?.first; }, get pips() { return pips; }, get text() { return says.join(" · "); },
     cover(on) { covered = on; },
     dancer,
   };

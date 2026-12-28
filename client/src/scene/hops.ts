@@ -10,7 +10,7 @@
 // piece is returned as a "ghost": the scene fades it out briefly instead.
 
 import * as THREE from 'three';
-import { BOARD_TOP, FIELD } from './layout';
+import { deckTop, FIELD } from './layout';
 import { clearHeight, tiltExtent } from './pieceShape';
 import { sailPose } from './sail';
 
@@ -254,7 +254,7 @@ function hopSampler(a: THREE.Vector3, b: THREE.Vector3, reduced: boolean): Sampl
     const x = easeInOutSine(u);
     s.x = a.x + (b.x - a.x) * x;
     s.z = a.z + (b.z - a.z) * x;
-    s.y = a.y + (b.y - a.y) * x - BOARD_TOP + h * arcShape(u, hangFor(h, reduced));
+    s.y = a.y + (b.y - a.y) * x - deckTop() + h * arcShape(u, hangFor(h, reduced));
     s.drop = 0;
     s.reach = 0;
   };
@@ -266,7 +266,7 @@ function strikeSampler(a: THREE.Vector3, b: THREE.Vector3, st: { reach: number; 
     const x = X * Math.pow(u, 1.4);
     s.x = a.x + (b.x - a.x) * x;
     s.z = a.z + (b.z - a.z) * x;
-    s.y = a.y + (b.y - a.y) * x - BOARD_TOP + strikeRise(u, h, st.y);
+    s.y = a.y + (b.y - a.y) * x - deckTop() + strikeRise(u, h, st.y);
     s.drop = 0;
     s.reach = 0;
   };
@@ -382,7 +382,7 @@ export function popSampler(a: THREE.Vector3, b: THREE.Vector3): Sampler {
     const x = easeInOutCubic(u);
     s.x = a.x + (b.x - a.x) * x;
     s.z = a.z + (b.z - a.z) * x;
-    s.y = a.y + (b.y - a.y) * x - BOARD_TOP + h * 4 * u * (1 - u);
+    s.y = a.y + (b.y - a.y) * x - deckTop() + h * 4 * u * (1 - u);
     s.drop = 0;
     s.reach = 0;
   };
@@ -394,7 +394,7 @@ export function flySampler(a: THREE.Vector3, b: THREE.Vector3, tumble: number): 
     const x = easeInOutCubic(u);
     s.x = a.x + (b.x - a.x) * x;
     s.z = a.z + (b.z - a.z) * x;
-    s.y = a.y + (b.y - a.y) * x - BOARD_TOP + h * 4 * u * (1 - u);
+    s.y = a.y + (b.y - a.y) * x - deckTop() + h * 4 * u * (1 - u);
     const t = tiltExtent(Math.PI * 2 * tumble * x);
     s.drop = t.drop;
     s.reach = t.reach;
@@ -407,7 +407,7 @@ export function homeHopSampler(a: THREE.Vector3, b: THREE.Vector3, lean: number)
     const x = easeInOutCubic(u);
     s.x = a.x + (b.x - a.x) * x;
     s.z = a.z + (b.z - a.z) * x;
-    s.y = a.y + (b.y - a.y) * x - BOARD_TOP + h * 4 * u * (1 - u);
+    s.y = a.y + (b.y - a.y) * x - deckTop() + h * 4 * u * (1 - u);
     const t = tiltExtent(lean * Math.sin(Math.PI * 2 * u));
     s.drop = t.drop;
     s.reach = t.reach;

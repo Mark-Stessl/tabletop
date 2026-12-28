@@ -11,17 +11,18 @@ import { BotIcon, CardTop, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, P
 import { RabbitIcon } from './HpIcons';
 import { StumpSide } from './HpRules';
 
-const MAP_NAMES: Record<HpMap, string> = { stump: 'Waldlicht', bach: 'Bachlauf' };
+const MAP_NAMES: Record<HpMap, string> = { stump: 'Waldlicht', bach: 'Bachlauf', schlucht: 'Schlucht' };
 
 /** the host picks the table; the others see which one it is */
 function MapSwitch({ map, isHost, onMap }: { map: HpMap; isHost: boolean; onMap: (map: HpMap) => void }) {
   return (
     <div className="flex items-center justify-center gap-[12px] mt-[16px]">
       <span className="hpl__label m-[0] [color:var(--hp-ink-2)] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Karte</span>
-      <div className="relative grid grid-cols-2 p-[4px] rounded-[999px] [background:rgba(74,_58,_50,_0.1)] [box-shadow:inset_0_1px_2px_rgba(74,_58,_50,_0.18)]" role="radiogroup" aria-label="Karte">
+      <div className="relative grid grid-cols-3 p-[4px] rounded-[999px] [background:rgba(74,_58,_50,_0.1)] [box-shadow:inset_0_1px_2px_rgba(74,_58,_50,_0.18)]" role="radiogroup" aria-label="Karte">
         <span
           aria-hidden
-          className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(50%_-_4px)] rounded-[999px] [background:linear-gradient(180deg,_#7cc48a,_#3f7d4c)] [box-shadow:0_3px_0_#2f5e39] [transition:translate_320ms_cubic-bezier(0.32,_0.72,_0,_1)] motion-reduce:[transition:none] ${map === 'bach' ? 'translate-x-full' : ''}`}
+          className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc((100%_-_8px)_/_3)] rounded-[999px] [background:linear-gradient(180deg,_#7cc48a,_#3f7d4c)] [box-shadow:0_3px_0_#2f5e39] [transition:translate_320ms_cubic-bezier(0.32,_0.72,_0,_1)] motion-reduce:[transition:none]`}
+          style={{ translate: `${HP_MAPS.indexOf(map) * 100}%` }}
         />
         {HP_MAPS.map((m) => (
           <button

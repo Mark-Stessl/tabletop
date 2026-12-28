@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="68 done, 20 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="69 done, 19 open"></p>
 
 <p align="center"><a href="DONE.md"><img src="docs/pages/way-done.svg" width="300" alt="Done and learned"></a> &nbsp; <a href="PATCHNOTES.md"><img src="docs/pages/way-patches.svg" width="300" alt="Patch notes"></a></p>
 
@@ -61,10 +61,6 @@
 
 - [ ] Skins for game characters
 - [ ] Achievements
-
-<p><img src="docs/pages/goals-ideas.svg" width="100%" alt="Ideas"></p>
-
-- [ ] Hoppelstumpf map "Hängebrücken" (concept 5): Mark likes it too, kept for later
 
 <p><img src="docs/pages/goals-new-games.svg" width="100%" alt="Next on the table?"></p>
 

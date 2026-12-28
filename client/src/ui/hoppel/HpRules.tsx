@@ -9,11 +9,13 @@ import { goalWord, hpMap, theGoal } from '../../scene/hoppel/hpMap';
 
 const rules = (): { card?: hoppel.HpCard; title: string; text: string }[] => {
   const stream = hpMap() === 'bach';
+  const gorge = hpMap() === 'schlucht';
+  const hole = stream ? 'einem Strudel' : gorge ? 'einer offenen Falltür' : 'einem offenen Loch';
   return [
-    { title: 'Ziel', text: stream ? 'Bring als Erster einen Hasen den Bach entlang bis zum Glücksklee in der Mitte.' : 'Bring als Erster einen Hasen ganz nach oben zur goldenen Eichel.' },
+    { title: 'Ziel', text: stream ? 'Bring als Erster einen Hasen den Bach entlang bis zum Glücksklee in der Mitte.' : gorge ? 'Bring als Erster einen Hasen über die Hängebrücken bis zur goldenen Eichel auf dem höchsten Felsen.' : 'Bring als Erster einen Hasen ganz nach oben zur goldenen Eichel.' },
     { card: 'hop1', title: '1, 2 oder 3 Hopser', text: `Zieh eine Karte und hoppel mit einem deiner Hasen so viele Felder den Pfad hinauf. Besetzte Felder werden übersprungen und nicht mitgezählt. ${hoppel.DECK_MIX.hop1 + hoppel.DECK_MIX.hop2 + hoppel.DECK_MIX.hop3} Hopser-Karten sind im Stapel.` },
-    { card: 'turn', title: `${goalWord()} dreht!`, text: `Dreh ${theGoal()} ein Stück weiter – klick auf ${theGoal()} oder drück die Leertaste. Dabei ${stream ? 'tauchen Seerosenblätter unter und wieder auf' : 'klappen Rindenstücke auf und zu'} – sitzt ein Hase auf ${stream ? 'einem Strudel' : 'einem offenen Loch'}, plumpst er hinein und ist aus dem Spiel.` },
-    { title: stream ? 'Strudel' : 'Offene Löcher', text: `Landet ein Hase auf ${stream ? 'einem Strudel' : 'einem offenen Loch'}, fällt er sofort hinein. Beim Zielen zeigt dir ein roter Ring, dass es gefährlich wird.` },
+    { card: 'turn', title: `${goalWord()} dreht!`, text: `Dreh ${theGoal()} ein Stück weiter – klick auf ${theGoal()} oder drück die Leertaste. Dabei ${stream ? 'tauchen Seerosenblätter unter und wieder auf' : gorge ? 'gehen Falltüren in den Brücken auf und zu' : 'klappen Rindenstücke auf und zu'} – sitzt ein Hase auf ${hole}, plumpst er hinein und ist aus dem Spiel.` },
+    { title: stream ? 'Strudel' : gorge ? 'Falltüren' : 'Offene Löcher', text: `Landet ein Hase auf ${hole}, fällt er sofort hinein. Beim Zielen zeigt dir ein roter Ring, dass es gefährlich wird.` },
     { title: 'Raus', text: 'Wer keinen Hasen mehr hat, ist raus. Bleibt nur einer übrig, gewinnt er.' },
   ];
 };

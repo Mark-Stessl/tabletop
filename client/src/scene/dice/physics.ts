@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { POSE_SIZE, THROW_FPS, THROW_MAX_SECONDS } from '@tabletop/shared';
+import { ROOF, trayLoop } from '../harbour/plan';
 import { HEX_R } from '../hex';
-import { AREA_X, AREA_Z, BOARD_HALF, BOARD_TOP, diceBoard, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
+import { AREA_X, AREA_Z, BOARD_HALF, BOARD_TOP, diceBoard, diceTown, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
 import { topLocalAxis } from './steer';
 
 type Rapier = typeof RAPIER_NS;
@@ -127,10 +128,17 @@ function simulateOnce(rel: ReleaseState, obstacles: THREE.Vector3[]): SimResult 
     ),
   );
 
+  if (diceTown) {
+    // smooth and steep, so that nothing comes to rest on it
+    const at = (y: number, k: number) => trayLoop(diceBoard, 48).flatMap(([x, z]) => [x * k, y, z * k]);
+    const roof = R.ColliderDesc.convexHull(new Float32Array([...at(0, 1), ...at(ROOF.rim, 1), ...at(ROOF.top, 0.02)]))!;
+    pieces.push(world.createCollider(roof.setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitution(0.3)));
+  }
   // the hexagon is three crossed slabs, not one hull: on a hull the die got a single contact point
   // and kept spinning on the spot after landing
-  const boards =
-    diceBoard === 6
+  const boards = diceTown
+    ? []
+    : diceBoard === 6
       ? [0, 1, 2].map((i) =>
           R.ColliderDesc.cuboid(HEX_R / 2, BOARD_TOP / 2, (HEX_R * Math.sqrt(3)) / 2)
             .setTranslation(0, BOARD_TOP / 2, 0)

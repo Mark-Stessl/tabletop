@@ -1,4 +1,4 @@
-// The buoys in 3D: a little float and lamp beside each action field (the field itself is painted on
+// The buoys in 3D (the harbour town has its own props on the quay instead): a little float and lamp beside each action field (the field itself is painted on
 // the sea chart), the word that floats up when a boat reaches one, and the cannon's ball.
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -6,7 +6,9 @@ import { useFrame } from '@react-three/fiber';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ACTION_INFO, actionAt, trackLength, type ActionKind, type BoardSize } from '@tabletop/shared';
+import { HARBOUR_LIFT, harbourPlan, harbourScale, QUAY } from './harbour/plan';
 import { piecePosition } from './layout';
+import { mnHarbour } from './mnMap';
 import { pieceKey, type SceneAnimator } from './animator';
 import { ACTION_MS, POPUP_MS, popupText } from './buoyArt';
 
@@ -51,16 +53,24 @@ function sign(text: string, color: string) {
 }
 
 export function Buoys({ board, animator }: { board: BoardSize; animator: SceneAnimator }) {
+  const town = mnHarbour();
   const spots = useMemo(
     () =>
       Array.from({ length: trackLength(board) }, (_, field) => field).flatMap((field) => {
         const action = actionAt(field);
         if (!action) return [];
         const [x, y, z] = piecePosition('red', field, 0, board);
+        if (town) {
+          // the prop stands on the inner edge of the quay
+          const { on, R } = harbourPlan(board);
+          const [u, v] = on(Math.atan2(z, x), R - 0.5);
+          const k = harbourScale(board);
+          return [{ field, action, x: u * k, y: HARBOUR_LIFT + QUAY * k, z: v * k }];
+        }
         const k = 1 + OUT / Math.hypot(x, z);
         return [{ field, action, x: x * k, y, z: z * k }];
       }),
-    [board],
+    [board, town],
   );
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const floats = useRef<T.InstancedMesh>(null);
@@ -143,12 +153,14 @@ export function Buoys({ board, animator }: { board: BoardSize; animator: SceneAn
 
   return (
     <group>
+      <group visible={!town}>
       <instancedMesh key={`f${spots.length}`} ref={floats} args={[shapes.float, undefined, spots.length]} frustumCulled={false} raycast={() => {}}>
         <meshStandardMaterial roughness={0.5} />
       </instancedMesh>
       <instancedMesh key={`l${spots.length}`} ref={lamps} args={[shapes.lamp, undefined, spots.length]} frustumCulled={false} raycast={() => {}}>
         <meshStandardMaterial vertexColors roughness={0.4} emissive="#ffb630" emissiveIntensity={0.18} />
       </instancedMesh>
+      </group>
       <sprite ref={label} visible={false} renderOrder={10} raycast={() => {}}>
         <spriteMaterial transparent depthTest={false} depthWrite={false} toneMapped={false} />
       </sprite>
