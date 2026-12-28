@@ -786,7 +786,7 @@ export function atRate(x: Out, rate: number): Out {
 
 const BODIES: Body[] = ['stein', 'holz', 'gold'];
 /** which character each sound has in the game */
-export const HAUL: Look = 'C';
+const STOW: Record<Stowed, Look> = { balken: 'C', stein: 'C', gold: 'C', juwel: 'C', krone: 'A', ei: 'B' };
 export function styleOf(name: string): Style {
   if (/^(soft|hard)-(stein|gold)|^collapse/.test(name)) return STYLES.B;
   if (/^(soft|hard)-holz|^free/.test(name)) return STYLES.C;
@@ -808,6 +808,6 @@ export function takes(): Map<string, () => Out> {
     }
   }
   add('collapse', collapse);
-  for (const what of ['balken', 'stein', 'gold', 'juwel', 'krone', 'ei'] as const) all.set(`stow-${what}`, () => stow(what, HAUL));
-  return all.set('call', call).set('secure', () => secure(HAUL)).set('lost', () => burnt(HAUL)).set('curse', curse);
+  for (const [what, look] of Object.entries(STOW) as [Stowed, Look][]) all.set(`stow-${what}`, () => stow(what, look));
+  return all.set('call', call).set('secure', () => secure('C')).set('lost', () => burnt('C')).set('curse', curse);
 }

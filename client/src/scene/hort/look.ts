@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { MOON, createSky } from './sky';
+import { PILLARS, createYard } from './yard';
 import type { drachenhort } from '@tabletop/shared';
 import dragonUrl from './models/dragon.glb?url';
 import { coinGeometry, createTorches } from './props';
@@ -267,7 +269,7 @@ function relief(c: HTMLCanvasElement, strength: number) {
   }, w);
 }
 
-function texture(c: HTMLCanvasElement, color = true) {
+export function texture(c: HTMLCanvasElement, color = true) {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (color) t.colorSpace = THREE.SRGBColorSpace;
@@ -510,76 +512,31 @@ export function dragonMesh(template: THREE.Group): Dragon {
 
 /** sky, floor, hoard, the broken walls around and the torches; returns what flickers */
 export function createNight(skins: Skins, scene: THREE.Scene) {
-  const sky = document.createElement('canvas');
-  sky.width = 1024;
-  sky.height = 512;
-  const g = sky.getContext('2d')!;
-  const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#0d0a1f');
-  grad.addColorStop(0.45, '#2a2048');
-  grad.addColorStop(0.62, '#6a3350');
-  grad.addColorStop(0.72, '#2a1e33');
-  grad.addColorStop(1, '#171220');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 420; i++) {
-    g.fillStyle = `rgba(255,240,220,${0.25 + Math.random() * 0.7})`;
-    const s = Math.random() < 0.06 ? 2.4 : 1.2;
-    g.beginPath();
-    g.arc(Math.random() * 1024, Math.random() * 250, s / 2, 0, Math.PI * 2);
-    g.fill();
-  }
-  const moon = g.createRadialGradient(760, 110, 4, 760, 110, 60);
-  moon.addColorStop(0, '#fff3d0');
-  moon.addColorStop(0.35, '#ffe2a8');
-  moon.addColorStop(0.4, 'rgba(255,210,150,0.25)');
-  moon.addColorStop(1, 'rgba(255,210,150,0)');
-  g.fillStyle = moon;
-  g.fillRect(690, 40, 140, 140);
-  const skyTex = new THREE.CanvasTexture(sky);
-  skyTex.colorSpace = THREE.SRGBColorSpace;
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(80, 48, 24), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
-  scene.add(dome);
-  scene.fog = new THREE.Fog('#2a1e33', 40, 85);
+  const spot = canvas((c) => {
+    const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.3, 'rgba(255,255,255,0.4)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, 128, 128);
+  }, 128);
+  const glowMap = new THREE.CanvasTexture(spot);
+  scene.fog = new THREE.Fog('#1f2450', 48, 190);
+  const moveSky = createSky(scene, glowMap);
+  const moveYard = createYard(skins, scene, glowMap);
 
-  scene.add(new THREE.HemisphereLight('#c9c4ff', '#4a3220', 0.95));
-  // a cold light from behind draws the edges
-  const rim = new THREE.DirectionalLight('#8a96ff', 1.5);
-  rim.position.set(-9, 8, -10);
+  scene.add(new THREE.HemisphereLight('#bfc4ff', '#4a3426', 0.95));
+  // the cold light of the moon, from behind, draws the edges
+  const rim = new THREE.DirectionalLight('#8a96ff', 1.7);
+  rim.position.set(MOON.x * 14, 9, MOON.z * 14);
   scene.add(rim);
   const moonLight = new THREE.DirectionalLight('#ffd9a8', 2.6);
   moonLight.position.set(14, 30, 12);
   moonLight.castShadow = true;
   moonLight.shadow.mapSize.set(2048, 2048);
-  Object.assign(moonLight.shadow.camera, { left: -13, right: 13, top: 20, bottom: -10 });
+  Object.assign(moonLight.shadow.camera, { left: -15, right: 15, top: 20, bottom: -14 });
   moonLight.shadow.bias = -0.0004;
   scene.add(moonLight);
-
-  // the yard of the castle, and the round dais the ruin stands on
-  const scaled = <T extends THREE.BufferGeometry>(g: T, u: number, v: number) => {
-    const uv = g.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
-    return g;
-  };
-  const daisGeometry = () => {
-    const g = new THREE.CylinderGeometry(7, 7.4, 0.62, 64);
-    const uv = g.getAttribute('uv');
-    const n = g.getAttribute('normal');
-    for (let i = 0; i < uv.count; i++) {
-      const top = Math.abs(n.getY(i)) > 0.5;
-      uv.setXY(i, uv.getX(i) * (top ? 3.2 : 16), uv.getY(i) * (top ? 3.2 : 0.17));
-    }
-    return g;
-  };
-  const ground = new THREE.Mesh(scaled(new THREE.CircleGeometry(75, 64), 30, 30), skins.wall);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.62;
-  ground.receiveShadow = true;
-  scene.add(ground);
-  const dais = new THREE.Mesh(daisGeometry(), skins.floor);
-  dais.position.y = -0.311;
-  dais.receiveShadow = true;
-  scene.add(dais);
 
   const coins = new THREE.InstancedMesh(coinGeometry(), skins.coin, 320);
   const tints = ['#ffffff', '#ffe7a8', '#ffc978', '#e9d9b0'].map((c) => new THREE.Color(c));
@@ -595,54 +552,20 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
     const r = heap ? 5.7 + (Math.random() - 0.5) * 1.1 : 4.6 + Math.random() * 2.2;
     const lift = heap ? Math.max(0, 0.5 - Math.abs(r - 5.7)) * Math.random() : 0;
     e.set((Math.random() - 0.5) * (heap ? 0.9 : 0.3), Math.random() * 3, (Math.random() - 0.5) * (heap ? 0.9 : 0.3));
-    m.compose(new THREE.Vector3(Math.cos(a) * r, 0.03 + lift, Math.sin(a) * r), q.setFromEuler(e), one);
+    m.compose(new THREE.Vector3(Math.cos(a) * r, (r > 6.3 ? 0.045 : 0.03) + lift, Math.sin(a) * r), q.setFromEuler(e), one);
     coins.setMatrixAt(i, m);
     coins.setColorAt(i, tints[i % tints.length]!);
   }
   coins.receiveShadow = true;
   scene.add(coins);
 
-  // broken walls and towers all the way round, so no angle looks into nothing
-  const block = new THREE.BoxGeometry(1, 1, 1);
-  for (let i = 0; i < 42; i++) {
-    const a = (i / 42) * Math.PI * 2;
-    const r = 37 + (i % 3) * 1.6;
-    const tall = i % 6 === 0;
-    const h = tall ? 11 + (i % 4) : 2.5 + ((i * 37) % 11) * 0.45;
-    const wall = new THREE.Mesh(tall ? scaled(new THREE.CylinderGeometry(1.9, 2.2, 1, 10), 4, h / 3) : scaled(new THREE.BoxGeometry(1, 1, 1), 1.8, h / 3), skins.wall);
-    wall.position.set(Math.cos(a) * r, h / 2 - 0.62, Math.sin(a) * r);
-    wall.scale.set(tall ? 1 : 5.4, h, tall ? 1 : 1.3);
-    wall.rotation.y = -a + Math.PI / 2;
-    scene.add(wall);
-    for (let k = 0; k < 3; k++) {
-      const tooth = new THREE.Mesh(block, skins.wall);
-      const off = (k - 1) * (tall ? 1.1 : 1.9);
-      tooth.position.set(Math.cos(a) * r + Math.sin(a) * off, h - 0.62 + 0.35, Math.sin(a) * r - Math.cos(a) * off);
-      tooth.scale.set(0.8, (k + i) % 3 === 0 ? 0.35 : 0.75, tall ? 0.8 : 1.3);
-      tooth.rotation.y = wall.rotation.y;
-      scene.add(tooth);
-    }
-  }
-
-  const spot = canvas((c) => {
-    const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.3, 'rgba(255,255,255,0.4)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = grad;
-    c.fillRect(0, 0, 128, 128);
-  }, 128);
-  const glowMap = new THREE.CanvasTexture(spot);
   const glow = (color: string, size: number, opacity: number) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
     sprite.scale.setScalar(size);
     return sprite;
   };
 
-  const spots = Array.from({ length: 4 }, (_, i) => {
-    const a = Math.PI / 4 + (i * Math.PI) / 2;
-    return new THREE.Vector3(Math.cos(a) * 8.4, 0, Math.sin(a) * 8.4);
-  });
+  const spots = PILLARS.map((p) => new THREE.Vector3(p.x, 0, p.z));
   const burn = createTorches(scene, spots, glowMap);
   const torches = spots.map((at, i) => {
     const light = new THREE.PointLight('#ff9a3c', 14, 16, 1.6);
@@ -663,7 +586,9 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
   embers.frustumCulled = false;
   scene.add(embers);
 
-  return (time: number) => {
+  return (time: number, eye: THREE.Vector3) => {
+    moveSky(time, eye);
+    moveYard(time);
     for (const t of torches) {
       const f = 1 + Math.sin(time * 11 + t.phase) * 0.12 + Math.sin(time * 27 + t.phase * 3) * 0.08;
       t.light.intensity = 14 * f;
