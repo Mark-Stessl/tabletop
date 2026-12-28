@@ -1,5 +1,18 @@
 # Patch notes
 
+- `v1.70.80` · 2026-12-28 · Alle: 🔴 **Fix** · Mit weißer oder heller Farbe sind die Figuren im Hintergrund des Profils wieder zu sehen
+
+- `v1.70.79` · 2026-12-28 · Alle: 🔴 **Fix** · Avatare mit Bildern sind sofort da, die Köpfe aus der zersplitterten Krone sind scharf
+
+- `v1.70.78` · 2026-12-28 · Alle: 🟢 **Neu** · Der Shop ist offen: Alle Avatare und alle Farben sind mit Münzen kaufbar
+
+- `v1.70.77` · 2026-12-28 · Wolkenkurbel: 🔴 **Fix** · Beim Verlassen ist kein kurzer Windton mehr zu hören
+
+- `v1.70.76` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Der verfluchte Schädel hat richtige Zähne im Kiefer, einer davon aus Gold
+
+- `v1.70.75` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Die Banner sind kleiner, rechts stehen nur noch die Symbole, „Du bist dran“ und die Beutezahl sind kleiner
+
+
 - `v1.70.74` · 2026-12-28 · Glutruine: 🔴 **Fix** · Das Schild an der Truhe verdeckt keinen Fund mehr
 
 

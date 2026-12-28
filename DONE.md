@@ -6,7 +6,7 @@
 
 <p align="center"><a href="GOALS.md"><img src="docs/pages/way-goals.svg" width="300" alt="Goals"></a> &nbsp; <a href="PATCHNOTES.md"><img src="docs/pages/way-patches.svg" width="300" alt="Patch notes"></a></p>
 
-<p align="center"><img src="docs/pages/done-shelf.svg" width="100%" alt="On the shelf: Wolkenkurbel (1), Die zersplitterte Krone (2), Glutruine (4), Donnerbalken (3), Zinnenwacht (1), Eichhörnchenalarm (3), Schnappalarm (1), Seeschlacht (2), Flutwacht (3), Farbblitz (2), Hoppelstumpf (4), Stadtgold (9), Orakel (8), Platform (9), Profile and coins (5)"></p>
+<p align="center"><img src="docs/pages/done-shelf.svg" width="100%" alt="On the shelf: Wolkenkurbel (1), Die zersplitterte Krone (2), Glutruine (4), Donnerbalken (3), Zinnenwacht (1), Eichhörnchenalarm (3), Schnappalarm (1), Seeschlacht (2), Flutwacht (3), Farbblitz (2), Hoppelstumpf (4), Stadtgold (9), Orakel (8), Platform (9), Profile and coins (6)"></p>
 
 <p><img src="docs/pages/done-games.svg" width="100%" alt="Game by game"></p>
 

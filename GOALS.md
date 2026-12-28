@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="65 done, 23 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="66 done, 22 open"></p>
 
 <p align="center"><a href="DONE.md"><img src="docs/pages/way-done.svg" width="300" alt="Done and learned"></a> &nbsp; <a href="PATCHNOTES.md"><img src="docs/pages/way-patches.svg" width="300" alt="Patch notes"></a></p>
 
@@ -57,15 +57,11 @@
 
 - [ ] Play a whole game on the deployed site (Mark)
 
-<p><img src="docs/pages/goals-wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
-
-- [ ] Play a whole game online with friends
-- [ ] Music
-
 <p><img src="docs/pages/goals-skins-coins-shop-achievements.svg" width="100%" alt="Skins, coins, shop, achievements"></p>
 
-- [ ] Skins for dice and for game characters
-- [ ] Open the shop for more than the Flutwacht figures: the other games' figures (Bär, Kora and Glimm among them) and the colours (prices are placeholders; the database must then accept colours above 11)
+- [ ] Dice skins: one skin for all games, each game can keep its own dice (switch on the profile page); one of them is the welcome gift for every account, also for the old ones
+- [ ] Skins for game characters
+- [ ] A special moment when a bought avatar is unlocked (wobble, cracks, bursts open)
 - [ ] Achievements
 
 <p><img src="docs/pages/goals-ideas.svg" width="100%" alt="Ideas"></p>

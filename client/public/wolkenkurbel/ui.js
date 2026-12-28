@@ -37,10 +37,11 @@ window.wkStartUi = () => {
     s.animate([{ transform: `rotate(${turn}deg) translateX(0) scaleX(.1)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `rotate(${turn}deg) translateX(${far * 0.7}px) scaleX(1)`, opacity: 1, offset: 0.65 }, { transform: `rotate(${turn}deg) translateX(${far}px) scaleX(.5)`, opacity: 0 }], { duration: 1250, easing: 'cubic-bezier(.3,.1,.5,1)' }).finished.then(() => s.remove());
     if (vol.ambient) wkKlang.star(ac, wind, ac.currentTime + 0.02, right ? 0.15 : -0.15, right ? 0.8 : -0.8);
   }
-  function wake() {
-    if (ac) return; ac = new AudioContext();
-    fx = ac.createGain(); wind = ac.createGain(); songs = ac.createGain(); for (const g of [fx, wind, songs]) g.connect(ac.destination);
-    songs.gain.value = 0; for (const k in SONGS) load(k); tune();
+  function wake(e) {
+    // the click that leaves must not start the wind for its last half second
+    if (ac || silent || e.target.closest?.('[data-do=leave], [data-do=out]')) return; removeEventListener('pointerdown', wake, true); ac = new AudioContext();
+    fx = ac.createGain(); wind = ac.createGain(); songs = ac.createGain(); for (const g of [fx, wind, songs]) g.gain.value = 0, g.connect(ac.destination);
+    for (const k in SONGS) load(k); tune();
     level(); const blow = wkKlang.wind(ac, wind); blow(ac.currentTime + 3); setInterval(() => blow(ac.currentTime + 3), 1000);
     wkKlang.names.forEach((k, i) => setTimeout(() => { deck[k] = Array.from({ length: 6 }, () => wkKlang.make(ac, k)); }, i * 45));
     for (let i = 0; i < 10; i++) setTimeout(() => { const d = wkWurf.step(wkWurf.style.step, ac.sampleRate, i), b = ac.createBuffer(1, d.length, ac.sampleRate); b.copyToChannel(d, 0); feet[i] = b; }, 350 + i * 30);
@@ -69,8 +70,8 @@ window.wkStartUi = () => {
   }
   /** the winner dances: `start` is the moment (performance.now) of the first note; null ends it early */
   window.wkParty = (start) => { party = start; tune(); };
-  window.wkQuiet = () => { silent = true; tune(); };
-  const level = () => { if (ac) { const m = muted ? 0 : vol.master; fx.gain.setTargetAtTime(vol.sfx ** 1.6 * 0.46 * m, ac.currentTime, 0.04); wind.gain.setTargetAtTime(vol.ambient ** 1.6 * 0.57 * m, ac.currentTime, 0.12); songs.gain.setTargetAtTime(vol.music ** 1.6 * m, ac.currentTime, 0.06); } };
+  window.wkQuiet = () => { silent = true; tune(); level(); };
+  const level = () => { if (ac) { const m = muted || silent ? 0 : vol.master; fx.gain.setTargetAtTime(vol.sfx ** 1.6 * 0.46 * m, ac.currentTime, 0.04); wind.gain.setTargetAtTime(vol.ambient ** 1.6 * 0.57 * m, ac.currentTime, 0.12); songs.gain.setTargetAtTime(vol.music ** 1.6 * m, ac.currentTime, 0.06); } };
   // v: how hard it hits; a soft knock is also a duller one
   window.wkSound = (k, v = 1) => {
     if (!ac || !vol.sfx || !deck[k]) return; const t = ac.currentTime + 0.01, all = deck[k]; let i; do i = Math.floor(Math.random() * all.length); while (i === last[k] && all.length > 1); last[k] = i;
@@ -87,7 +88,7 @@ window.wkStartUi = () => {
     if (!ac || !vol.sfx || !feet.length) return; const now = performance.now(), bars = wkWurf.style.step === 'stabspiel'; foot = now - walked > 1300 ? 0 : foot + 1; walked = now;
     const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = feet[bars ? foot % 10 : (foot * 3 + Math.floor(Math.random() * 2)) % feet.length]; if (!bars) n.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = LOUD[wkWurf.style.step] * (0.88 + Math.random() * 0.24); n.connect(g).connect(fx); n.start();
   };
-  addEventListener('pointerdown', wake, { once: true, capture: true });
+  addEventListener('pointerdown', wake, true);
 
   const pop = ui.querySelector('.sound'), volBtn = ui.querySelector('[data-do=vol]'), leave = ui.querySelector('.leave');
   const sound = (on) => { pop.classList.toggle('open', on); pop.inert = !on; volBtn.setAttribute('aria-expanded', on); };

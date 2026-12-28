@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
-import { buyAvatar, cleanName, deleteAccount, saveLook, saveProfileName, signOut, type Account } from '../../net/account';
+import { buy as buyItem, cleanName, deleteAccount, saveLook, saveProfileName, signOut, type Account } from '../../net/account';
 import { saveName } from '../../net/session';
 import { Coin } from '../Coin';
-import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY, inShop } from './avatars';
+import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY } from './avatars';
 
 type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
 /** a locked thing the player is looking at */
@@ -99,8 +99,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const peekAvatar = peek?.kind === 'avatar' ? AVATARS[peek.i]! : null;
   /** a figure that costs coins and is not yet mine */
   const locked = (a: (typeof AVATARS)[number]) => a.price > 0 && !me.owned.includes(a.index);
+  const lockedColor = (i: number) => PROFILE_COLORS[i]!.price > 0 && !me.colors.includes(i);
   const peekColor = peek?.kind === 'color' ? PROFILE_COLORS[peek.i]! : null;
   const color = (peekColor ?? PROFILE_COLORS[me.color] ?? PROFILE_COLORS[0]!).hex;
+  // on a light arch the pressed-in pieces are dark, or nobody would see them
+  const pale = [1, 3, 5].reduce((sum, at, i) => sum + parseInt(color.slice(at, at + 2), 16) * [0.3, 0.59, 0.11][i]!, 0) > 175;
+  const peekPrice = peekAvatar?.price ?? peekColor?.price ?? 0;
+  const buyTone = peekAvatar && peekAvatar.rarity !== 'gewoehnlich' ? RARITY[peekAvatar.rarity].color : '#aeb7bf';
   const shown = AVATAR_SETS.find((s) => s.id === set)!;
 
   useEffect(() => setDraft(me.name), [me.name]);
@@ -133,22 +138,22 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
     setPeek(null);
     void saveLook({ avatar: i });
   }
-  async function buy(i: number) {
+  async function buy({ kind, i }: NonNullable<Peek>) {
     if (buying) return;
     setBuying(true);
-    const result = await buyAvatar(i);
+    const result = await buyItem(kind, i);
     setBuying(false);
     if (result === 'ok') {
       setBurst((n) => n + 1);
       await new Promise((r) => setTimeout(r, 750));
       setBurst(0);
       setPeek(null);
-      void saveLook({ avatar: i });
-      toast.success(`${AVATARS[i]!.name} gehört dir`);
+      void saveLook({ [kind]: i });
+      toast.success(`${(kind === 'avatar' ? AVATARS : PROFILE_COLORS)[i]!.name} gehört dir`);
     } else toast.error(result === 'poor' ? 'Zu wenige Münzen' : 'Kauf hat nicht geklappt');
   }
   function pickColor(i: number) {
-    if (PROFILE_COLORS[i]!.price) return setPeek({ kind: 'color', i });
+    if (lockedColor(i)) return setPeek({ kind: 'color', i });
     setPeek(null);
     void saveLook({ color: i });
   }
@@ -178,7 +183,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
         <div className="relative min-h-full overflow-clip">
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
           <div className={ARCH} />
-          <div className={PIECES} style={{ backgroundImage: PIECES_ART }} />
+          <div className={PIECES} style={{ backgroundImage: PIECES_ART, ...(pale && { filter: 'brightness(0)', opacity: 0.2 }) }} />
         </div>
         <motion.div
           initial={{ opacity: 0, scale: 0.97, y: 14 }}
@@ -233,32 +238,22 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                           {peekAvatar ? RARITY[peekAvatar.rarity].name : 'Farbe'}
                         </span>
                         <span className="[font:700_22px/1.1_Georgia,serif]">{peekAvatar?.name ?? peekColor?.name}</span>
-                        {!(peek.kind === 'avatar' && inShop(peekAvatar!)) && (
-                          <span className="inline-flex items-center gap-[6px] [color:#ffe38a] [font:800_16px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]">
-                            <Coin className="size-[20px]" />
-                            {peekAvatar?.price ?? peekColor?.price}
-                          </span>
-                        )}
-                        {peek.kind === 'avatar' && inShop(peekAvatar!) ? (
                           <button
                             type="button"
-                            disabled={buying || me.coins < peekAvatar!.price}
-                            style={{ '--f': peekAvatar!.rarity === 'gewoehnlich' ? '#aeb7bf' : RARITY[peekAvatar!.rarity].color } as CSSProperties}
+                            disabled={buying || me.coins < peekPrice}
+                            style={{ '--f': buyTone } as CSSProperties}
                             className={`group relative mt-[8px] inline-flex cursor-pointer items-center gap-[10px] whitespace-nowrap rounded-full border-0 p-[6px_24px_6px_6px] [background:var(--f)] [box-shadow:inset_0_2px_0_color-mix(in_srgb,var(--f)_55%,#fff),inset_0_-2px_0_color-mix(in_srgb,var(--f)_65%,#000),0_5px_0_color-mix(in_srgb,var(--f)_45%,#000),0_9px_8px_#000a] hover:[translate:0_-2px] active:[translate:0_5px] active:[box-shadow:inset_0_2px_0_color-mix(in_srgb,var(--f)_55%,#fff),inset_0_-2px_0_color-mix(in_srgb,var(--f)_65%,#000),0_0_0_#0000,0_2px_4px_#000a] disabled:cursor-default disabled:[filter:saturate(0.2)_brightness(0.7)] disabled:hover:[translate:0_0] disabled:active:[translate:0_0] ${PRESS}`}
-                            onClick={() => void buy(peek.i)}
+                            onClick={() => void buy(peek)}
                           >
                             <span className="relative inline-flex items-center gap-[6px] rounded-full p-[9px_12px_9px_10px] [background:color-mix(in_srgb,var(--f)_22%,#1a120a)] [color:color-mix(in_srgb,var(--f)_25%,#fff)] [font:800_14px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] [box-shadow:inset_0_2px_4px_#0008]">
                               <span key={burst} className={`inline-flex [perspective:60px] ${burst ? 'buy-flip' : ''}`}>
                                 <Coin className="size-[17px]" />
                               </span>
-                              {peekAvatar!.price}
+                              {peekPrice}
                             </span>
-                            {burst > 0 && <BuyBurst key={burst} price={peekAvatar!.price} />}
-                            <span className="[color:color-mix(in_srgb,var(--f)_4%,#000)] [font:700_21px/1_Fredoka,var(--font-sans)] [letter-spacing:0.03em] [text-shadow:0_1px_0_color-mix(in_srgb,var(--f)_45%,#fff)]">{me.coins < peekAvatar!.price ? 'Zu wenig' : buying ? '…' : 'Kaufen'}</span>
+                            {burst > 0 && <BuyBurst key={burst} price={peekPrice} />}
+                            <span className="[color:color-mix(in_srgb,var(--f)_4%,#000)] [font:700_21px/1_Fredoka,var(--font-sans)] [letter-spacing:0.03em] [text-shadow:0_1px_0_color-mix(in_srgb,var(--f)_45%,#fff)]">{me.coins < peekPrice ? 'Zu wenig' : buying ? '…' : 'Kaufen'}</span>
                           </button>
-                        ) : (
-                          <span className="rounded-full [background:#0007] p-[5px_12px] [font:600_12px/1.2_var(--font-sans)] opacity-80">Gesperrt · bald kaufbar</span>
-                        )}
                       </motion.div>
                     ) : (
                       <motion.input
@@ -366,13 +361,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                               key={c.name}
                               type="button"
                               aria-pressed={me.color === i}
-                              aria-label={c.price ? `${c.name} (gesperrt, ${c.price} Münzen)` : c.name}
+                              aria-label={lockedColor(i) ? `${c.name} (gesperrt, ${c.price} Münzen)` : c.name}
                               title={c.name}
                               className={`relative grid size-[34px] cursor-pointer place-items-center rounded-full p-0 [border:2px_solid_#ffffff73] [box-shadow:inset_0_3px_6px_#fff5,inset_0_-4px_8px_#0006] hover:[scale:1.15] aria-pressed:[outline:3px_solid_#ffd23a] aria-pressed:[outline-offset:2px] ${PRESS}`}
                               style={{ background: c.hex }}
                               onClick={() => pickColor(i)}
                             >
-                              {c.price > 0 && <Lock />}
+                              {lockedColor(i) && <Lock />}
                             </button>
                           ))}
                         </div>

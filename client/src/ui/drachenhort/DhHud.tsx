@@ -13,14 +13,14 @@ const { NIGHTS, RESTLESS } = drachenhort;
 
 /** a red cloth on a golden rod, as wide as what hangs on it */
 export function Banner({ side, width, children }: { side: 'left' | 'right'; width: number; children: ReactNode }) {
-  const cloth = `M10 14H${width - 10}V108L${width / 2} 126 10 108Z`;
+  const cloth = `M10 14H${width - 10}V78L${width / 2} 91 10 78Z`;
   return (
     <div className={`dh-banner dh-banner--${side}`} style={{ width }}>
-      <svg viewBox={`0 0 ${width} 128`} aria-hidden>
+      <svg viewBox={`0 0 ${width} 92`} aria-hidden>
         <path className="dh-banner__shadow" d={cloth} fill="url(#dh-cloth)" />
         <path d={cloth} fill="url(#dh-fold)" />
         <path d={cloth} fill="none" stroke="#e8b84e" strokeWidth="3" strokeLinejoin="round" />
-        <path d={`M18 20H${width - 18}V102L${width / 2} 118.5 18 102Z`} fill="none" stroke="#e8b84e" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+        <path d={`M18 20H${width - 18}V72.5L${width / 2} 84.5 18 72.5Z`} fill="none" stroke="#e8b84e" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
         <rect x="-6" y="7" width={width + 12} height="11" rx="5.5" fill="url(#dh-gold)" />
         <circle cx="-8" cy="12.5" r="10" fill="url(#dh-gold)" />
         <circle cx={width + 8} cy="12.5" r="10" fill="url(#dh-gold)" />
@@ -72,12 +72,11 @@ export function RoomCode({ code }: { code: string }) {
 /** "you are the host", drawn like the other things on the banner; the why is in its hover card */
 export function HostMark() {
   return (
-    <span className="dh-host" role="note" tabIndex={0} aria-describedby="dh-host-tip">
+    <span className="dh-host" role="note" aria-label="Du bist Host" tabIndex={0} aria-describedby="dh-host-tip">
       <svg viewBox="0 0 32 32" aria-hidden>
         <path d="M5 23 3 9l8 6 5-10 5 10 8-6-2 14Z" fill="url(#dh-gold)" />
         <rect x="5" y="25" width="22" height="3.5" rx="1.5" fill="url(#dh-gold)" />
       </svg>
-      Host
       <span id="dh-host-tip" className="dh-host__tip" role="tooltip">
         <b>Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
       </span>
@@ -109,15 +108,12 @@ export function Leave({ confirm, onLeave }: { confirm: boolean; onLeave: () => v
     };
   }, [armed]);
   return (
-    <button className="dh-leave" data-armed={armed || undefined} onClick={() => (!confirm || armed ? onLeave() : setArmed(true))} onBlur={() => setArmed(false)} aria-label={armed ? 'Wirklich verlassen?' : 'Spiel verlassen'}>
+    <button className="dh-leave" data-armed={armed || undefined} onClick={() => (!confirm || armed ? onLeave() : setArmed(true))} onBlur={() => setArmed(false)} aria-label={armed ? 'Wirklich verlassen?' : 'Spiel verlassen'} title={armed ? undefined : 'Spiel verlassen'}>
       <svg viewBox="0 0 24 24" aria-hidden>
         <path d="M6 21V9a6 6 0 0 1 12 0v12ZM3 21h18M15 14h.01" />
       </svg>
-      {/* both words lie on the same spot and pass into each other */}
-      <span className="dh-leave__word" aria-hidden>
-        <span>Verlassen</span>
-        <span>Sicher?</span>
-      </span>
+      {/* lies on the door; one passes into the other */}
+      <span aria-hidden>Sicher?</span>
     </button>
   );
 }

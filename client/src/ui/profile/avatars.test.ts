@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import sql from '../../../../supabase/shop.sql?raw';
-import { AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, SHOP_SETS, inShop } from './avatars';
+import { AVATARS, AVATAR_SETS, byRarity, FOR_SALE, PROFILE_COLORS } from './avatars';
 
 // the database stores only the index: these must not move, and must stay inside its limits
 describe('profile catalogue', () => {
@@ -14,7 +14,9 @@ describe('profile catalogue', () => {
   });
   it('gives away only the animals and colours the database takes', () => {
     expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht', ...Array(3).fill('donnerbalken'), 'krone', 'krone', 'wolkenkurbel', 'wolkenkurbel']);
-    expect(PROFILE_COLORS.flatMap((c, i) => (c.price ? [] : [i])).every((i) => i <= 11)).toBe(true);
+    expect(PROFILE_COLORS.flatMap((c, i) => (c.price ? [] : [i]))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(sql).toContain('new.color > 7');
+    expect(sql).toContain(`check (color between 0 and ${PROFILE_COLORS.length - 1})`);
   });
 });
 
@@ -30,17 +32,13 @@ describe('order on the profile page', () => {
 
 // the database sells from its own list (supabase/shop.sql); the shop in the browser must show the same
 describe('shop list', () => {
-  const read = (text: string) => [...text.matchAll(/\('avatar', (\d+), (\d+)\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
-  const rows = read(sql.replace(/^--.*$/gm, ''));
-  const priced = (set: string) => AVATARS.filter((a) => a.set === set && a.price > 0).map((a) => [a.index, a.price]);
-  it('keeps the Donnerbalken rows ready but switched off', () => {
-    expect(SHOP_SETS).not.toContain('donnerbalken');
-    expect(read((sql.match(/^--.*$/gm) ?? []).join('\n'))).toEqual(priced('donnerbalken'));
+  const rows = (kind: string) => [...sql.replace(/^--.*$/gm, '').matchAll(new RegExp(`\\('${kind}', (\\d+), (\\d+)\\)`, 'g'))].map((m) => [Number(m[1]), Number(m[2])]);
+  it('sells every figure that is not free, at the same prices', () => {
+    expect(rows('avatar')).toEqual(FOR_SALE.map((a) => [a.index, a.price]));
+    expect(FOR_SALE.length).toBeGreaterThan(100);
   });
-  it('sells exactly the figures of the shop sets, at the same prices', () => {
-    const shown = AVATARS.filter((a) => inShop(a) && a.price > 0).map((a) => [a.index, a.price]);
-    expect(rows).toEqual(shown);
-    expect(rows.length).toBeGreaterThan(0);
+  it('sells every colour that is not free, at the same prices', () => {
+    expect(rows('color')).toEqual(PROFILE_COLORS.flatMap((c, i) => (c.price ? [[i, c.price]] : [])));
   });
   it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) three Donnerbalken heads, two rulers of the Krone and two pilots of Wolkenkurbel', () => {
     expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93, 104, 105)');

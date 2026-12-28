@@ -12,7 +12,7 @@ const CHANNELS: { id: VolumeChannel; label: string }[] = [
   { id: 'sfx', label: 'Effekte' },
 ];
 
-export function SoundToggle({ className = '', bar = false, text }: { className?: string; /** an icon inside a CornerBar */ bar?: boolean; /** a word under the icon; the look then comes from the place it sits in */ text?: string }) {
+export function SoundToggle({ className = '', bar = false, bare = false }: { className?: string; /** an icon inside a CornerBar */ bar?: boolean; /** only the icon; the look comes from the place it sits in */ bare?: boolean }) {
   const muted = useSoundMuted();
   const vol = useVolumes();
   const [open, setOpen] = useState(false);
@@ -41,7 +41,7 @@ export function SoundToggle({ className = '', bar = false, text }: { className?:
       <button
         ref={btn}
         type="button"
-        className={text ? className : bar ? BAR_ICON : `btn btn--ghost btn--sm glass sound-btn ${className}`}
+        className={bare ? className : bar ? BAR_ICON : `btn btn--ghost btn--sm glass sound-btn ${className}`}
         data-muted={muted || undefined}
         aria-expanded={open}
         onClick={() => {
@@ -54,10 +54,9 @@ export function SoundToggle({ className = '', bar = false, text }: { className?:
           setOpen((o) => !o);
         }}
         aria-label={label}
-        title={bar || text ? undefined : label}
+        title={bar ? undefined : label}
       >
         <SpeakerIcon muted={muted} />
-        {text}
       </button>
       {createPortal(
         <AnimatePresence>

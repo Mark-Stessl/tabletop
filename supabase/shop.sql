@@ -1,4 +1,4 @@
--- Shop (first step: the Mensch ärgere dich nicht figures). Run once in the Supabase dashboard after
+-- Shop: figures and colours for the profile. Run once in the Supabase dashboard after
 -- accounts.sql: SQL Editor -> paste -> Run. Safe to run again.
 --
 -- The browser never sends a price and never writes coins or purchases. buy_item() looks the price up here,
@@ -6,7 +6,7 @@
 -- A bought item stays: purchases has no delete rule for the browser and a profile can only wear what it owns.
 
 create table if not exists public.shop_items (
-  kind text not null check (kind in ('avatar')),
+  kind text not null check (kind in ('avatar', 'color')),
   idx smallint not null check (idx >= 0),
   price integer not null check (price > 0),
   primary key (kind, idx)
@@ -14,14 +14,32 @@ create table if not exists public.shop_items (
 alter table public.shop_items enable row level security;
 revoke all on table public.shop_items from public, anon, authenticated;
 
--- Mensch figures: the same indexes and prices as client/src/ui/profile/avatars.tsx (checked by a test there)
-insert into public.shop_items (kind, idx, price) values ('avatar', 11, 100), ('avatar', 12, 100), ('avatar', 13, 250), ('avatar', 14, 500)
-  on conflict (kind, idx) do update set price = excluded.price;
+-- databases made while there were only figures
+alter table public.shop_items drop constraint if exists shop_items_kind_check;
+alter table public.shop_items add constraint shop_items_kind_check check (kind in ('avatar', 'color'));
 
--- Donnerbalken heads and the golden outhouse: not for sale yet (the coins have to be tested first). To open the
--- shop, run these rows without the leading dashes and add 'donnerbalken' to SHOP_SETS in avatars.tsx.
--- insert into public.shop_items (kind, idx, price) values ('avatar', 72, 100), ('avatar', 73, 100), ('avatar', 74, 100), ('avatar', 75, 100), ('avatar', 76, 100), ('avatar', 77, 100), ('avatar', 78, 250), ('avatar', 79, 250), ('avatar', 80, 250), ('avatar', 81, 250), ('avatar', 82, 250), ('avatar', 83, 250), ('avatar', 84, 500), ('avatar', 85, 500), ('avatar', 86, 500), ('avatar', 87, 1000)
---   on conflict (kind, idx) do update set price = excluded.price;
+-- the same indexes and prices as client/src/ui/profile/avatars.tsx (checked by a test there)
+insert into public.shop_items (kind, idx, price) values
+  ('avatar', 7, 100), ('avatar', 8, 100), ('avatar', 9, 250), ('avatar', 11, 100), ('avatar', 12, 100), ('avatar', 13, 250), ('avatar', 14, 500), ('avatar', 15, 100),
+  ('avatar', 16, 100), ('avatar', 17, 250), ('avatar', 18, 500), ('avatar', 19, 100), ('avatar', 20, 100), ('avatar', 21, 250), ('avatar', 22, 500), ('avatar', 23, 100),
+  ('avatar', 24, 100), ('avatar', 25, 250), ('avatar', 26, 500), ('avatar', 27, 100), ('avatar', 28, 100), ('avatar', 29, 250), ('avatar', 30, 500), ('avatar', 31, 100),
+  ('avatar', 32, 100), ('avatar', 33, 250), ('avatar', 34, 500), ('avatar', 35, 100), ('avatar', 36, 100), ('avatar', 37, 250), ('avatar', 38, 500), ('avatar', 39, 100),
+  ('avatar', 40, 100), ('avatar', 41, 250), ('avatar', 42, 500), ('avatar', 43, 100), ('avatar', 44, 100), ('avatar', 45, 250), ('avatar', 46, 500), ('avatar', 51, 100),
+  ('avatar', 52, 100), ('avatar', 53, 250), ('avatar', 54, 500), ('avatar', 55, 100), ('avatar', 56, 100), ('avatar', 57, 250), ('avatar', 58, 500), ('avatar', 59, 100),
+  ('avatar', 60, 100), ('avatar', 62, 100), ('avatar', 63, 100), ('avatar', 64, 250), ('avatar', 65, 500), ('avatar', 66, 100), ('avatar', 67, 100), ('avatar', 68, 250),
+  ('avatar', 72, 100), ('avatar', 73, 100), ('avatar', 74, 100), ('avatar', 75, 100), ('avatar', 76, 100), ('avatar', 77, 100), ('avatar', 78, 250), ('avatar', 79, 250),
+  ('avatar', 80, 250), ('avatar', 81, 250), ('avatar', 82, 250), ('avatar', 83, 250), ('avatar', 84, 500), ('avatar', 85, 500), ('avatar', 86, 500), ('avatar', 87, 1000),
+  ('avatar', 88, 100), ('avatar', 89, 100), ('avatar', 90, 250), ('avatar', 91, 500), ('avatar', 94, 250), ('avatar', 95, 250), ('avatar', 96, 500), ('avatar', 97, 500),
+  ('avatar', 98, 500), ('avatar', 99, 250), ('avatar', 100, 250), ('avatar', 101, 100), ('avatar', 102, 100), ('avatar', 103, 100), ('avatar', 106, 100), ('avatar', 107, 100),
+  ('avatar', 108, 250), ('avatar', 109, 500), ('avatar', 110, 100), ('avatar', 111, 100), ('avatar', 112, 100), ('avatar', 113, 100), ('avatar', 114, 250), ('avatar', 115, 250),
+  ('avatar', 116, 500), ('avatar', 117, 500), ('avatar', 118, 100), ('avatar', 119, 100), ('avatar', 120, 100), ('avatar', 121, 250), ('avatar', 122, 250), ('avatar', 123, 250),
+  ('avatar', 124, 500), ('avatar', 125, 500)
+  on conflict (kind, idx) do update set price = excluded.price;
+insert into public.shop_items (kind, idx, price) values
+  ('color', 8, 50), ('color', 9, 50), ('color', 10, 50), ('color', 11, 50), ('color', 12, 50), ('color', 13, 50), ('color', 14, 50), ('color', 15, 50),
+  ('color', 16, 50), ('color', 17, 50), ('color', 18, 50), ('color', 19, 50), ('color', 20, 50), ('color', 21, 50), ('color', 22, 50), ('color', 23, 50),
+  ('color', 24, 50), ('color', 25, 50), ('color', 26, 50)
+  on conflict (kind, idx) do update set price = excluded.price;
 
 create table if not exists public.purchases (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -94,3 +112,23 @@ revoke all on function public.check_avatar() from public, anon, authenticated;
 drop trigger if exists profiles_check_avatar on public.profiles;
 create trigger profiles_check_avatar before update of avatar on public.profiles
   for each row execute function public.check_avatar();
+
+-- The same for colours: the first eight are free, the others have to be bought.
+alter table public.profiles drop constraint if exists profiles_color_check;
+alter table public.profiles add constraint profiles_color_check check (color between 0 and 26);
+create or replace function public.check_color() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.color is distinct from old.color and new.color > 7
+    and not exists (select 1 from public.purchases where user_id = new.id and kind = 'color' and idx = new.color) then
+    raise exception 'colour not owned';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.check_color() from public, anon, authenticated;
+
+drop trigger if exists profiles_check_color on public.profiles;
+create trigger profiles_check_color before update of color on public.profiles
+  for each row execute function public.check_color();

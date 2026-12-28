@@ -246,7 +246,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
       </SceneBoundary>
 
       <BannerPaints />
-      <Banner side="left" width={262}>
+      <Banner side="left" width={204}>
         <RoomCode code={room.code} />
         <button
           onClick={() => {
@@ -261,20 +261,19 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
         </button>
       </Banner>
       {g.mode === 'schatz' && (
-        <div className="dh-watch" style={{ width: hostTab ? 412 : 322 }}>
+        <div className="dh-watch" style={{ width: hostTab ? 252 : 198 }}>
           <Eye wake={g.wake} look={look} awake={!!hold || fallen} />
           <Nights night={g.night} />
         </div>
       )}
-      <Banner side="right" width={hostTab ? 412 : 322}>
+      <Banner side="right" width={hostTab ? 252 : 198}>
         {hostTab && <HostMark />}
-        <button onClick={() => scene.current?.resetCamera()} aria-label="Kamera zurücksetzen">
+        <button onClick={() => scene.current?.resetCamera()} aria-label="Kamera zurücksetzen" title="Kamera zurücksetzen">
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM15.5 8.5l-2 5-5 2 2-5Z" />
           </svg>
-          Kamera
         </button>
-        <SoundToggle text="Ton" />
+        <SoundToggle bare />
         <Leave onLeave={onLeave} confirm={playing} />
       </Banner>
 
