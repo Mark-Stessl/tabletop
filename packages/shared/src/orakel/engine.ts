@@ -62,13 +62,13 @@ export const BLIND_CARD = -1;
 
 /** How long the table animates events (ms), shared so the host's bots wait for it. */
 export const OR_ANIM = {
-  dealCard: 70,
+  dealCard: 30,
   dealBase: 700,
   trump: 900,
-  bid: 500,
-  play: 650,
-  trick: 1500,
-  scored: 4600,
+  bid: 320,
+  play: 480,
+  trick: 1350,
+  scored: 3600,
   /** the wheel that shows who deals first */
   wheel: 4600,
 };
@@ -77,6 +77,20 @@ export interface RoundResult {
   bid: number;
   tricks: number;
   delta: number;
+}
+
+/** A sky sign that changes one round (only in games started with `skies`):
+ *  doppelmond: all points count twice; sonnenwende: the lowest card takes the trick;
+ *  wandelstern: trump moves on after every trick; sternschnuppe: the last trick is worth 20 points. */
+export const SKIES = ['doppelmond', 'sonnenwende', 'wandelstern', 'sternschnuppe'] as const;
+export type Sky = (typeof SKIES)[number];
+export const SHOOTING_STAR = 20;
+
+export interface GameOptions {
+  /** fewer rounds than the deck allows */
+  rounds?: number;
+  /** every second round stands under a sky sign */
+  skies?: boolean;
 }
 
 export interface Player {
@@ -124,6 +138,10 @@ export interface State {
   winners: string[];
   /** bumps with every accepted action */
   seq: number;
+  skies?: boolean;
+  /** the sign over this round */
+  sky?: Sky | null;
+  lastSky?: Sky;
 }
 
 export type Action = { type: 'bid'; seq: number; bid: number } | { type: 'trump'; seq: number; suit: Suit } | { type: 'play'; seq: number; card: number };
@@ -131,8 +149,9 @@ export type Action = { type: 'bid'; seq: number; bid: number } | { type: 'trump'
 export type GameEvent =
   | { type: 'started'; players: string[] }
   /** `hand` only in the viewer's own copy (eventsFor) */
-  | { type: 'dealt'; round: number; dealer: string; count: number; trumpCard: Card | null; trump: Suit | null; hand?: Card[] }
+  | { type: 'dealt'; round: number; dealer: string; count: number; trumpCard: Card | null; trump: Suit | null; sky?: Sky | null; hand?: Card[] }
   | { type: 'trumpChosen'; player: string; suit: Suit }
+  | { type: 'trumpMoved'; suit: Suit }
   | { type: 'bid'; player: string; bid: number }
   | { type: 'played'; player: string; card: Card }
   | { type: 'trickWon'; player: string; plays: Play[]; trickNo: number }
@@ -149,7 +168,7 @@ export function animTime(events: GameEvent[]): number {
   let t = 0;
   for (const e of events) {
     if (e.type === 'dealt') t += OR_ANIM.dealBase + e.count * OR_ANIM.dealCard * 3 + (e.trumpCard ? OR_ANIM.trump : 0);
-    else if (e.type === 'trumpChosen') t += OR_ANIM.trump;
+    else if (e.type === 'trumpChosen' || e.type === 'trumpMoved') t += OR_ANIM.trump;
     else if (e.type === 'bid') t += OR_ANIM.bid;
     else if (e.type === 'played') t += OR_ANIM.play;
     else if (e.type === 'trickWon') t += OR_ANIM.trick;
@@ -161,13 +180,15 @@ export function animTime(events: GameEvent[]): number {
 
 // ---------- setup ----------
 
-export function createGame(seats: { id: string; name: string; sign: string }[], rng: Rng): { state: State; events: GameEvent[] } {
+export function createGame(seats: { id: string; name: string; sign: string }[], rng: Rng, opts: GameOptions = {}): { state: State; events: GameEvent[] } {
   const n = seats.length;
   const base: State = {
     players: seats.map((s) => ({ id: s.id, name: s.name, sign: s.sign, hand: [], bid: null, tricks: 0, score: 0, history: [] })),
     phase: 'bid',
     round: 0,
-    rounds: roundsFor(n),
+    rounds: Math.min(roundsFor(n), opts.rounds ?? DECK_SIZE),
+    skies: !!opts.skies,
+    sky: null,
     // dealRound moves the dealer on: start one before a random seat
     dealer: (rng.int(0, n - 1) + n - 1) % n,
     current: 0,
@@ -195,6 +216,9 @@ function dealRound(prev: State, rng: Rng, events: GameEvent[]): State {
   s.deck = deck.slice(s.players.length * count);
   s.trumpCard = s.deck.length ? s.deck[0]! : null;
   s.trump = s.trumpCard && s.trumpCard.suit ? s.trumpCard.suit : null;
+  const others = SKIES.filter((k) => k !== s.lastSky);
+  s.sky = s.skies && s.round % 2 === 0 ? others[rng.int(0, others.length - 1)]! : null;
+  if (s.sky) s.lastSky = s.sky;
   if (s.trumpCard && isOrakel(s.trumpCard)) {
     s.phase = 'trump';
     s.current = s.dealer;
@@ -202,7 +226,7 @@ function dealRound(prev: State, rng: Rng, events: GameEvent[]): State {
     s.phase = 'bid';
     s.current = left(s, s.dealer);
   }
-  events.push({ type: 'dealt', round: s.round, dealer: s.players[s.dealer]!.id, count, trumpCard: s.trumpCard, trump: s.trump });
+  events.push({ type: 'dealt', round: s.round, dealer: s.players[s.dealer]!.id, count, trumpCard: s.trumpCard, trump: s.trump, sky: s.sky });
   return s;
 }
 
@@ -232,13 +256,13 @@ export function canPlay(hand: Card[], trick: Play[], card: Card): boolean {
 }
 
 /** Index (into `trick`) of the card that takes it. */
-export function trickWinner(trick: Play[], trump: Suit | null): number {
+export function trickWinner(trick: Play[], trump: Suit | null, lowest = false): number {
   const orakel = trick.findIndex((p) => isOrakel(p.card));
   if (orakel >= 0) return orakel;
   const best = (suit: Suit) => {
     let at = -1;
     trick.forEach((p, i) => {
-      if (p.card.suit === suit && (at < 0 || p.card.rank > trick[at]!.card.rank)) at = i;
+      if (p.card.suit === suit && (at < 0 || (lowest ? p.card.rank < trick[at]!.card.rank : p.card.rank > trick[at]!.card.rank))) at = i;
     });
     return at;
   };
@@ -310,7 +334,7 @@ export function applyAction(prev: State, playerId: string, a: Action, rng: Rng):
       return { state: s, events };
     }
     // the trick is complete
-    const w = s.trick[trickWinner(s.trick, s.trump)]!.player;
+    const w = s.trick[trickWinner(s.trick, s.trump, s.sky === 'sonnenwende')]!.player;
     const wi = s.players.findIndex((p) => p.id === w);
     s.trickNo += 1;
     events.push({ type: 'trickWon', player: w, plays: s.trick, trickNo: s.trickNo });
@@ -318,10 +342,16 @@ export function applyAction(prev: State, playerId: string, a: Action, rng: Rng):
     s.lastTrick = { winner: w, plays: s.trick };
     s.trick = [];
     s.current = wi;
-    if (s.trickNo < s.round) return { state: s, events };
+    if (s.trickNo < s.round) {
+      if (s.sky === 'wandelstern' && s.trump) {
+        s.trump = SUITS[(SUITS.indexOf(s.trump) + 1) % SUITS.length]!;
+        events.push({ type: 'trumpMoved', suit: s.trump });
+      }
+      return { state: s, events };
+    }
     // the round is over: score it
     const results = s.players.map((p) => {
-      const delta = scoreFor(p.bid ?? 0, p.tricks);
+      const delta = scoreFor(p.bid ?? 0, p.tricks) * (s.sky === 'doppelmond' ? 2 : 1) + (s.sky === 'sternschnuppe' && p.id === w ? SHOOTING_STAR : 0);
       return { player: p.id, bid: p.bid ?? 0, tricks: p.tricks, delta, score: p.score + delta };
     });
     s.players = s.players.map((p, i) => ({ ...p, score: results[i]!.score, history: [...p.history, { bid: results[i]!.bid, tricks: results[i]!.tricks, delta: results[i]!.delta }] }));
@@ -377,6 +407,7 @@ export interface View {
   trickNo: number;
   winners: string[];
   seq: number;
+  sky: Sky | null;
 }
 
 export function viewFor(s: State, viewerId: string | null): View {
@@ -402,6 +433,7 @@ export function viewFor(s: State, viewerId: string | null): View {
     trickNo: s.trickNo,
     winners: s.winners,
     seq: s.seq,
+    sky: s.sky ?? null,
   };
 }
 
@@ -429,7 +461,7 @@ function strength(c: Card, trump: Suit | null, players: number): number {
 export function botBid(s: State): number {
   const p = s.players[s.current]!;
   // blind: no peeking at the own hand; one card among n players rarely takes the trick
-  const est = isBlind(s.round) ? s.round / s.players.length : p.hand.reduce((a, c) => a + strength(c, s.trump, s.players.length), 0);
+  const est = isBlind(s.round) ? s.round / s.players.length : p.hand.reduce((a, c) => a + strength(s.sky === 'sonnenwende' && c.suit ? { ...c, rank: 14 - c.rank } : c, s.trump, s.players.length), 0);
   const bid = Math.max(0, Math.min(s.round, Math.round(est)));
   return Math.max(bid, minBid(s));
 }
@@ -452,8 +484,10 @@ export function botTrump(s: State): Suit {
 export function botPlay(s: State): number {
   const p = s.players[s.current]!;
   const legal = p.hand.filter((c) => canPlay(p.hand, s.trick, c));
-  const wins = (c: Card) => s.trick.length === 0 ? strength(c, s.trump, s.players.length) >= 0.5 : trickWinner([...s.trick, { player: p.id, card: c }], s.trump) === s.trick.length;
-  const power = (c: Card) => (isOrakel(c) ? 100 : isNarr(c) ? -1 : c.suit === s.trump ? 50 + c.rank : c.rank);
+  const low = s.sky === 'sonnenwende';
+  const face = (c: Card): Card => (low && c.suit ? { ...c, rank: 14 - c.rank } : c);
+  const wins = (c: Card) => s.trick.length === 0 ? strength(face(c), s.trump, s.players.length) >= 0.5 : trickWinner([...s.trick, { player: p.id, card: c }], s.trump, low) === s.trick.length;
+  const power = (c: Card) => (isOrakel(c) ? 100 : isNarr(c) ? -1 : c.suit === s.trump ? 50 + face(c).rank : face(c).rank);
   const byPower = [...legal].sort((a, b) => power(a) - power(b));
   const want = (p.bid ?? 0) > p.tricks;
   if (want) {

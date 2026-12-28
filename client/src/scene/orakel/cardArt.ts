@@ -9,19 +9,23 @@ import { roundRect } from '../canvasPath';
 
 const cache = new Map<string, THREE.CanvasTexture>();
 const W = 256;
-const H = 358;
+const H = 384;
+/** drawn at this multiple: the pictures keep their 400 x 600 dots */
+const FINE = 1.5625;
 
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return [c, c.getContext('2d')!] as const;
+  c.width = w * FINE;
+  c.height = h * FINE;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(FINE, FINE);
+  return [c, ctx] as const;
 }
 
 function finish(key: string, c: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   cache.set(key, t);
   return t;
 }

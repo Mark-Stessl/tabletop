@@ -24,15 +24,16 @@ function PerfReadout() {
   return null;
 }
 
-export function AdaptiveQuality() {
+/** `floor`: never fewer pixels than this (cards turn into blocks below 1) */
+export function AdaptiveQuality({ floor = 0.75 }: { floor?: number }) {
   const setDpr = useThree((s) => s.setDpr);
   const initial = useThree((s) => s.viewport.initialDpr);
   return (
     <>
       <PerformanceMonitor
         flipflops={4}
-        onChange={({ factor }) => setDpr(Math.max(0.75, initial * (0.55 + 0.45 * factor)))}
-        onFallback={() => setDpr(Math.max(0.75, initial * 0.6))}
+        onChange={({ factor }) => setDpr(Math.max(floor, initial * (0.55 + 0.45 * factor)))}
+        onFallback={() => setDpr(Math.max(floor, initial * 0.6))}
       />
       {SHOW_PERF && <Stats />}
       {SHOW_PERF && <PerfReadout />}
