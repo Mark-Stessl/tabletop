@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { drachenhort } from '@tabletop/shared';
 import { block, canvas, painted, paintWood, type Skins } from './look';
 import { coinGeometry } from './props';
+import { createStand, STAND } from './yard';
 import { cursed, found, lost, secured, stowed } from './sound';
 
 type Find = drachenhort.Find;
@@ -14,8 +15,8 @@ type V = THREE.Vector3;
 const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-/** where it stands: to the right of the ruin as the game begins, off the lines along which pieces come out */
-export const CHEST = { x: 4.35, y: 0, z: -2.95, turn: 0.4, size: 1.45 };
+/** where it stands: on its stand behind the ruin, its front to the ruin */
+export const CHEST = { x: 0, y: STAND.top, z: -STAND.r, turn: 0, size: 1.45 };
 /** width, depth and height of the box without its lid */
 const [W, D, H] = [2.3, 1.45, 0.95];
 /** the box is held up by its paws */
@@ -429,6 +430,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
   place.scale.setScalar(CHEST.size);
   place.add(box, lid);
   scene.add(place);
+  const stand = createStand(skins, scene);
   // always there and only dimmed: a light that comes and goes would make every material start over
   const shine = new THREE.PointLight('#ffb84a', 0, 6, 1.7);
   shine.position.set(0, 1.25, 0.25);
@@ -590,7 +592,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
   return {
     samples: new THREE.Group().add(...Object.values(kinds)),
     show(on) {
-      place.visible = on;
+      place.visible = stand.visible = on;
       label.hidden = !on;
       if (!on) reset(0);
     },

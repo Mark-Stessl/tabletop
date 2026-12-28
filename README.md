@@ -33,7 +33,7 @@
 <td width="50%" valign="top"><img src="docs/readme/games/krone.jpg" width="100%" alt="Die zersplitterte Krone"><br><b>Die zersplitterte Krone</b> · 2–6 players<br><sub>Lead six realms into battle for the shards of a broken crown</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/readme/games/wolkenkurbel.jpg" width="100%" alt="Wolkenkurbel"><br><b>Wolkenkurbel</b> (not released yet) · 2–6 players<br><sub>Race across floating islands: balloons carry you up, storms throw you back</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/wolkenkurbel.jpg" width="100%" alt="Wolkenkurbel"><br><b>Wolkenkurbel</b> · 2–6 players<br><sub>Race across floating islands: balloons carry you up, storms throw you back</sub></td>
 <td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="More games are on the way"><br><b>Your next favourite</b><br><sub>New tables open as they are built</sub></td>
 </tr>
 </table>

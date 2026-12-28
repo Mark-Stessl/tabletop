@@ -7,9 +7,10 @@ import * as THREE from 'three';
 import { drachenhort } from '@tabletop/shared';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CHEST, CHEST_HALF, createChest } from './chest';
+import { STAND } from './yard';
 import { createNight, createSkins, dragonMesh, loadDragon, pieceMesh, type Dragon } from './look';
 import { grinder, growl, hit, pulledOut, refuse, roar, rumble, setDown, stare, startWind } from './sound';
-import { DT, addPiece, createWorld, hold, isOut, pull, reach, rotate } from './tower';
+import { GRIP, DT, addPiece, createWorld, hold, isOut, pull, reach, rotate } from './tower';
 
 const { POSE, FOOT } = drachenhort;
 type View = drachenhort.View;
@@ -121,8 +122,23 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let items: (Item | null)[] = [];
   /** only the treasure hunt has one: it sleeps on top of the ruin */
   let dragon: Dragon | null = null;
-  /** what falls comes to rest on the chest; as long as nothing falls it is in nobody's way */
-  let bump: RAPIER.Collider | null = null;
+  /** what falls comes to rest on the chest and its stand; as long as nothing falls they are in nobody's way */
+  let bumps: RAPIER.Collider[] = [];
+  let bulk: RAPIER.Collider | null = null;
+  const bump = (on: boolean) => {
+    bumps.forEach((c) => c.setEnabled(on));
+    if (!on && bulk) {
+      world!.removeCollider(bulk, true);
+      bulk = null;
+    }
+  };
+  /** the dragon goes down with its ruin: from then on it takes up as much room as one sees */
+  function crash() {
+    bump(true);
+    const body = items[pieces.findIndex((p) => p.kind === 'drache')]?.body;
+    body?.setAngularDamping(2.5);
+    if (body) bulk = world!.createCollider(RAPIER.ColliderDesc.roundCuboid(0.75, 0.85, 0.75, 0.2).setTranslation(0, 0.4, 0).setDensity(0.05).setFriction(0.8), body);
+  }
   let game: View | null = null;
   let role: Role = 'watch';
   let players = 2;
@@ -232,11 +248,14 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     chest.show(g.mode === 'schatz');
     chest.reset(g.haul);
     emptied = -1;
-    bump = null;
+    bumps = [];
+    bulk = null;
     if (g.mode === 'schatz') {
-      const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), CHEST.turn);
-      bump = world.createCollider(RAPIER.ColliderDesc.cuboid(CHEST_HALF.x, CHEST_HALF.y, CHEST_HALF.z).setTranslation(CHEST.x, CHEST.y + CHEST_HALF.y, CHEST.z).setRotation(turn).setFriction(0.8));
-      bump.setEnabled(false);
+      const block = (shape: RAPIER.ColliderDesc, y: number) => bumps.push(world!.createCollider(shape.setTranslation(CHEST.x, y, CHEST.z).setFriction(0.8)));
+      block(RAPIER.ColliderDesc.cuboid(CHEST_HALF.x, CHEST_HALF.y, CHEST_HALF.z), CHEST.y + CHEST_HALF.y);
+      block(RAPIER.ColliderDesc.cylinder(1, STAND.half), STAND.top - 1);
+      block(RAPIER.ColliderDesc.cylinder(1, STAND.half + STAND.ledge), STAND.top - STAND.step - 1);
+      bump(false);
     }
     items = pieces.map((piece, i) => {
       let mesh: THREE.Object3D;
@@ -276,7 +295,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     probed = taken = null;
     settling = null;
     falling = null;
-    bump?.setEnabled(false);
+    bump(false);
     done = false;
     look = sentLook = 0;
     moved = 0;
@@ -876,31 +895,39 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     look = 0;
     if (role === 'watch') load(items.flatMap((item, i) => (item ? [...item.mesh.position.toArray(), ...item.mesh.quaternion.toArray()] : targets.slice(i * POSE, i * POSE + POSE))));
     rage = 0;
-    bump?.setEnabled(true);
+    crash();
     roar();
   }
+  /** the pieces lose their hold on each other and are pushed apart, or half of the ruin would stay up */
+  function burst(strength: number) {
+    items.forEach((item, i) => {
+      // the ground goes from under the dragon: it comes down with the stones instead of being flung away
+      if (!item?.body || pieces[i]!.kind === 'drache') return;
+      const t = item.body.translation();
+      const m = item.body.mass() * strength;
+      item.body.collider(0).setFriction(0.08);
+      const a = Math.atan2(t.z, t.x) + (Math.random() - 0.5) * 1.6;
+      const force = m * (4.6 + t.y * 0.3) * (0.7 + Math.random() * 0.6);
+      item.body.applyImpulse({ x: Math.cos(a) * force, y: m * Math.random() * 3, z: Math.sin(a) * force }, true);
+      item.body.applyTorqueImpulse({ x: (Math.random() - 0.5) * m, y: (Math.random() - 0.5) * m, z: (Math.random() - 0.5) * m }, true);
+    });
+  }
+  const settleDown = () => items.forEach((item) => item?.body?.collider(0).setFriction(GRIP));
   function storm(dt: number) {
     const was = rage!;
     rage = was + dt;
     if (was < 0.55 && rage >= 0.55) {
       rumble();
-      items.forEach((item, i) => {
-        if (!item?.body || pieces[i]!.kind === 'drache') return;
-        const t = item.body.translation();
-        const m = item.body.mass();
-        const a = Math.atan2(t.z, t.x) + (Math.random() - 0.5) * 1.6;
-        const force = m * (1.5 + t.y * 0.75) * (0.7 + Math.random() * 0.6);
-        item.body.applyImpulse({ x: Math.cos(a) * force, y: m * Math.random() * 3, z: Math.sin(a) * force }, true);
-        item.body.applyTorqueImpulse({ x: (Math.random() - 0.5) * m, y: (Math.random() - 0.5) * m, z: (Math.random() - 0.5) * m }, true);
-      });
+      burst(1);
     }
+    if (was < 1.5 && rage >= 1.5) settleDown();
     owed += dt;
     while (owed >= DT) {
       world!.step();
       owed -= DT;
     }
-    items.forEach((item, i) => {
-      if (!item?.body || pieces[i]!.kind === 'drache') return;
+    items.forEach((item) => {
+      if (!item?.body) return;
       item.mesh.position.copy(item.body.translation() as THREE.Vector3);
       item.mesh.quaternion.copy(item.body.rotation() as THREE.Quaternion);
     });
@@ -955,7 +982,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     if (falling !== null && !drachenhort.collapsed('schatz', pieces, before, list, g.gone, piece ?? probed)) {
       // it only wobbled
       falling = null;
-      bump?.setEnabled(false);
+      bump(false);
       tell(settling ? 'settling' : 'idle');
       return;
     }
@@ -1013,7 +1040,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       const inHand = grab?.i ?? placing?.i ?? probed ?? taken;
       if (drachenhort.collapsed('schatz', pieces, before, poses(), g.gone, inHand)) {
         falling = 0;
-        bump?.setEnabled(true);
+        crash();
         if (grab) {
           hold(items[grab.i]!.body!, false);
           grab = null;
@@ -1027,12 +1054,15 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
           placing = laying = null;
           gaps = [];
         }
+        // where the dragon sits, everything comes down with it
+        if (g.mode === 'schatz') burst(0.6);
         glow(null);
         tell('falling');
         rumble();
       }
     }
     if (falling !== null) {
+      if (falling < 1.2 && falling + dt >= 1.2) settleDown();
       falling += dt;
       if (falling > 2.8 && !done) finish();
     } else if (settling) {
@@ -1109,7 +1139,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       listen(dt);
       // the more restless it is, the less it sleeps
       const open = rage !== null || falling !== null || look === 2 ? 1 : look === 1 ? 0.55 : 0.1 + game.wake * 0.002;
-      dragon?.update(open, time, dt);
+      dragon?.update(open, time, dt, (rage ?? falling ?? 9) < 1.6);
       if (look !== shownLook) hooks.onLook((shownLook = look));
     }
     for (let k = flying.length - 1; k >= 0; k--) {
