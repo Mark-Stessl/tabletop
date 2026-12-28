@@ -142,9 +142,11 @@ export const roar = () => playTake('roar', 0.9);
 
 /** it comes to lie in the chest */
 export const stowed = (what: stones.Stowed) => playTake(`stow-${what}`, 0.55, vary(0.06), 0, 0.35);
-/** a piece falls to dust and shows what was hidden in it */
-export const found = (what: drachenhort.Find) => (what === 'fluch' ? playTake('curse', 0.6) : playTake('reveal', 0.5, vary(0.08)));
-export const secured = (points: number) => playTake(`chest-${points > 6 ? 8 : 3}`, 0.6, vary(0.05));
+export const cursed = () => playTake('curse', 0.6);
+/** the lid falls shut over the haul (0.64 s in, with the picture) */
+export const secured = () => playTake('secure', 0.75, 1, 0, 0.35);
+/** the haul goes up in flames */
+export const lost = () => playTake('lost', 0.75, 1, 0, 0.35);
 export const yourTurn = () => playTake('call', 0.4);
 export const fanfare = () => playTake('horns', 0.5);
 

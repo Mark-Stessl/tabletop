@@ -589,34 +589,44 @@ function coin(f: number, ring: number): Out {
   return out;
 }
 
-/** a pour of heavy old gold pieces, caught by the wood */
-function pour(count: number): Out {
-  const time = 0.16 + count * 0.085;
-  const out = secs(time + 0.6);
-  const kinds = Array.from({ length: 5 }, () => coin(near(1350, 0.22), 0.17));
-  // thick at first, then the last few settle
-  for (let i = 0; i < count * 4; i++) {
-    const t = time * Math.random() ** 1.6;
-    mix(out, kinds[i % 5]!, between(0.15, 1) ** 2 * (1 - 0.6 * (t / time)), 0.004 + t);
-  }
-  filter(filter(out, 'low', 4200), 'low', 4200);
-  const loud = loudest(out);
-  const catches = secs(time + 0.3);
-  for (let i = 0; i < 3; i++) mix(catches, drum(115, 0.16), [0.9, 0.5, 0.35][i]!, 0.003 + i * time * 0.36);
-  mix(out, filter(catches, 'low', 600), loud * 0.45);
-  return level(out, 0.6);
+/** the haul is safe: the lid comes down (it lands 0.64 s in, with the picture), the gold inside jumps once, the lock catches */
+export function secure(look: Look): Out {
+  const out = secs(2);
+  const [heavy, soft] = [look === 'B', look === 'C'];
+  const shut = 0.64;
+  // the lid pushes the air out in front of it
+  mix(out, filter(flame(0.42, (t) => swell(t, 0.85, 0.15)), 'band', heavy ? 260 : 380, 0.7), soft ? 0.5 : 0.35, shut - 0.4);
+  const slam = strike('holz', 'holz', soft ? 0.5 : 0.95, { ...STYLES.C, size: heavy ? 3 : 2.2, weight: heavy ? 1.2 : 0.9 });
+  mix(out, filter(slam, 'low', soft ? 900 : heavy ? 1700 : 3200), 1, shut);
+  mix(out, drum(heavy ? 48 : 64, heavy ? 0.9 : 0.5), heavy ? 0.95 : soft ? 0.7 : 0.5, shut);
+  // it bounces a hair and lies
+  mix(out, filter(strike('holz', 'holz', 0.35, { ...STYLES.C, size: 1.9, weight: 0.7 }), 'low', soft ? 700 : 2200), soft ? 0.25 : 0.4, shut + 0.11);
+  const jump = secs(0.9);
+  for (let i = 0; i < (heavy ? 30 : 18); i++) mix(jump, coin(near(heavy ? 1050 : 1350, 0.22), soft ? 0.06 : 0.13), between(0.2, 1) ** 2, 0.4 * Math.random() ** 1.6);
+  // heard through the wood
+  mix(out, level(filter(filter(jump, 'low', soft ? 1500 : 2300), 'low', 2600), 1), heavy ? 0.42 : soft ? 0.24 : 0.32, shut + 0.02);
+  for (const [at, size, g] of [[0.24, 0.7, 0.26], [0.31, 0.5, 0.4]] as const) mix(out, filter(strike('gold', 'gold', 0.4, { ...STYLES.C, size: heavy ? size * 1.5 : size }), 'low', soft ? 1800 : 3600), soft ? g * 0.6 : g, shut + at);
+  return level(filter(out, 'low', 5200), 0.8);
 }
 
-/** the haul is safe: it pours in, then the chest falls shut, and that is all */
-export function chest(count: number): Out {
-  const gold = pour(Math.min(12, 4 + count));
-  const end = gold.length / RATE - 0.45;
-  const out = secs(end + 0.9);
-  mix(out, gold, 0.75);
-  mix(out, strike('holz', 'holz', 0.85, { ...STYLES.C, size: 2.1, weight: 0.8 }), 1, end);
-  mix(out, drum(58, 0.5), 0.5, end);
-  mix(out, filter(strike('gold', 'gold', 0.3, { ...STYLES.C, size: 0.55 }), 'low', 3400), 0.16, end + 0.13);
-  return level(out, 0.85);
+/** caught: fire goes through the open chest, and what lay in it is gone */
+export function burnt(look: Look): Out {
+  const out = secs(2.4);
+  const [heavy, soft] = [look === 'B', look === 'C'];
+  // it catches all at once, then licks and dies
+  const blaze = (t: number) => Math.min(1, t / (soft ? 0.16 : 0.05)) * Math.exp(-t * (heavy ? 3 : 4.2)) * Math.min(1, (1 - t) / 0.2);
+  mix(out, filter(flame(heavy ? 2.3 : 1.8, blaze), 'low', soft ? 1100 : heavy ? 1500 : 2800), 1, 0.01);
+  mix(out, drum(heavy ? 42 : 56, heavy ? 1.1 : 0.7), heavy ? 0.9 : 0.5, 0.012);
+  // embers snap
+  if (!soft) mix(out, filter(level(crumbs(1.3, heavy ? 18 : 30, () => 0.08 + Math.random() ** 1.5 * 1.1, 0.6), 1), 'low', heavy ? 2200 : 3800), heavy ? 0.22 : 0.3);
+  // the gold sinks together and falls silent
+  const fall = secs(1.3);
+  for (let i = 0; i < 22; i++) {
+    const t = Math.random() ** 1.3;
+    mix(fall, coin(near(1250, 0.22) * (1 - 0.35 * t), 0.08), between(0.2, 1) ** 2 * (1 - t), 0.1 + t * 0.75);
+  }
+  mix(out, level(filter(filter(fall, 'low', soft ? 1500 : 2600), 'low', 3000), 1), soft ? 0.3 : 0.22);
+  return level(filter(out, 'low', 5000), 0.8);
 }
 
 /** light one can hear: breath held in a few narrow bands. No note is struck, it only comes and goes */
@@ -719,14 +729,6 @@ export function stow(what: Stowed, look: Look): Out {
   return level(filter(out, 'low', 5200), 0.6);
 }
 
-/** the stone around a find falls to dust and lets it go */
-export function reveal(): Out {
-  const out = secs(0.9);
-  mix(out, level(crumbs(0.6, 26, () => Math.random() ** 1.8 * 0.45, 1.3), 1), 0.6);
-  mix(out, filter(flame(0.8, (t) => 0.5 * swell(t, 0.3, 0.7)), 'low', 900), 0.35);
-  return level(filter(out, 'low', 3600), 0.5);
-}
-
 /** a curse was hidden there: cold air comes up out of the hole, and what glows in it sinks */
 export function curse(): Out {
   const out = secs(2.6);
@@ -784,7 +786,7 @@ export function atRate(x: Out, rate: number): Out {
 
 const BODIES: Body[] = ['stein', 'holz', 'gold'];
 /** which character each sound has in the game */
-export const HAUL: Look = 'A';
+export const HAUL: Look = 'C';
 export function styleOf(name: string): Style {
   if (/^(soft|hard)-(stein|gold)|^collapse/.test(name)) return STYLES.B;
   if (/^(soft|hard)-holz|^free/.test(name)) return STYLES.C;
@@ -806,7 +808,6 @@ export function takes(): Map<string, () => Out> {
     }
   }
   add('collapse', collapse);
-  for (const n of [3, 8]) all.set(`chest-${n}`, () => chest(n));
   for (const what of ['balken', 'stein', 'gold', 'juwel', 'krone', 'ei'] as const) all.set(`stow-${what}`, () => stow(what, HAUL));
-  return all.set('call', call).set('reveal', reveal).set('curse', curse);
+  return all.set('call', call).set('secure', () => secure(HAUL)).set('lost', () => burnt(HAUL)).set('curse', curse);
 }

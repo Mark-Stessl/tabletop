@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { drachenhort } from '@tabletop/shared';
 import { block, canvas, painted, paintWood, type Skins } from './look';
 import { coinGeometry } from './props';
-import { found, secured, stowed } from './sound';
+import { cursed, lost, secured, stowed } from './sound';
 
 type Find = drachenhort.Find;
 type V = THREE.Vector3;
@@ -18,7 +18,9 @@ const between = (a: number, b: number) => a + Math.random() * (b - a);
 export const CHEST = { x: 4.35, z: -2.95, turn: 0.4, size: 1.45 };
 /** width, depth and height of the box without its lid */
 const [W, D, H] = [2.3, 1.45, 0.95];
-export const CHEST_HALF = { x: (W / 2) * CHEST.size, y: 0.75 * CHEST.size, z: (D / 2) * CHEST.size };
+/** the box is held up by its paws */
+const FEET = 0.125 * CHEST.size;
+export const CHEST_HALF = { x: (W / 2) * CHEST.size, y: 0.81 * CHEST.size, z: (D / 2) * CHEST.size };
 
 const std = (color: string, roughness: number, metalness = 0, more: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...more });
 
@@ -53,60 +55,98 @@ function fuse(group: THREE.Group) {
   return group;
 }
 
-/** quilted velvet: soft diamonds, seams, a gold button where they meet */
+/** velvet close up: short threads, lying this way and that */
 const paintVelvet = () =>
   canvas((g) => {
-    const n = 4;
-    const s = 512 / n;
-    g.fillStyle = '#6e1020';
+    g.fillStyle = '#a31f33';
     g.fillRect(0, 0, 512, 512);
-    for (let y = -1; y <= n * 2; y++) {
-      for (let x = -1; x <= n; x++) {
-        const cx = (x + (y % 2 ? 0.5 : 0) + 0.5) * s;
-        const cy = (y * s) / 2 + s / 2;
-        g.save();
-        g.beginPath();
-        g.moveTo(cx, cy - s / 2);
-        g.lineTo(cx + s / 2, cy);
-        g.lineTo(cx, cy + s / 2);
-        g.lineTo(cx - s / 2, cy);
-        g.closePath();
-        g.clip();
-        const puff = g.createRadialGradient(cx - s * 0.06, cy - s * 0.1, 2, cx, cy, s * 0.5);
-        puff.addColorStop(0, '#b32a3c');
-        puff.addColorStop(0.5, '#8a1a2b');
-        puff.addColorStop(1, '#3c0610');
-        g.fillStyle = puff;
-        g.fillRect(cx - s, cy - s, s * 2, s * 2);
-        g.restore();
+    for (let i = 0; i < 70; i++) {
+      const [x, y, r] = [between(0, 512), between(0, 512), between(30, 90)];
+      const tone = Math.random() < 0.5 ? '255,120,130' : '40,0,10';
+      // drawn over the edges too, so that it repeats without a seam
+      for (const dx of [-512, 0, 512]) {
+        for (const dy of [-512, 0, 512]) {
+          const cloud = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          cloud.addColorStop(0, `rgba(${tone},0.09)`);
+          cloud.addColorStop(1, `rgba(${tone},0)`);
+          g.fillStyle = cloud;
+          g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+        }
       }
     }
-    for (let i = 0; i < 9000; i++) {
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,170,170,0.07)' : 'rgba(20,0,6,0.1)';
-      g.fillRect(between(0, 512), between(0, 512), 1.5, between(2, 5));
-    }
-    for (let y = 0; y <= n * 2; y++) {
-      for (let x = 0; x <= n; x++) {
-        const [cx, cy] = [(x + (y % 2 ? 0.5 : 0)) * s, (y * s) / 2];
-        const b = g.createRadialGradient(cx - 2, cy - 3, 1, cx, cy, 9);
-        b.addColorStop(0, '#fff0b8');
-        b.addColorStop(0.6, '#d6982c');
-        b.addColorStop(1, '#5a3208');
-        g.fillStyle = b;
-        g.beginPath();
-        g.arc(cx, cy, 8, 0, Math.PI * 2);
-        g.fill();
-      }
+    for (let i = 0; i < 26000; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,150,155,0.13)' : 'rgba(30,0,8,0.16)';
+      g.fillRect(between(0, 512), between(0, 512), 1.3, between(2, 6));
     }
   });
+
+/** how far apart the buttons sit in the quilting, and how thick its cushions are */
+const TUFT = 0.34;
+const PUFF = 0.075;
+/** the cloth at a place: how far it bulges out (0..1), `edge` is how far it is to where it is tacked down */
+function bulge(x: number, y: number, edge: number) {
+  const [a, b] = [(x + y) / TUFT, (x - y) / TUFT];
+  const [u, w] = [a - Math.round(a), b - Math.round(b)];
+  // from the nearest button, and the folds that run away from it
+  const [dx, dy] = [((u + w) * TUFT) / 2, ((u - w) * TUFT) / 2];
+  const d = Math.hypot(dx, dy);
+  const seam = Math.min(1, Math.min(Math.abs(u), Math.abs(w)) / 0.5);
+  const fold = Math.cos(Math.atan2(dy, dx) * 8 + a * 3) * Math.exp(-(((d - 0.055) / 0.04) ** 2));
+  const soft = Math.sin(x * 31 + y * 17) * Math.sin(y * 27 - x * 13) * 0.03;
+  const h = 0.16 + 0.62 * (1 - (1 - seam) ** 2.4) + 0.24 * (1 - Math.exp(-((d / 0.07) ** 2))) + 0.09 * fold + soft;
+  return h * Math.min(1, Math.max(0, edge) / 0.07) ** 0.5;
+}
+/** real stuffed cloth. `plane` lays the grid out flat (and says how near its edge is), `place` puts it where it belongs, `out` towards the viewer */
+function quilt(nu: number, nv: number, plane: (u: number, v: number) => [x: number, y: number, edge: number], place: (x: number, y: number, out: number, u: number, v: number) => V) {
+  const [pos, uv, color, index]: number[][] = [[], [], [], []];
+  for (let j = 0; j <= nv; j++) {
+    for (let i = 0; i <= nu; i++) {
+      const [x, y, edge] = plane(i / nu, j / nv);
+      const h = bulge(x, y, edge);
+      pos.push(...place(x, y, h * PUFF, i / nu, j / nv).toArray());
+      uv.push(x * 1.6, y * 1.6);
+      const light = 0.2 + 0.8 * Math.min(1, Math.max(0, h)) ** 1.3;
+      color.push(light, light, light);
+      if (i < nu && j < nv) {
+        const k = j * (nu + 1) + i;
+        index.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+/** where the buttons of a cloth of this size sit, its middle at 0 */
+function buttons(w: number, h: number) {
+  const list: [number, number][] = [];
+  for (let a = -12; a <= 12; a++) {
+    for (let b = -12; b <= 12; b++) {
+      const [x, y] = [((a + b) * TUFT) / 2, ((a - b) * TUFT) / 2];
+      if (Math.abs(x) < w / 2 - 0.05 && Math.abs(y) < h / 2 - 0.05) list.push([x, y]);
+    }
+  }
+  return list;
+}
+/** a frame out of one piece, lying flat: nothing overlaps at its corners */
+function frame(w: number, d: number, inW: number, inD: number, h: number) {
+  const s = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2((x! * w) / 2, (y! * d) / 2)));
+  s.holes.push(new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => new THREE.Vector2((x! * inW) / 2, (y! * inD) / 2))));
+  const e = 0.012;
+  return new THREE.ExtrudeGeometry(s, { depth: h - e * 2, bevelSize: e, bevelOffset: -e, bevelThickness: e, bevelSegments: 2 }).translate(0, 0, e).rotateX(-Math.PI / 2);
+}
 
 function build(skins: Skins) {
   const box = new THREE.Group();
   const lid = new THREE.Group();
   const wood = ['#6a3216', '#5a2a14', '#74391b'].map((c) => painted(paintWood(c), 3.4, { vertexColors: true, roughness: 0.68, envMapIntensity: 0.3, color: '#d8c0b4' }));
   const gold = Object.assign(skins.coin.clone(), { vertexColors: true, roughness: 0.34 });
-  const velvet = new THREE.MeshPhysicalMaterial({ color: '#c79a9a', roughness: 0.95, sheen: 0.45, sheenRoughness: 0.45, sheenColor: new THREE.Color('#d8404f'), envMapIntensity: 0.2, side: THREE.DoubleSide });
-  const cloth = painted(paintVelvet(), 3, {});
+  const velvet = new THREE.MeshPhysicalMaterial({ color: '#c79a9a', roughness: 0.95, sheen: 0.45, sheenRoughness: 0.45, sheenColor: new THREE.Color('#d8404f'), envMapIntensity: 0.2, side: THREE.DoubleSide, vertexColors: true });
+  const cloth = painted(paintVelvet(), 1.6, {});
   velvet.map = cloth.map;
   velvet.normalMap = cloth.normalMap;
   const eyeSkin = std('#ffb21f', 0.15, 0.2, { emissive: '#ff8a10', emissiveIntensity: 0.7 });
@@ -122,12 +162,11 @@ function build(skins: Skins) {
   // worn boards like the beams of the ruin, and hammered gold round them
   const board = (x: number, y: number, z: number) => block({ x, y, z }, 0.028, 0.012, 0.09, nth++);
   const band = (x: number, y: number, z: number) => block({ x, y, z }, Math.min(x, y, z) * 0.35, 0.002, 0.01, nth++);
-  /** a flat piece of the lining, the velvet at one scale everywhere */
-  const cushion = (x: number, y: number) => {
-    const g = new THREE.PlaneGeometry(x, y);
-    const uv = g.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - 0.5) * x * 1.1, (uv.getY(i) - 0.5) * y * 1.1);
-    return g;
+  const knob = new THREE.SphereGeometry(0.024, 10, 8);
+  /** a cushioned wall: `put3` turns its flat plane into the room */
+  const cushion = (to: THREE.Object3D, w: number, h: number, put3: (x: number, y: number, out: number) => V) => {
+    put(to, quilt(Math.round(w / 0.024), Math.round(h / 0.024), (u, t) => [(u - 0.5) * w, (t - 0.5) * h, Math.min(u, 1 - u) * w < Math.min(t, 1 - t) * h ? Math.min(u, 1 - u) * w : Math.min(t, 1 - t) * h], put3), velvet, 0, 0, 0);
+    for (const [x, y] of buttons(w, h)) put(to, knob.clone(), gold, ...put3(x, y, PUFF * 0.3).toArray());
   };
 
   // ---- the box ----
@@ -138,9 +177,15 @@ function build(skins: Skins) {
     for (const z of [-1, 1]) put(box, board(W, h - 0.004, 0.12), wood[(r + (z > 0 ? 1 : 0)) % 3]!, 0, y, z * (D / 2 - 0.06));
     for (const x of [-1, 1]) put(box, board(0.12, h - 0.004, D - 0.14), wood[(r + 1) % 3]!, x * (W / 2 - 0.06), y, 0);
   }
-  put(box, new THREE.BoxGeometry(W - 0.2, 0.1, D - 0.2), pupil, 0, 0.3, 0);
-  for (const z of [-1, 1]) put(box, cushion(W - 0.2, H - 0.3), velvet, 0, H / 2 + 0.1, z * (D / 2 - 0.128)).rotation.y = z > 0 ? Math.PI : 0;
-  for (const x of [-1, 1]) put(box, cushion(D - 0.2, H - 0.3), velvet, x * (W / 2 - 0.128), H / 2 + 0.1, 0).rotation.y = (-x * Math.PI) / 2;
+  // the lining: four cushioned walls, a cushioned floor, and a rolled hem where the cloth meets the wood
+  const [iw, id, floor, top] = [W - 0.24, D - 0.24, 0.27, H - 0.05];
+  for (const z of [-1, 1]) cushion(box, iw, top - floor, (x, y, o) => v(x, (floor + top) / 2 + y, z * (id / 2 - o)));
+  for (const x of [-1, 1]) cushion(box, id, top - floor, (z, y, o) => v(x * (iw / 2 - o), (floor + top) / 2 + y, z));
+  cushion(box, iw, id, (x, z, o) => v(x, floor + o, z));
+  const hem = new THREE.CurvePath<V>();
+  const corners = [v(-iw / 2, top, -id / 2), v(iw / 2, top, -id / 2), v(iw / 2, top, id / 2), v(-iw / 2, top, id / 2)];
+  corners.forEach((c, i) => hem.add(new THREE.LineCurve3(c, corners[(i + 1) % 4]!)));
+  put(box, new THREE.TubeGeometry(hem, 160, 0.03, 8, true), velvet, 0, 0, 0);
 
   // ---- the lid: an arch of boards ----
   const tall = 0.5;
@@ -151,52 +196,95 @@ function build(skins: Skins) {
       put(lid, make(a.distanceTo(b), i), m(i), x, (a.y + b.y) / 2, (a.z + b.z) / 2).rotation.x = -Math.atan2(b.y - a.y, b.z - a.z);
     }
   };
+  /** a gold strap bent over the arch in one piece */
+  const strap = (wide: number, from: number, to: number) => {
+    const s = new THREE.Shape();
+    for (let i = 0; i <= 32; i++) {
+      const p = arc((i / 32) * Math.PI, to);
+      if (i) s.lineTo(-p.z, p.y);
+      else s.moveTo(-p.z, p.y);
+    }
+    for (let i = 32; i >= 0; i--) {
+      const p = arc((i / 32) * Math.PI, from);
+      s.lineTo(-p.z, p.y);
+    }
+    return new THREE.ExtrudeGeometry(s, { depth: wide - 0.02, bevelSize: 0.01, bevelOffset: -0.01, bevelThickness: 0.01, bevelSegments: 2 }).translate(0, 0, -wide / 2 + 0.01).rotateY(Math.PI / 2);
+  };
   along(8, (l) => board(W, 0.1, l + 0.05), (i) => wood[i % 3]!, 0, -0.03);
   const end = new THREE.Shape();
   end.moveTo(-D / 2 + 0.03, 0);
   for (let i = 0; i <= 20; i++) end.lineTo(-Math.cos((i / 20) * Math.PI) * (D / 2 - 0.03), Math.sin((i / 20) * Math.PI) * (tall - 0.03));
   for (const x of [-1, 1]) put(lid, new THREE.ExtrudeGeometry(end, { depth: 0.1, bevelEnabled: false, curveSegments: 4 }), wood[1]!, x * (W / 2 - 0.05) - 0.05, 0, D / 2).rotation.y = Math.PI / 2;
-  // its lining follows the arch
-  const inner: number[] = [];
-  const innerUv: number[] = [];
-  const at = (i: number) => arc((i / 20) * Math.PI, -0.1);
-  let run = 0;
-  for (let i = 0; i < 20; i++) {
-    const [a, b] = [at(i), at(i + 1)];
-    const [x0, x1] = [-W / 2 + 0.1, W / 2 - 0.1];
-    const next = run + a.distanceTo(b);
-    inner.push(x0, a.y, a.z, x1, a.y, a.z, x1, b.y, b.z, x0, a.y, a.z, x1, b.y, b.z, x0, b.y, b.z);
-    innerUv.push(x0 * 1.1, run * 1.1, x1 * 1.1, run * 1.1, x1 * 1.1, next * 1.1, x0 * 1.1, run * 1.1, x1 * 1.1, next * 1.1, x0 * 1.1, next * 1.1);
-    run = next;
-  }
-  const arch = new THREE.BufferGeometry();
-  arch.setAttribute('position', new THREE.Float32BufferAttribute(inner, 3));
-  arch.setAttribute('uv', new THREE.Float32BufferAttribute(innerUv, 2));
-  arch.computeVertexNormals();
-  put(lid, arch, velvet, 0, 0, 0);
-
-  // ---- gold: straps with rubies, rims, rings, claws ----
-  const stud = new THREE.SphereGeometry(0.045, 14, 10);
-  for (const x of [-1.1, -0.66, 0.66, 1.1]) {
-    const wide = Math.abs(x) > 1 ? 0.13 : 0.17;
-    for (const z of [-1, 1]) put(box, band(wide, H - 0.02, 0.05), gold, x, H / 2 + 0.02, z * (D / 2 + 0.01));
-    along(12, (l) => band(wide, 0.05, l + 0.012), () => gold, x, 0.035);
-    for (const y of [0.22, 0.5, 0.78]) {
-      put(box, new THREE.TorusGeometry(0.05, 0.014, 8, 18), gold, x, y, D / 2 + 0.038);
-      put(box, stud.clone(), skins.ruby, x, y, D / 2 + 0.034).scale.z = 0.7;
-    }
-    for (let i = 1; i < 6; i++) {
-      const p = arc((i / 6) * Math.PI, 0.07);
-      put(lid, stud.clone(), gold, x, p.y, p.z);
-    }
-  }
-  put(box, band(W + 0.07, 0.11, D + 0.07), gold, 0, 0.08, 0);
-  for (const z of [-1, 1]) put(box, band(W + 0.05, 0.075, 0.075), gold, 0, H - 0.03, z * (D / 2 + 0.005));
+  // its lining follows the arch, with a cushion at each end
+  const long = Math.PI * 0.62;
+  const wide = W - 0.22;
+  const under = (x: number, y: number, o: number) => arc((y / long + 0.5) * Math.PI, -0.09 - o).setX(x);
+  cushion(lid, wide, long, under);
+  const middle = v(0, 0, D / 2);
   for (const x of [-1, 1]) {
-    put(box, band(0.075, 0.075, D), gold, x * (W / 2 + 0.005), H - 0.03, 0);
-    put(box, new THREE.TorusGeometry(0.17, 0.033, 10, 26), gold, x * (W / 2 + 0.07), 0.52, 0).rotation.y = Math.PI / 2;
-    put(box, new THREE.SphereGeometry(0.065, 14, 10), gold, x * (W / 2 + 0.05), 0.69, 0);
-    for (const z of [-1, 1]) for (const k of [-1, 0, 1]) put(box, new THREE.ConeGeometry(0.075, 0.34, 12), gold, x * (W / 2 - 0.1) + k * 0.1, 0.05, z * (D / 2 + 0.12)).rotation.x = z * 1.9;
+    const g = quilt(48, 14, (u, r) => {
+      const p = arc(u * Math.PI, -0.09).sub(middle).multiplyScalar(r);
+      return [p.z, p.y - 0.17, Math.min((1 - r) * 0.45, p.y)];
+    }, (z, y, o) => v(x * (wide / 2 - o), y + 0.17, z + D / 2));
+    put(lid, g, velvet, 0, 0, 0);
+  }
+
+  // ---- gold: a frame below and above, straps between them, corners bent out of one piece, claws to stand on ----
+  const stud = new THREE.SphereGeometry(0.045, 14, 10);
+  const [sill, brim] = [0.13, H - 0.075];
+  put(box, frame(W + 0.12, D + 0.12, W - 0.1, D - 0.1, sill), gold, 0, 0, 0);
+  put(box, frame(W + 0.12, D + 0.12, W - 0.04, D - 0.04, 0.072), gold, 0, brim, 0);
+  const tallStrap = brim - sill + 0.02;
+  const ruby = (x: number, y: number, z: number, turn: number) => {
+    put(box, new THREE.TorusGeometry(0.05, 0.014, 8, 18), gold, x, y, z).rotation.y = turn;
+    const r = put(box, stud.clone(), skins.ruby, x, y, z);
+    r.rotation.y = turn;
+    r.scale.z = 0.7;
+  };
+  const corner = new THREE.Shape([[0, 0], [0.17, 0], [0.17, 0.05], [0.05, 0.05], [0.05, 0.17], [0, 0.17]].map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      const g = new THREE.ExtrudeGeometry(corner, { depth: tallStrap, bevelSize: 0.008, bevelOffset: -0.008, bevelThickness: 0.001, bevelSegments: 2 });
+      // the bend points outwards, whichever corner it is
+      const turn = x > 0 ? (z > 0 ? Math.PI : -Math.PI / 2) : z > 0 ? Math.PI / 2 : 0;
+      put(box, g.rotateX(Math.PI / 2).translate(0, tallStrap, 0), gold, x * (W / 2 + 0.035), sill - 0.01, z * (D / 2 + 0.035)).rotation.y = turn;
+      for (const y of [0.3, 0.7]) {
+        ruby(x * (W / 2 - 0.05), y, z * (D / 2 + 0.036), 0);
+        ruby(x * (W / 2 + 0.036), y, z * (D / 2 - 0.05), Math.PI / 2);
+      }
+      // a paw under the corner, three claws reaching out of it
+      const paw = new THREE.Group();
+      paw.position.set(x * (W / 2 - 0.03), 0, z * (D / 2 - 0.03));
+      paw.rotation.y = Math.atan2(x, z);
+      put(paw, new THREE.SphereGeometry(0.17, 18, 12), gold, 0, -0.03, 0).scale.set(1.05, 0.62, 1);
+      for (const k of [-1, 0, 1]) {
+        const toe = new THREE.Group();
+        toe.rotation.y = k * 0.62;
+        put(toe, new THREE.SphereGeometry(0.066, 12, 10), gold, 0, -0.055, 0.17);
+        const claw = new THREE.ConeGeometry(0.046, 0.21, 12, 6);
+        const p = claw.getAttribute('position');
+        for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 1.3 * (p.getY(i) + 0.105) ** 2);
+        claw.computeVertexNormals();
+        put(toe, claw, gold, 0, -0.075, 0.275).rotation.x = Math.PI / 2 + 0.12;
+        paw.add(toe);
+      }
+      box.add(paw);
+    }
+    put(box, new THREE.TorusGeometry(0.17, 0.033, 10, 26), gold, x * (W / 2 + 0.07), 0.47, 0).rotation.y = Math.PI / 2;
+    put(box, new THREE.SphereGeometry(0.065, 14, 10), gold, x * (W / 2 + 0.03), 0.64, 0);
+    // straps
+    for (const z of [-1, 1]) {
+      put(box, band(0.17, tallStrap, 0.05), gold, x * 0.62, sill - 0.01 + tallStrap / 2, z * (D / 2 + 0.01));
+      for (const y of [0.3, 0.5, 0.7]) ruby(x * 0.62, y, z * (D / 2 + 0.036), 0);
+    }
+    put(lid, strap(0.17, 0, 0.125), gold, x * 0.62, 0, 0);
+    put(lid, strap(0.13, -0.09, 0.125), gold, x * (W / 2 - 0.045), 0, 0);
+    for (const at of [x * 0.62, x * (W / 2 - 0.045)]) {
+      for (let i = 1; i < 6; i++) {
+        const p = arc((i / 6) * Math.PI, 0.128);
+        put(lid, stud.clone(), gold, at, p.y, p.z).scale.setScalar(0.8);
+      }
+    }
   }
   put(lid, new THREE.TorusGeometry(0.2, 0.05, 12, 30), gold, 0, 0, D + 0.07);
   // the lock is the eye of a dragon
@@ -207,11 +295,12 @@ function build(skins: Skins) {
 
   // ---- scales over the arch, row over row ----
   const places: [V, number, number][] = [];
-  for (let r = 0; r < 13; r++) {
+  // none right at the hinge: they would stick out into the open chest
+  for (let r = 1; r < 13; r++) {
     const t = 0.18 + r * 0.225;
-    for (let k = 0; k < 11; k++) {
-      const x = -1.04 + (k + (r % 2) / 2) * 0.2;
-      if (x < 1.05 && t < Math.PI - 0.1) places.push([arc(t, 0.03).setX(x), t, r]);
+    for (let k = 0; k < 10; k++) {
+      const x = -0.9 + (k + (r % 2) / 2) * 0.2;
+      if (x < 0.91 && t < Math.PI - 0.1) places.push([arc(t, 0.03).setX(x), t, r]);
     }
   }
   const scales = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 14, 9), std('#8e1626', 0.4, 0.25), places.length);
@@ -324,7 +413,7 @@ export interface Chest {
   coins(at: V, kind: drachenhort.Kind, points: number): void;
   find(at: V, find: Find, words: { name: string; text: string }, points: number): void;
   /** the gold goes to its owner: `goal` is their place on the screen */
-  secure(points: number, goal: () => DOMRect | undefined): void;
+  secure(goal: () => DOMRect | undefined): void;
   lose(): void;
   /** `haul`: what the state says is in it (null: not to be trusted right now) */
   step(dt: number, time: number, owner: string, haul: number | null): void;
@@ -335,7 +424,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
   const { box, lid, eye } = build(skins);
   const kinds = finds(skins);
   const place = new THREE.Group();
-  place.position.set(CHEST.x, 0, CHEST.z);
+  place.position.set(CHEST.x, FEET, CHEST.z);
   place.rotation.y = CHEST.turn;
   place.scale.setScalar(CHEST.size);
   place.add(box, lid);
@@ -402,7 +491,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
     heap.count = coinsFor(to);
     treasures.clear();
     heap.visible = treasures.visible = true;
-    place.position.y = 0;
+    place.position.y = FEET;
     place.scale.setScalar(CHEST.size);
     setLid(1);
   }
@@ -528,7 +617,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
         air.add(o);
         const face = Math.atan2(camera.position.x - at.x, camera.position.z - at.z);
         const near = at.clone().lerp(camera.position, 0.24).add(v(0, 0.6));
-        found(find);
+        if (bad) cursed();
         puff(at, bad ? '#7dff5a' : '#ffcf5a', 12, 0.8, 1.2, true);
         say(name, () => near.clone().add(v(0, 2.3)), bad ? 'bad' : '', 1.5, text);
         await run(0.4, (k) => {
@@ -577,13 +666,13 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
         await fill(0.45);
       });
     },
-    secure(points, goal) {
+    secure(goal) {
       then(0, async () => {
-        secured(points);
+        secured();
         await run(0.3);
         await run(0.34, (k) => setLid(1 - k ** 2.2));
         void run(0.3, (k) => {
-          place.position.y = -0.07 * hop(k);
+          place.position.y = FEET - 0.04 * hop(k);
           place.scale.y = CHEST.size * (1 - 0.05 * hop(k));
         });
         void run(0.18, (k) => setLid(0.07 * hop(k)));
@@ -620,11 +709,12 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
     },
     lose() {
       then(0, async () => {
-        const lost = haul;
-        for (let i = 0; i < 3; i++) puff(inside(), i % 2 ? '#ff7a1a' : '#ffc04a', lost ? 22 : 6, 0.6, 4.5, true, 1.3);
-        if (lost) {
+        const gone = haul;
+        if (gone) lost();
+        for (let i = 0; i < 3; i++) puff(inside(), i % 2 ? '#ff7a1a' : '#ffc04a', gone ? 22 : 6, 0.6, 4.5, true, 1.3);
+        if (gone) {
           puff(inside(), '#3a2a35', 14, 1.6, 2.5, false, 1.1);
-          say(`${lost} Beute weg`, () => place.position.clone().add(v(0, 3.6)), 'lost', 1.7);
+          say(`${gone} Beute weg`, () => place.position.clone().add(v(0, 3.6)), 'lost', 1.7);
         }
         for (const t of [...treasures.children]) shrink(t, 0.45);
         haul = 0;

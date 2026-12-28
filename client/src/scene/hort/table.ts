@@ -63,7 +63,7 @@ export interface Table {
   /** Schatzjagd: what a piece brought goes into the chest */
   took(piece: number, points: number, find?: { find: drachenhort.Find; name: string; text: string }): void;
   /** the open haul belongs to its player now; `goal` is their place on the screen */
-  secured(points: number, goal: () => DOMRect | undefined): void;
+  secured(goal: () => DOMRect | undefined): void;
   /** the open haul is gone */
   lost(): void;
   resetCamera(): void;
@@ -1136,9 +1136,9 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       if (find) chest.find(at, find.find, find, points);
       else chest.coins(at, pieces[piece]!.kind, points);
     },
-    secured(points, goal) {
+    secured(goal) {
       emptied = game?.seq ?? -1;
-      chest.secure(points, goal);
+      chest.secure(goal);
     },
     lost() {
       emptied = game?.seq ?? -1;

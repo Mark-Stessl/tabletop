@@ -153,11 +153,9 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
         if (treasure) scene.current?.took(e.piece, e.points, e.find && { find: e.find, ...FINDS[e.find] });
         setGain({ id: dh.eventsSeq, who: e.player, kind, points: treasure ? e.points : 1 });
       }
-      if (e.type === 'secured') scene.current?.secured(e.points, row(e.player));
+      if (e.type === 'secured') scene.current?.secured(row(e.player));
       if (e.type === 'dawn') {
-        // the last piece came out: what lay in the chest, with it, is theirs
-        const brought = dh.events.reduce((sum, t) => sum + (t.type === 'took' ? t.points : 0), 0);
-        if (e.why === 'empty') scene.current?.secured((hold?.g ?? live).haul + brought, row(e.player));
+        if (e.why === 'empty') scene.current?.secured(row(e.player));
         else scene.current?.lost();
       }
       if (e.type === 'caught') scene.current?.lost();
