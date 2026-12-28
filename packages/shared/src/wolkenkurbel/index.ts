@@ -32,9 +32,13 @@ export const CARD = {
   swap: 16,
   skids: 17,
   magnet: 18,
+  trade: 19,
+  whirl: 20,
+  propeller: 21,
+  balloon: 22,
 } as const;
 /** what a gold field gives */
-export const GOLD: readonly number[] = [CARD.sun, CARD.anchor, CARD.magnet];
+export const GOLD: readonly number[] = [CARD.sun, CARD.anchor, CARD.magnet, CARD.trade, CARD.whirl, CARD.propeller, CARD.balloon];
 const COMMON = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17];
 
 /** where a balloon or a storm leads */
@@ -74,7 +78,7 @@ export type Event =
   | { type: 'roll'; p: number; dice: number[] }
   /** the steps after every card, with the wind taken off */
   | { type: 'steps'; p: number; n: number; braked: boolean }
-  | { type: 'move'; p: number; from: number; to: number; by: 'step' | 'balloon' | 'storm' | 'lift' | 'crane' | 'reverse' | 'anchor' }
+  | { type: 'move'; p: number; from: number; to: number; by: 'step' | 'balloon' | 'storm' | 'lift' | 'crane' | 'reverse' | 'anchor' | 'trade' | 'whirl' }
   | { type: 'stay'; p: number; why: 'locked' | 'skids' | 'loop' | 'noCards' }
   | { type: 'wind'; p: number }
   | { type: 'win'; p: number };
@@ -124,7 +128,7 @@ export interface State {
   /** the card that works this turn */
   active: number | null;
   rolled: boolean;
-  /** Doppelwurf: the first die lies there, the second is still to be thrown */
+  /** Doppelwurf and Goldpropeller: the first die lies there, the second is still to be thrown */
   first?: number | null;
   ask: Ask | null;
   /** fields that already took effect in this chain */
@@ -193,6 +197,10 @@ export function choices(s: Table, card: number): ({ target: number } | { field: 
     case CARD.crane:
     case CARD.magnet:
       return others((p) => p.pos > 1);
+    case CARD.whirl:
+      return others((p) => p.pos > 1).length ? [null] : [];
+    case CARD.trade:
+      return others((p) => p.pos > 0 && p.pos !== me.pos && Math.abs(p.pos - me.pos) <= TRADE_REACH);
     case CARD.pirates:
       return others((p) => p.cards > 0);
     case CARD.brake:
@@ -209,9 +217,17 @@ export function choices(s: Table, card: number): ({ target: number } | { field: 
       return s.players.some((p) => p.pos > me.pos) ? [null] : [];
     case CARD.anchor:
       return nextCrate(me.pos) ? [null] : [];
+    case CARD.balloon:
+      return nextBalloon(me.pos) ? [null] : [];
     default:
       return [null];
   }
+}
+/** how many fields away somebody may be to swap places with them */
+export const TRADE_REACH = 10;
+export function nextBalloon(pos: number): number | null {
+  for (let f = pos + 1; f < GOAL; f++) if (fieldAt(f) === 'balloon') return f;
+  return null;
 }
 export function nextCrate(pos: number): number | null {
   for (let f = pos + 1; f < GOAL; f++) if (fieldAt(f) === 'card') return f;
@@ -313,6 +329,8 @@ function land(s: State, rng: Rng, p = s.current): void {
   const me = s.players[p]!;
   const dragged = p !== s.current;
   const played = dragged ? null : s.active;
+  // the Goldballon only opens the balloon it flies to, not one reached by the roll afterwards
+  const boards = played === CARD.tools || (played === CARD.balloon && !s.rolled);
   for (;;) {
     const at = me.pos;
     if (at === GOAL) return win(s, p);
@@ -323,7 +341,7 @@ function land(s: State, rng: Rng, p = s.current): void {
     s.chain.push(at);
     const field = fieldAt(at);
     if (field === 'balloon') {
-      if (isLocked(s, at) && played !== CARD.tools) {
+      if (isLocked(s, at) && !boards) {
         s.events.push({ type: 'stay', p, why: 'locked' });
         break;
       }
@@ -470,13 +488,14 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
   if (a.type === 'roll') {
     const die = rng.int(1, 6);
     s.events.push({ type: 'roll', p, dice: [die] });
-    if (s.active === CARD.double && !s.first) {
+    if ((s.active === CARD.double || s.active === CARD.propeller) && !s.first) {
       s.first = die;
       return s;
     }
     const dice = s.first ? [s.first, die] : [die];
     s.first = null;
     if (s.active === CARD.tuner) s.ask = { kind: 'steps', options: [die - 1, die, die + 1], dice };
+    else if (s.active === CARD.propeller) walk(s, dice[0]! + dice[1]!, rng);
     else if (dice.length === 2 && dice[0] !== dice[1]) s.ask = { kind: 'steps', options: dice, dice };
     else walk(s, die, rng);
     return s;
@@ -503,7 +522,7 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
     card,
     p,
     as: 'play',
-    ...([CARD.crane, CARD.pirates, CARD.brake, CARD.magnet].includes(card as 2) ? { target } : [CARD.thunder, CARD.shift].includes(card as 4) ? { field } : card === CARD.reverse ? { steps } : {}),
+    ...([CARD.crane, CARD.pirates, CARD.brake, CARD.magnet, CARD.trade].includes(card as 2) ? { target } : [CARD.thunder, CARD.shift].includes(card as 4) ? { field } : card === CARD.reverse ? { steps } : {}),
   });
   switch (card) {
     case CARD.crane:
@@ -512,6 +531,15 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
     case CARD.magnet:
       travel(s, target, pulledTo(s.players[target]!.pos), 'crane');
       land(s, rng, target);
+      break;
+    case CARD.trade: {
+      const [mine, theirs] = [me.pos, s.players[target]!.pos];
+      travel(s, p, theirs, 'trade');
+      travel(s, target, mine, 'trade');
+      break;
+    }
+    case CARD.whirl:
+      s.players.forEach((x, i) => i !== p && !x.shield && x.pos > 1 && travel(s, i, Math.max(1, x.pos - 2), 'whirl'));
       break;
     case CARD.pirates: {
       const from = s.players[target]!.hand;
@@ -544,6 +572,10 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
       break;
     case CARD.anchor:
       travel(s, p, nextCrate(me.pos)!, 'anchor');
+      land(s, rng);
+      break;
+    case CARD.balloon:
+      travel(s, p, nextBalloon(me.pos)!, 'anchor');
       land(s, rng);
       break;
   }
@@ -584,7 +616,7 @@ function worth(s: State, n: number): number {
 }
 
 /** the cards a bot likes to play, the best first */
-const LIKES = [10, 11, 18, 1, 6, 12, 13, 15, 2, 7, 14, 16, 8, 4, 9, 17];
+const LIKES = [22, 19, 10, 11, 21, 18, 20, 1, 6, 12, 13, 15, 2, 7, 14, 16, 8, 4, 9, 17];
 
 export function botAction(s: State): Action | null {
   if (s.phase !== 'play') return null;
@@ -613,6 +645,11 @@ export function botAction(s: State): Action | null {
         // whoever it throws back furthest; a balloon would only help them
         const loss = (x: (typeof ways)[number]) => (x && 'target' in x ? s.players[x.target]!.pos - restFrom(s, pulledTo(s.players[x.target]!.pos)) : 0);
         ways = ways.filter((x) => loss(x) > 0).sort((a, b) => loss(b) - loss(a));
+      }
+      if (like === CARD.trade) {
+        // only forwards, and as far as possible
+        const gain = (x: (typeof ways)[number]) => (x && 'target' in x ? s.players[x.target]!.pos - me.pos : 0);
+        ways = ways.filter((x) => gain(x) > 0).sort((a, b) => gain(b) - gain(a));
       }
       const c = ways[0];
       if (c !== undefined) return { seq, type: 'play', card, ...c };

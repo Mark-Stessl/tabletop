@@ -12,7 +12,7 @@ window.wkStartBook = () => {
   const ready = ['board', 'goal', 'dice', 'storm', 'deck', ...Array.from({ length: 9 }, (_, i) => 'f' + i)].map((f) => { const v = new Image(); v.src = 'img/' + f + '.webp'; v.decode().catch(() => {}); return v; });
   const chain = (...p) => '<div class="chain">' + p.join('<i>→</i>') + '</div>';
   const icon = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
-  const chapters = [['Start', 0, 'M12 3a6 6 0 0 0-6 6c0 4 4 5 4 8h4c0-3 4-4 4-8a6 6 0 0 0-6-6zM10 21h4'], ['Ziel', 1, 'M6 21V4h12l-3 4 3 4H6'], ['Zug', 2, 'M5 5h14v14H5zM9 9h.01M15 15h.01M15 9h.01M9 15h.01'], ['Felder', 3, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['Sturm', 4, 'M4 5h16M6 10h11M9 15h7M11 20h3'], ['Karten', 5, 'M4 7l9-3 5 14-9 3zM15 4h5v13'], ['Beispiel', 7, 'M5 12l5 5 9-11']];
+  const chapters = [['Start', 0, 'M12 3a6 6 0 0 0-6 6c0 4 4 5 4 8h4c0-3 4-4 4-8a6 6 0 0 0-6-6zM10 21h4'], ['Ziel', 1, 'M6 21V4h12l-3 4 3 4H6'], ['Zug', 2, 'M5 5h14v14H5zM9 9h.01M15 15h.01M15 9h.01M9 15h.01'], ['Felder', 3, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['Sturm', 4, 'M4 5h16M6 10h11M9 15h7M11 20h3'], ['Karten', 5, 'M4 7l9-3 5 14-9 3zM15 4h5v13'], ['Beispiel', 8, 'M5 12l5 5 9-11']];
   const spreads = [
     ['<div class="cover">' + pic('board', '', 'Das Spielbrett') + '<div><h1>Wolkenkurbel</h1><p>Die große Ballonregatta über den Wolken</p></div></div>',
       '<h2>Darum geht es</h2><p class="lead">Ihr fliegt um die Wette über vier Inseln. Wer zuerst auf Feld 100 landet, gewinnt.</p><ul class="fields">' + field(1, 'Ballons', 'tragen dich weit nach vorne.') + field(2, 'Stürme', 'werfen dich zurück.') + field(3, 'Karten', 'helfen dir oder ärgern die anderen.') + '</ul><p class="note">Für 2 bis 6 Spieler. Blättern: ziehen, Pfeile oder A und D. Schließen: Escape.</p>'],
@@ -27,7 +27,8 @@ window.wkStartBook = () => {
     [side('deck', 'Der Stapel', 'Einzelne Karten ziehst du von selbst. Leuchtet der Stapel, klick ihn an: Dann darfst du aus zwei Karten wählen.'),
       '<h2>So bekommst du Karten</h2><ol class="steps">' + step(2, 'Zum Start', 'Jeder beginnt mit zwei Karten.') + step('+1', 'Alle drei Züge', 'Nach je drei eigenen Zügen kommt eine dazu.') + step('+1', 'Neue Insel', 'Wenn du eine Insel zum ersten Mal erreichst.') + step('+1', 'Großer Absturz', 'Nach einem Sturz über 15 Felder.') + '</ol><p class="note">Höchstens sechs Karten auf der Hand.</p>'],
     [cards('Schneller voran', [1, 15, 13, 12, 6, 5]), cards('Gegner und Ballons', [2, 7, 14, 4, 3, 9])],
-    [cards('Schutz und Gold', [0, 8, 17, 16, 10, 11, 18]),
+    [cards('Schutz und Tausch', [0, 8, 17, 16]), cards('Gold für dich', [10, 11, 21, 22])],
+    [cards('Gold gegen andere', [18, 19, 20]),
       '<h2>Ein Zug zum Mitrechnen</h2><ol class="steps">' + step(1, 'Du stehst auf Feld 36', 'und spielst die Karte Turbinen: 4 Felder extra.') + step(2, 'Du würfelst eine 4', '4 vom Würfel und 4 von den Turbinen sind 8. Du ziehst auf Feld 44.') + step(3, 'Feld 44 ist ein Ballon', 'Er trägt dich 16 Felder weiter auf Feld 60.') + '</ol>' + chain('<b>36</b>', '<b>44</b>', pic('f8', 'field'), '<b class="win">60</b>') + '<p class="note">24 Felder in einem einzigen Zug.</p>'],
   ];
   let at = 0, busy = null;

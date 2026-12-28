@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng, scriptedRng } from '../stadtgold/rng';
-import { castLots, CARD, GOAL, HAND_LIMIT, applyAction, botAction, choices, createGame, fieldAt, rides, viewFor, type Action, type State } from './index';
+import { castLots, CARD, GOAL, GOLD, HAND_LIMIT, applyAction, botAction, choices, createGame, fieldAt, rides, viewFor, type Action, type State } from './index';
 
 const seats = ['a', 'b', 'c'].map((id, i) => ({ id, name: id, color: '#' + i }));
 type Plain<T> = T extends unknown ? Omit<T, 'seq'> : never;
@@ -114,7 +114,7 @@ describe('wolkenkurbel rules', () => {
       expect(pull(7).players[1]!.pos).toBe(17);
       expect(pull(10).players[1]).toMatchObject({ pos: 7, hand: [expect.any(Number)] });
       expect(pull(8).players[1]).toMatchObject({ pos: 5, hand: [expect.any(Number)] });
-      expect([CARD.sun, CARD.anchor, CARD.magnet]).toContain(pull(38).players[1]!.hand[0]);
+      expect(GOLD).toContain(pull(38).players[1]!.hand[0]);
       expect(pull(11).players[1]).toMatchObject({ pos: 8, wind: true });
       expect(pull(24, (x) => (x.players[1]!.hand = [CARD.turbine])).players[1]).toMatchObject({ pos: 21, hand: [] });
       expect(pull(3).players[1]!.pos).toBe(1);
@@ -144,6 +144,62 @@ describe('wolkenkurbel rules', () => {
       expect(botAction(s)).toMatchObject({ type: 'play', target: 2 });
       s.players[2]!.pos = 0;
       expect(botAction(s)).toMatchObject({ type: 'roll' });
+    });
+  });
+
+  describe('the other gold cards', () => {
+    const holding = (card: number, pos: number[], set: (s: State) => void = () => {}) =>
+      table((x) => {
+        x.players[0]!.hand = [card];
+        x.players.forEach((p, i) => Object.assign(p, { pos: pos[i], high: 4 }));
+        set(x);
+      });
+    const at = (s: State) => s.players.map((p) => p.pos);
+    const refused = (s: State, target?: number) => expect(applyAction(s, 'a', { seq: 0, type: 'play', card: 0, target }, createRng(1))).toBeNull();
+
+    it('Goldtausch swaps two places without any field taking effect', () => {
+      const s = act(holding(CARD.trade, [18, 28, 40]), { type: 'play', card: 0, target: 1 });
+      expect(at(s)).toEqual([28, 18, 40]);
+      expect(s).toMatchObject({ current: 0, rolled: false, ask: null });
+      expect(s.waste.at(-1)).toMatchObject({ card: CARD.trade, target: 1 });
+    });
+
+    it('Goldtausch reaches ten fields, nobody at the start and nobody behind a shield', () => {
+      refused(holding(CARD.trade, [18, 29, 40]), 1);
+      refused(holding(CARD.trade, [5, 0, 40]), 1);
+      refused(holding(CARD.trade, [18, 20, 40], (x) => (x.players[1]!.shield = true)), 1);
+    });
+
+    it('Goldwirbel blows everybody else back, but not behind a shield and never off the path', () => {
+      const s = act(holding(CARD.whirl, [30, 30, 2]), { type: 'play', card: 0 });
+      // 28 is a storm and does nothing
+      expect(at(s)).toEqual([30, 28, 1]);
+      expect(at(act(holding(CARD.whirl, [30, 30, 9], (x) => (x.players[1]!.shield = true)), { type: 'play', card: 0 }))).toEqual([30, 30, 7]);
+      refused(holding(CARD.whirl, [30, 1, 0]));
+    });
+
+    it('Goldpropeller adds two throws, the headwind counts once', () => {
+      let s = act(holding(CARD.propeller, [40, 0, 0], (x) => (x.players[0]!.wind = true)), { type: 'play', card: 0 });
+      s = act(s, { type: 'roll' }, [5]);
+      expect(s).toMatchObject({ first: 5, rolled: false, current: 0 });
+      s = act(s, { type: 'roll' }, [5]);
+      expect(s).toMatchObject({ first: null, current: 1 });
+      expect(at(s)[0]).toBe(48);
+    });
+
+    it('Goldballon boards the next balloon even if it is locked, then comes the roll', () => {
+      let s = act(holding(CARD.balloon, [52, 0, 0], (x) => (x.locks = { 57: 9, 78: 9 })), { type: 'play', card: 0 });
+      expect(at(s)[0]).toBe(76);
+      expect(s).toMatchObject({ current: 0, rolled: false, ask: null, chain: [] });
+      // the lock of any other balloon still counts
+      s = act(s, { type: 'roll' }, [2]);
+      expect(at(s)[0]).toBe(78);
+      refused(holding(CARD.balloon, [90, 0, 0]));
+    });
+
+    it('a bot only swaps forwards', () => {
+      expect(botAction(holding(CARD.trade, [18, 25, 22]))).toMatchObject({ type: 'play', target: 1 });
+      expect(botAction(holding(CARD.trade, [18, 10, 40]))).toMatchObject({ type: 'roll' });
     });
   });
 

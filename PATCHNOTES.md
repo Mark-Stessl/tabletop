@@ -16,6 +16,7 @@
 
 <p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
 
+- 🟢 Vier neue Goldkarten: Goldtausch tauscht zwei Plätze, Goldwirbel weht alle Gegner 2 Felder zurück, Goldpropeller zählt zwei Würfe zusammen, Goldballon bringt dich zum nächsten Ballon <sub>v1.70.105</sub>
 - 🟢 Beim Doppelwurf wirfst du den zweiten Würfel selbst <sub>v1.70.104</sub>
 
 <p><img src="docs/patch/flutwacht.svg" width="100%" alt="Flutwacht"></p>

@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.105` · 2026-12-28 · Wolkenkurbel: 🟢 **Neu** · Vier neue Goldkarten: Goldtausch tauscht zwei Plätze, Goldwirbel weht alle Gegner 2 Felder zurück, Goldpropeller zählt zwei Würfe zusammen, Goldballon bringt dich zum nächsten Ballon
+
+
 - `v1.70.104` · 2026-12-28 · Wolkenkurbel: 🟢 **Neu** · beim Doppelwurf wirfst du den zweiten Würfel selbst
 
 - `v1.70.103` · 2026-12-28 · Hoppelstumpf: 🟢 **Neu** · dritte Karte Schlucht – über Hängebrücken mit Falltüren bis zur Eichel am Wasserfall
