@@ -4,6 +4,7 @@ import { useTableUp } from '../net/loading';
 import { setVolume, useSoundMuted, useVolumes } from '../audio/sound';
 import { GameLoading } from './LazyScene';
 import { useEarned } from './MatchCoins';
+import { diceOf } from './profile/dice';
 
 interface Props {
   room: RoomInfo;
@@ -105,7 +106,7 @@ export function KrScreen(p: Props) {
       // a page shows the lobby for any map, but only the match that is played on its own
       if (v.booted && (!game || own))
         windows.current.get(v.id)?.contentWindow?.postMessage(
-          { kr: 'sync', seats, game, isles, myId, host, code: room.code, earned, muted: muted || !own, volume, stage: own ? 'on' : next ? 'away' : 'cover', clock: v.ready ? clock.current : undefined },
+          { kr: 'sync', seats, game, isles, myId, host, code: room.code, dice: diceOf(room.looks), earned, muted: muted || !own, volume, stage: own ? 'on' : next ? 'away' : 'cover', clock: v.ready ? clock.current : undefined },
           location.origin,
         );
     }

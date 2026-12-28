@@ -1210,10 +1210,11 @@ window.boot = async function (T, K, offline = false) {
       inIt.forEach((i, k) => {
         const slot = cards[i].querySelector('.slot');
         slot.querySelector('.fly')?.remove();
-        const fly = document.createElement('span');
+        const fly = document.createElement('span'),
+          skin = room.dice?.[s.players[i].id];
         fly.className = 'fly';
         fly.style.cssText = '--delay:' + k * 130 + 'ms;--from:' + (k % 2 ? 60 : -60) + 'px;--spin:' + (k % 2 ? 1 : -1);
-        fly.innerHTML = '<span class="cube">' + Array.from({ length: 6 }, (_, j) => pips[(roll[i] - 1 + j) % 6]).join('') + '</span>';
+        fly.innerHTML = '<span class="cube">' + Array.from({ length: 6 }, (_, j) => pips[(roll[i] - 1 + j) % 6].replace('class="die"', 'class="die dskin" data-v="' + (((roll[i] - 1 + j) % 6) + 1) + '"' + (skin ? ' data-skin="' + skin + '"' : ''))).join('') + '</span>';
         slot.append(fly);
         at(k * 130, () => dieSound(inIt.length));
       });

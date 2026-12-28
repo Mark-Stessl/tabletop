@@ -717,12 +717,12 @@ function herald16(){
 }
 /* ---------- who begins: a die each ---------- */
 const PIPS23=[[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]],REST23=[[0,0],[0,-90],[-90,0],[90,0],[0,90],[0,180]]
-const die23=()=>'<span class="die23"><span><span>'+PIPS23.map((on,f)=>'<span class="f'+(f+1)+'">'+on.map(c=>'<i style="grid-area:'+Math.ceil(c/3)+'/'+((c-1)%3+1)+'"></i>').join('')+'</span>').join('')+'</span></span></span>'
+const die23=skin=>'<span class="die23"><span><span>'+PIPS23.map((on,f)=>'<span class="dskin f'+(f+1)+'" data-v="'+(f+1)+'"'+(skin?' data-skin="'+skin+'"':'')+'>'+on.map(c=>'<i style="grid-area:'+Math.ceil(c/3)+'/'+((c-1)%3+1)+'"></i>').join('')+'</span>').join('')+'</span></span></span>'
 function dice23(list,winner){
  document.querySelector('.dice23')?.remove()
  const d=document.createElement('div'),still=matchMedia('(prefers-reduced-motion:reduce)').matches
  d.className='dice23';d.setAttribute('role','status')
- d.innerHTML='<div><b>Wer fängt an?</b><ul>'+list.map(p=>'<li style="--c:'+p.color+'">'+die23()+'<span>'+p.name+'</span></li>').join('')+'</ul></div>'
+ d.innerHTML='<div><b>Wer fängt an?</b><ul>'+list.map(p=>'<li style="--c:'+p.color+'">'+die23(p.skin)+'<span>'+p.name+'</span></li>').join('')+'</ul></div>'
  document.body.append(d)
  d.querySelectorAll('.die23>span>span').forEach((cube,i)=>{
   const [x,y]=REST23[list[i].v-1],end='translateY(0px) rotateX('+x+'deg) rotateY('+y+'deg) rotateZ(0deg)'

@@ -115,7 +115,7 @@ function receive(m){
  if(fresh&&v.round===1){
   // a new evening opens with the throw for who begins
   if(v.events.some(e=>e.type==='dice')){
-   dice23(v.players.map((p,i)=>({name:i===v.me?'Du':esc(p.name),raw:p.name,color:p.color,v:v.dice[i],me:i===v.me})),v.current)
+   dice23(v.players.map((p,i)=>({name:i===v.me?'Du':esc(p.name),raw:p.name,color:p.color,v:v.dice[i],me:i===v.me,skin:m.dice?.[p.id]})),v.current)
    timeouts.push(setTimeout(herald16,3100))
   }else herald16()
  }

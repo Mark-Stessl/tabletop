@@ -169,6 +169,10 @@ begin
     if company and minutes >= 4 * public.coin_pace(p.game) then
       total := greatest(total, round(worth * 0.4));
     end if;
+    -- nobody leaves with empty hands: 3 with another real player, else 1 (not for matches of a few seconds)
+    if p.reported_at - since >= interval '20 seconds' then
+      total := greatest(total, case when company then 3 else 1 end);
+    end if;
     if total > p.awarded then
       update public.profiles set coins = coins + total - p.awarded where id = p.user_id;
       update public.match_players set awarded = total where match = p_match and user_id = p.user_id;
@@ -236,6 +240,9 @@ begin
   -- the same little share after a long evening, also for who goes out first (see coins_report)
   if company and minutes >= 4 * public.coin_pace(me.game) then
     total := greatest(total, round(worth * 0.4));
+  end if;
+  if clock_timestamp() - since >= interval '20 seconds' then
+    total := greatest(total, case when company then 3 else 1 end);
   end if;
   update public.profiles set coins = coins + total where id = me.user_id;
   update public.match_players set out_at = clock_timestamp(), reported_at = clock_timestamp(), awarded = total

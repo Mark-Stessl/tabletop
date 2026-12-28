@@ -5,7 +5,7 @@
 
 import { DH_SEAT_COLORS, type DhSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { DH_MAX_PLAYERS, DH_MIN_PLAYERS, DH_MODES, POSE, applyAction, createGame, type Action, type GameEvent, type Mode, type State } from '../drachenhort';
+import { DH_MAX_PLAYERS, DH_MIN_PLAYERS, DH_MODES, POSE, applyAction, createGame, rollForStart, type Action, type GameEvent, type Mode, type State } from '../drachenhort';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot } from './shared';
@@ -230,10 +230,7 @@ export class DrachenhortModule implements GameModule<DhRoom> {
     this.host.requireHost(room, playerId);
     if (room.match && room.match.phase !== 'gameOver') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (room.seats.length < DH_MIN_PLAYERS) throw new RequestError('BAD_REQUEST', `Mindestens ${DH_MIN_PLAYERS} Spieler nötig.`);
-    const game = createGame(room.seats, room.mode, room.rng);
-    // "Nochmal": whoever brought the ruin down starts the next one
-    const before = room.match?.loser;
-    if (before) game.current = Math.max(0, game.players.findIndex((p) => p.id === before));
+    const game = rollForStart(createGame(room.seats, room.mode, room.rng), room.rng);
     room.match = game;
     this.host.changed(room, [{ type: 'started', players: game.players.map((p) => p.id) }]);
   }

@@ -1,0 +1,20 @@
+/* A player's dice skin on flat faces, for the throw that decides who begins. A face is any element with
+   class="dskin" data-skin="1..5" data-v="1..6"; its sixth of the picture replaces what the game drew on it.
+   The pictures are the ones the 3D dice wear (3 x 2 faces: 2 5 1 / 6 3 4). */
+.dskin.dskin.dskin[data-skin][data-v] {
+  background: var(--licht, none) var(--at) / 300% 200% no-repeat, var(--farbe) var(--at) / 300% 200% no-repeat;
+  background-blend-mode: screen, normal;
+  box-shadow: inset 0 0 0 1.5px var(--rim), inset 0 -4px 10px #0004;
+}
+.dskin[data-skin] > * { visibility: hidden; }
+.dskin[data-skin='1'] { --farbe: url(1-farbe.webp); --licht: url(1-licht.webp); --rim: #6d7be8; }
+.dskin[data-skin='2'] { --farbe: url(2-farbe.webp); --licht: url(2-licht.webp); --rim: #ffcf6b; }
+.dskin[data-skin='3'] { --farbe: url(3-farbe.webp); --rim: #fff; }
+.dskin[data-skin='4'] { --farbe: url(4-farbe.webp); --licht: url(4-licht.webp); --rim: #a9c0b0; }
+.dskin[data-skin='5'] { --farbe: url(5-farbe.webp); --licht: url(5-licht.webp); --rim: #ff7a2e; }
+.dskin[data-v='2'] { --at: 0 0; }
+.dskin[data-v='5'] { --at: 50% 0; }
+.dskin[data-v='1'] { --at: 100% 0; }
+.dskin[data-v='6'] { --at: 0 100%; }
+.dskin[data-v='3'] { --at: 50% 100%; }
+.dskin[data-v='4'] { --at: 100% 100%; }

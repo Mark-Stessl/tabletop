@@ -3,6 +3,7 @@
 // table still shows what just happened, the controls wait.
 
 import { CoinLine } from '../MatchCoins';
+import { wornDice } from '../profile/dice';
 import { useHolding } from '../../net/loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -547,7 +548,9 @@ function StartRoll({ players, rounds, myId, onDone }: { players: View['players']
                 </span>
                 <span className="flex-1 truncate [font:800_16px/1.2_system-ui,_sans-serif]">{p.name}</span>
                 <motion.span
-                  className="grid [grid-template-columns:repeat(3,_1fr)] size-[44px] p-[7px] rounded-[11px] [background:#fffaf1] [box-shadow:0_0_0_2px_var(--hp-bark),_0_4px_0_var(--hp-bark-2)]"
+                  data-v={face}
+                  data-skin={wornDice(p.id) || undefined}
+                  className="dskin grid [grid-template-columns:repeat(3,_1fr)] size-[44px] p-[7px] rounded-[11px] [background:#fffaf1] [box-shadow:0_0_0_2px_var(--hp-bark),_0_4px_0_var(--hp-bark-2)]"
                   animate={spin ? { rotate: [0, -14, 12, 0], y: [0, -6, 0] } : { rotate: 0, y: 0 }}
                   transition={spin ? { duration: 0.36, repeat: Infinity } : { type: 'spring', duration: 0.45, bounce: 0.5 }}
                   aria-label={spin ? undefined : `${face}`}

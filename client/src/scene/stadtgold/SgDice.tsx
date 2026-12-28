@@ -17,6 +17,7 @@ import { DiceSetController, type DiceHost } from '../dice2/controller';
 import { diceHold, inTray, setTray, trayAt, trayRest } from '../dice2/tray';
 import { loadPhysics } from '../dice2/physics';
 import { DieCoat } from '../dice/coat';
+import { wornDice } from '../../ui/profile/dice';
 
 export const DIE_SIZE = SIZE;
 
@@ -109,7 +110,8 @@ export function SgDice({
   const { gl, camera, scene } = useThree();
   const coats = useMemo(() => Array.from({ length: DICE_COUNT }, () => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera })), [gl, scene, camera]);
   useEffect(() => () => coats.forEach((c) => c.dispose()), [coats]);
-  useEffect(() => coats.forEach((c) => c.set(skin)), [coats, skin]);
+  /** at the start of a match the turn has passed on before the dice rest: they keep their thrower's skin */
+  const wears = useRef<{ coats: DieCoat[]; skin: number } | null>(null);
   const own = useRef<(THREE.Group | null)[]>([]);
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
   /** the camera controls' state before a grab (off in free view), restored on release */
@@ -360,6 +362,12 @@ export function SgDice({
     const pulse = 0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3);
     // hovering dice you may pick up: they lift a hair, as if the hand were already under them
     const lift = active && hovered.current ? 0.05 + 0.02 * Math.sin(state.clock.elapsedTime * 6) : 0;
+    const roll = animator.dice;
+    const wear = roll && !roll.settled && animator.animating ? wornDice(roll.player) : animator.animating && wears.current ? wears.current.skin : skin;
+    if (wears.current?.coats !== coats || wears.current.skin !== wear) {
+      wears.current = { coats, skin: wear };
+      coats.forEach((c) => c.set(wear));
+    }
     for (let i = 0; i < ctl.count; i++) {
       const g = bodies.current[i];
       if (g) {

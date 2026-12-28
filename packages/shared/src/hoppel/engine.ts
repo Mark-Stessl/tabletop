@@ -16,6 +16,7 @@
 // - A player whose rabbits have all fallen is out. If only one player has rabbits left, they win.
 
 import type { Rng } from '../stadtgold/rng';
+import { castLots } from '../lots';
 
 export const PATH_LEN = 24;
 /** position of a rabbit on the acorn (finished) */
@@ -134,15 +135,7 @@ export function createGame(seats: { id: string; name: string; color: string }[],
 
 /** Roll for who starts: highest wins, a tie is rolled again by the tied players only. */
 export function rollForStart(s: State, rng: Rng): { state: State; event: GameEvent } {
-  const rounds: number[][] = [];
-  let tied = s.players.map((_, i) => i);
-  while (tied.length > 1) {
-    const faces = s.players.map((_, i) => (tied.includes(i) ? rng.int(1, 6) : 0));
-    rounds.push(faces);
-    const best = Math.max(...faces);
-    tied = tied.filter((i) => faces[i] === best);
-  }
-  const first = tied[0]!;
+  const { rounds, first } = castLots(s.players.length, rng);
   return { state: { ...s, current: first, startRolls: rounds }, event: { type: 'startRoll', rounds, first: s.players[first]!.id } };
 }
 

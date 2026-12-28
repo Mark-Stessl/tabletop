@@ -73,6 +73,8 @@ interface DiceProps {
   canRoll?: boolean;
   /** the dice skin of the player whose turn it is; 0 = this game's own die */
   skin?: number;
+  /** the skin of whoever threw it: at the start of a match the turn has passed on before the die rests */
+  skinOf?: (color: Color) => number;
   /** legacy, unused: taps on the die throw it automatically */
   onRoll?: () => void;
   myColor?: Color | null;
@@ -105,6 +107,7 @@ export function Dice({
   onDicePose,
   subscribeDicePose,
   skin = 0,
+  skinOf,
 }: DiceProps) {
   const group = useRef<THREE.Group>(null);
   const pipGroup = useRef<THREE.Group>(null);
@@ -116,7 +119,7 @@ export function Dice({
   const { gl, camera, scene } = useThree();
   const coat = useMemo(() => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }), [gl, scene, camera]);
   useEffect(() => () => coat.dispose(), [coat]);
-  useEffect(() => coat.set(skin), [coat, skin]);
+  const wears = useRef<{ coat: DieCoat; skin: number } | null>(null);
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
   const interactive = !!onThrow;
 
@@ -289,6 +292,12 @@ export function Dice({
     g.position.copy(ctl.pos);
     g.quaternion.copy(ctl.quat);
     pipGroup.current?.quaternion.copy(ctl.pip);
+    const thrown = animator.dice && skinOf?.(animator.dice.color);
+    const wear = thrown ?? (animator.busy && wears.current ? wears.current.skin : skin);
+    if (wears.current?.coat !== coat || wears.current.skin !== wear) {
+      wears.current = { coat, skin: wear };
+      coat.set(wear);
+    }
     coat.tick(dt);
     if (body.current && own.current) {
       body.current.visible = own.current.visible = coat.cover < 1;
