@@ -532,7 +532,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
       const [halfW, halfH] = [w.offsetWidth / 2, w.offsetHeight / 2];
       x = Math.max(halfW + 8, Math.min(el.clientWidth - halfW - 8, x));
       y = Math.max(halfH + 44, y);
-      w.style.transform = `translate(${x}px,${y - 34 * out(k)}px) translate(-50%,-50%) scale(${Math.min(1, 0.85 + k)})`;
+      w.style.transform = `translate(${x}px,${y - 58 * out(k)}px) translate(-50%,-50%) scale(${Math.min(1, 0.85 + k)})`;
       w.style.opacity = String(Math.min(1, k * 8, (1 - k) * 4));
     }).then(() => {
       w.remove();
@@ -607,7 +607,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
         haul += points;
         void run(0.6).then(() => stowed(kind === 'gold' || kind === 'balken' ? kind : 'stein'));
         void run(0.5).then(() => {
-          void fill(0.45);
+          void fill(Math.min(0.8, 0.35 + points * 0.09));
           say(`+${points}`, () => above());
         });
         await rain(at, points > 4 ? 20 : points > 1 ? 9 : 5);
@@ -747,9 +747,14 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
       eye.emissiveIntensity = 0.4 + (heap.count / COINS) * 1.6 + Math.sin(time * 2.2) * 0.25;
       const [x, y] = screen(place.localToWorld(v(0, -0.4, D / 2 + 0.1)));
       // never behind the banner at the bottom
-      label.style.transform = `translate(${x}px,${Math.min(y, el.clientHeight - 196 * hudScale(el.clientWidth, el.clientHeight))}px) translate(-50%,-20%)`;
+      label.style.transform = `translate(${x}px,${Math.min(y, el.clientHeight - 150 * hudScale(el.clientWidth, el.clientHeight))}px) translate(-50%,-20%)`;
       label.style.opacity = shown && heap.visible ? '1' : '0';
-      if (sum.textContent !== String(shown)) sum.textContent = String(shown);
+      if (sum.textContent !== String(shown)) {
+        // every step rolls in from below, or from above when it shrinks
+        const from = shown < Number(sum.textContent) ? -0.6 : 0.6;
+        sum.textContent = String(shown);
+        sum.animate([{ transform: `translateY(${from}em) scale(1.25)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+      }
       if (whose.textContent !== owner) whose.textContent = owner;
     },
     dispose() {

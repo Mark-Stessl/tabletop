@@ -1,7 +1,7 @@
 // What lies over the ruin: the room and the rules on one banner, the other buttons on a second one, the dragon's
 // eye between them, the players ranked down the left side, and along the bottom whose turn it is.
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { DH_SEAT_COLORS, drachenhort } from '@tabletop/shared';
@@ -285,10 +285,28 @@ export interface Gain {
   points: number;
 }
 
-const ROW = 72;
+const ROW = 57;
+
+/** the chest closes and its gold flies over (chest.ts): only as it lands (`flown` counts up) do the numbers go up */
+const AT_LAST = 4000;
+const ROLL = { duration: 1000, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' };
+function useLanded(seats: SeatInfo[], gold: boolean, flown: number) {
+  const scores = JSON.stringify(seats.map((s) => s.score));
+  const [landed, setLanded] = useState(scores);
+  useEffect(() => {
+    const t = setTimeout(() => setLanded(scores), gold ? AT_LAST : 0);
+    return () => clearTimeout(t);
+  }, [scores, gold]);
+  const latest = useRef(scores);
+  latest.current = scores;
+  useEffect(() => setLanded(latest.current), [flown]);
+  const list = JSON.parse(landed) as number[];
+  return seats.map((s, i) => ({ ...s, score: list[i] ?? s.score }));
+}
 
 /** everybody at the table, richest first; the rows change places, and a new piece shows up beside its owner */
-export function Ranking({ seats, gain, gold }: { seats: SeatInfo[]; gain: Gain | null; /** the score is treasure, not a number of pieces */ gold: boolean }) {
+export function Ranking({ seats: now, gain, gold, flown }: { seats: SeatInfo[]; flown: number; gain: Gain | null; /** the score is treasure, not a number of pieces */ gold: boolean }) {
+  const seats = useLanded(now, gold, flown);
   const order = [...seats].sort((a, b) => b.score - a.score);
   const top = Math.max(1, ...seats.map((s) => s.score));
   return (
@@ -312,7 +330,7 @@ export function Ranking({ seats, gain, gold }: { seats: SeatInfo[]; gain: Gain |
               </i>
             </span>
             <b>
-              <NumberFlow value={s.score} />
+              <NumberFlow value={s.score} trend={1} transformTiming={ROLL} spinTiming={ROLL} />
             </b>
             {s.open > 0 && gain?.who !== s.id && <span className="dh-rank__open">+{s.open} offen</span>}
             <AnimatePresence>
