@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.98` · 2026-12-28 · Alle: 🔴 **Fix** · Der Würfel im Profil ist sofort da, dreht sich ohne Ruckeln und wechselt ohne Wartezeit
+
+
 # 🚀 `v1.70.97` · 2026-12-28 · Alle: Geschenke, Farben und Samt
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

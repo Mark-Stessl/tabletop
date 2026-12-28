@@ -30,6 +30,17 @@ export const DICE_GAMES = [
 
 export const diceFile = (id: number, layer: 'farbe' | 'licht' | 'stoff' | 'bild') => `${import.meta.env.BASE_URL}dice/${id}-${layer}.webp`;
 
+let pictures: HTMLImageElement[] | undefined;
+/** The small pictures of all dice, unpacked and kept: the profile shows them the moment it opens. */
+export function warmPictures() {
+  pictures ??= DICE.map((_, i) => {
+    const img = new Image();
+    img.src = diceFile(i, 'bild');
+    void img.decode().catch(() => undefined);
+    return img;
+  });
+}
+
 let worn: Record<string, number> = {};
 const listeners = new Set<() => void>();
 /** the looks the room sent: whose die looks how */

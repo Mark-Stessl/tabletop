@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import { signInWithGoogle, useAccount } from '../net/account';
 import { Coin } from './Coin';
 import { Avatar, AVATARS, PROFILE_COLORS } from './profile/avatars';
-import { ProfilePage } from './profile/ProfilePage';
+import { ProfilePage, warmDice } from './profile/ProfilePage';
 import { Gift } from './profile/Gift';
 
 const CHIP =
@@ -44,6 +44,22 @@ export function AccountChip({ onName, card }: { onName: (name: string) => void; 
   /** the Profil button's middle: the page opens out of it */
   const [from, setFrom] = useState<Spot>();
   const name = account.status === 'in' ? account.name : '';
+
+  // in a quiet moment everything for the die in the profile is made ready, so that it is there at the first click
+  const dice = account.status === 'in' && card ? account.dice : -1;
+  useEffect(() => {
+    if (dice < 0) return;
+    const lay = () => warmDice(dice);
+    let idle = 0;
+    const t = setTimeout(() => {
+      if ('requestIdleCallback' in window) idle = requestIdleCallback(lay, { timeout: 2500 });
+      else lay();
+    }, 900);
+    return () => {
+      clearTimeout(t);
+      if (idle) cancelIdleCallback(idle);
+    };
+  }, [dice]);
 
   // the profile name fills the name field once it has loaded
   useEffect(() => {
