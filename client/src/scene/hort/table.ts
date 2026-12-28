@@ -330,7 +330,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, camera);
   }
-  function pick(e: PointerEvent): { i: number; at: THREE.Vector3 } | null {
+  /** the piece under the pointer, `free` if it may be pulled */
+  function pieceAt(e: PointerEvent): { i: number; at: THREE.Vector3; free: boolean } | null {
     point(e);
     const hit = ray.intersectObjects(
       items.flatMap((item) => (item && item.mesh.visible ? [item.mesh] : [])),
@@ -340,7 +341,11 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     let o: THREE.Object3D | null = hit.object;
     while (o && o.userData.piece === undefined) o = o.parent;
     const i = o?.userData.piece as number | undefined;
-    return i !== undefined && allowed.has(i) && items[i]?.body ? { i, at: hit.point } : null;
+    return i !== undefined && items[i]?.body ? { i, at: hit.point, free: allowed.has(i) } : null;
+  }
+  function pick(e: PointerEvent) {
+    const hit = pieceAt(e);
+    return hit?.free ? hit : null;
   }
 
   let hover: number | null = null;
@@ -671,12 +676,17 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     glow(hit?.i ?? null);
     canvas.style.cursor = hit ? 'grab' : '';
   };
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
     const p = press;
     press = null;
     canvas.style.cursor = '';
     if (grab && role === 'mine') return release();
-    if (!p || p.orbit || !placing || role !== 'mine') return;
+    if (!p || p.orbit || role !== 'mine') return;
+    if (!placing) {
+      // a click on a piece that has to stay
+      if (e.type === 'pointerup' && p.button === 0 && mine() && pieceAt(e)?.free === false) refuse();
+      return;
+    }
     if (p.button === 2) quarterTurn();
     else drop();
   };

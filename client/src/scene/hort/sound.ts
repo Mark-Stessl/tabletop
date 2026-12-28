@@ -1,5 +1,6 @@
-// Plays Glutruine's sounds (computed in stones.ts). They go through the app's sound master, so mute and the
-// "Effekte" slider work; the wind under the game follows "Musik".
+// Plays Glutruine's sounds: stones, treasure and turns are computed in stones.ts; the dragon, the blocked move,
+// the victory, the fire and the wind are files in public/glutruine/sound. They go through the app's sound master, so mute and the
+// "Effekte" slider work; fire and wind under the game follow "Musik".
 
 import type { drachenhort } from '@tabletop/shared';
 import { audioOut, getVolumes, subscribeSound } from '../../audio/sound';
@@ -16,8 +17,24 @@ function out() {
 /** worked out by the worker, not yet handed to the browser */
 const made = new Map<string, Float32Array<ArrayBuffer>>();
 const buffers = new Map<string, AudioBuffer>();
+/** Mark's own sounds */
+const FILES = ['growl', 'stare', 'roar', 'refuse', 'horns', 'fire', 'wind'];
+const loading = new Set<string>();
+function fetchFiles(ctx: BaseAudioContext) {
+  for (const name of FILES) {
+    if (buffers.has(name) || loading.has(name)) continue;
+    loading.add(name);
+    fetch(`${import.meta.env.BASE_URL}glutruine/sound/${name}.mp3`)
+      .then((r) => r.arrayBuffer())
+      .then((b) => ctx.decodeAudioData(b))
+      .then((b) => buffers.set(name, b))
+      .catch(() => {})
+      .finally(() => loading.delete(name));
+  }
+}
 let preparing = false;
-function prepare() {
+function prepare(ctx?: BaseAudioContext) {
+  if (ctx) fetchFiles(ctx);
   if (preparing) return;
   preparing = true;
   const worker = new Worker(new URL('./stones.worker.ts', import.meta.url), { type: 'module' });
@@ -110,18 +127,16 @@ export function pulledOut(kind: drachenhort.Kind) {
   playTake(`free-${bodyOf(kind)}-${some()}`, 0.62, vary(0.08));
 }
 
-/** nothing there to lay it on */
-export function refuse() {
-  playTake(`soft-holz-holz-${some()}`, 0.22, 0.8);
-}
+/** that does not go: nothing there to lay it on, or a piece that has to stay */
+export const refuse = () => playTake('refuse', 0.45);
 
 export const rumble = () => playTake('collapse', 0.85, vary(0.06));
 
 // ---------- the dragon ----------
 
-export const growl = () => playTake('growl', 0.5, vary(0.08));
-export const stare = () => playTake('stare', 0.6);
-export const roar = () => playTake('roar', 0.9, vary(0.05));
+export const growl = () => playTake('growl', 0.8, vary(0.05));
+export const stare = () => playTake('stare', 0.8);
+export const roar = () => playTake('roar', 0.9);
 
 // ---------- treasure and turns ----------
 
@@ -130,7 +145,7 @@ export const loot = (points: number) => playTake(`coins-${points > 4 ? 7 : point
 export const found = (what: drachenhort.Find) => playTake(`find-${what}`, 0.6, 1, 0.28);
 export const secured = (points: number) => playTake(`chest-${points > 6 ? 8 : 3}`, 0.6, vary(0.05));
 export const yourTurn = () => playTake('call', 0.4);
-export const fanfare = () => playTake('hoard', 0.65);
+export const fanfare = () => playTake('horns', 0.5);
 
 /** a piece dragged through the ruin: `move(speed, kind)` says how fast and what it is */
 export function grinder() {
@@ -187,42 +202,46 @@ export function grinder() {
   };
 }
 
-/** the torches of the yard and a little night wind; returns the off switch */
+/** a loop without a seam: its last moments are faded into its first */
+function seamless(ctx: BaseAudioContext, buffer: AudioBuffer) {
+  const lap = Math.floor(0.6 * buffer.sampleRate);
+  const from = buffer.getChannelData(0);
+  const round = ctx.createBuffer(1, from.length - lap, buffer.sampleRate);
+  const to = round.getChannelData(0);
+  to.set(from.subarray(0, to.length));
+  for (let i = 0; i < lap; i++) to[i] = from[i]! * Math.sqrt(i / lap) + from[to.length + i]! * Math.sqrt(1 - i / lap);
+  return round;
+}
+
+/** the torches of the yard and the wind through the ruin; returns the off switch */
 export function startWind(): () => void {
   const a = audioOut();
   if (!a) return () => {};
-  prepare();
   const { ctx } = a;
-  const wind = ctx.createBufferSource();
-  wind.buffer = a.noise;
-  wind.loop = true;
-  const f = ctx.createBiquadFilter();
-  f.type = 'lowpass';
-  f.frequency.value = 260;
-  const gust = ctx.createOscillator();
-  gust.frequency.value = 0.07;
-  const depth = ctx.createGain();
-  depth.gain.value = 90;
-  gust.connect(depth).connect(f.frequency);
-  const soft = ctx.createGain();
-  soft.gain.value = 0.5;
+  prepare(ctx);
   const g = ctx.createGain();
   g.gain.value = 0;
-  wind.connect(f).connect(soft).connect(g).connect(a.out);
-  wind.start();
-  gust.start();
-  let fire: AudioBufferSourceNode | null = null;
+  g.connect(a.out);
+  const playing: AudioBufferSourceNode[] = [];
+  const waiting = new Map([['fire', 0.8], ['wind', 1.1]]);
   const light = setInterval(() => {
-    const buffer = bufferOf(ctx, 'fire');
-    if (!buffer) return;
-    clearInterval(light);
-    fire = ctx.createBufferSource();
-    fire.buffer = buffer;
-    fire.loop = true;
-    fire.connect(g);
-    fire.start();
-  }, 500);
-  const level = () => g.gain.setTargetAtTime(document.hidden ? 0 : 0.2 * getVolumes().music, ctx.currentTime, 0.6);
+    for (const [name, loud] of waiting) {
+      const buffer = buffers.get(name);
+      if (!buffer) continue;
+      waiting.delete(name);
+      const src = ctx.createBufferSource();
+      src.buffer = seamless(ctx, buffer);
+      src.loop = true;
+      const own = ctx.createGain();
+      own.gain.setValueAtTime(0, ctx.currentTime);
+      own.gain.linearRampToValueAtTime(loud, ctx.currentTime + 2);
+      src.connect(own).connect(g);
+      src.start();
+      playing.push(src);
+    }
+    if (!waiting.size) clearInterval(light);
+  }, 300);
+  const level = () => g.gain.setTargetAtTime(document.hidden ? 0 : 0.25 * getVolumes().music, ctx.currentTime, 0.6);
   level();
   const unsub = subscribeSound(level);
   document.addEventListener('visibilitychange', level);
@@ -231,6 +250,6 @@ export function startWind(): () => void {
     unsub();
     document.removeEventListener('visibilitychange', level);
     g.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
-    for (const node of [wind, gust, fire]) node?.stop(ctx.currentTime + 1);
+    for (const src of playing) src.stop(ctx.currentTime + 1);
   };
 }
