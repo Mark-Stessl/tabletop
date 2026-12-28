@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.87` · 2026-12-28 · Alle: 🔴 **Fix** · Die Profilseite bleibt gleich groß, wenn du zwischen Avataren, Farben und Würfeln wechselst
+
+
 - `v1.70.86` · 2026-12-28 · Alle: 🔴 **Fix** · Kanonenboot steht mittig, das Wasser an Goldboot, Segelboot und Schlepper ist sauber gezeichnet
 
 - `v1.70.85` · 2026-12-28 · Alle: 🔴 **Fix** · Beim Freischalten eines Avatars sind Risse und Trommeln klarer zu hören

@@ -347,7 +347,9 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                 {/* holds the room of the fullest view, so nothing jumps when the content changes */}
                 <div aria-hidden className="invisible grid content-start gap-[12px] [grid-area:1/1]">
                   <div className="grid grid-cols-7 gap-[6px]">
-                    <span className="aspect-square" />
+                    {AVATAR_SETS.map((s) => (
+                      <span key={s.id} className="aspect-square" />
+                    ))}
                   </div>
                   <div className="h-[13px]" />
                   <div className="grid grid-cols-4 gap-[8px]">

@@ -149,7 +149,7 @@ export function Gift({ me }: { me: Extract<Account, { status: 'in' }> }) {
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.div key={step === 'open' ? 'got' : 'wait'} className="grid justify-items-center gap-[8px]" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: step === 'open' ? 0.35 : 0, duration: 0.3, ease: OUT } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
                       <b className="[font:700_32px/1.1_Georgia,serif]">{step === 'open' ? DICE[GIFT]!.name : 'Willkommen!'}</b>
-                      <span className="opacity-80 [font:500_16px/1.4_var(--font-sans)]">{step === 'open' ? 'Dein Würfel für Flutwacht, Stadtgold und Wolkenkurbel' : 'Schön, dass du ein Konto hast. Klick auf das Geschenk.'}</span>
+                      <span className="opacity-80 [font:500_16px/1.4_var(--font-sans)]">{step === 'open' ? 'Nachtblaues Glas, in dem goldene Sterne funkeln.' : 'Schön, dass du ein Konto hast. Klick auf das Geschenk.'}</span>
                       {step === 'open' && (
                         <span className="pointer-events-auto mt-[8px] flex gap-[12px]">
                           <button type="button" className={`${GO} text-[#3a2206] [background:linear-gradient(#ffeb9c,#ffc53a_55%,#d68a0e)] [box-shadow:0_4px_0_#7a4a08] active:[box-shadow:0_0_0_#7a4a08]`} onClick={() => (void saveLook({ dice: GIFT }), setShow(false))}>

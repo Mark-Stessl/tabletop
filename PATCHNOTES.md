@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Die Profilseite bleibt gleich groß, wenn du zwischen Avataren, Farben und Würfeln wechselst <sub>v1.70.87</sub>
 - 🔴 Kanonenboot steht mittig, das Wasser an Goldboot, Segelboot und Schlepper ist sauber gezeichnet <sub>v1.70.86</sub>
 - 🔴 Beim Freischalten eines Avatars sind Risse und Trommeln klarer zu hören <sub>v1.70.85</sub>
 - 🟢 Eigene Sounds für gekaufte Farben, gekaufte Würfel und das Willkommensgeschenk <sub>v1.70.84</sub>
