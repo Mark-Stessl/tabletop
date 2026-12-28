@@ -1217,6 +1217,7 @@ window.boot = async function (T, K, offline = false) {
         fly.innerHTML = '<span class="cube">' + Array.from({ length: 6 }, (_, j) => pips[(roll[i] - 1 + j) % 6].replace('class="die"', 'class="die dskin" data-v="' + (((roll[i] - 1 + j) % 6) + 1) + '"' + (skin ? ' data-skin="' + skin + '"' : ''))).join('') + '</span>';
         slot.append(fly);
         at(k * 130, () => dieSound(inIt.length));
+        at(k * 130 + 1000, () => parent.dieBurst?.(slot, skin));
       });
       at((inIt.length - 1) * 130 + 1500, () => {
         cards.forEach((v, i) => v.classList.toggle('out', !top.includes(i)));

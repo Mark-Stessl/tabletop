@@ -232,6 +232,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
         const [x, y] = LIE[roll[i] - 1], rest = `rotateX(${x}deg) rotateY(${y}deg)`;
         $('.cube3', die).style.transform = rest;
         play($('.cube3', die), [{ transform: `rotateX(${x + 720 + 90 * side}deg) rotateY(${y - side * 540}deg)` }, { transform: rest }], { duration: 1150, delay, easing: 'cubic-bezier(.2,.65,.35,1)' });
+        setTimeout(() => parent.dieBurst?.(die, state.dice?.[players[i].id]), delay + 1150 * 0.64);
         // falls, jumps twice and stays; it grows instead of fading in, see-through things are drawn flat
         play(die, [{ translate: side * 60 + 'px -13em', scale: 0.01, easing: 'cubic-bezier(.5,0,.9,.6)' }, { scale: 1, offset: 0.14, easing: 'linear' }, { translate: side * 26 + 'px 0', scale: 1, offset: 0.3, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side * 12 + 'px -2.6em', offset: 0.47, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: side * 4 + 'px 0', offset: 0.64, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side + 'px -.7em', offset: 0.75, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: '0 0', offset: 0.86 }, { translate: '0 0' }], { duration: 1150, delay, easing: 'linear' });
       });

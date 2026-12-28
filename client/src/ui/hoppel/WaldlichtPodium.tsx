@@ -40,7 +40,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  const ctx=cn.getContext('2d')!
  for(const [i,c] of ['#502309','#ffe1a0',['#ffbd23','#bfd4d9','#e4843d'][rank]!].entries()){
  ctx.fillStyle=c;ctx.beginPath();ctx.arc(96,96,95-i*9,0,2*pi);ctx.fill()}
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='1000 124px Georgia';ctx.fillStyle='#653217';ctx.fillText(String(rank+1),96,96)
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 128px "Palatino Linotype", Palatino, Cambria, serif';ctx.fillStyle='#653217';const t=String(rank+1),b=ctx.measureText(t);ctx.fillText(t,96+(b.actualBoundingBoxLeft-b.actualBoundingBoxRight)/2,96+(b.actualBoundingBoxAscent-b.actualBoundingBoxDescent)/2)
  const map=new T.CanvasTexture(cn);map.colorSpace=T.SRGBColorSpace;maps.push(map)
  const mat=new T.MeshBasicMaterial({map,transparent:true});materials.set('medal'+rank,mat)
  const size=rank===0?22:17,geo=new T.PlaneGeometry(size,size);owned.add(geo)

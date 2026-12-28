@@ -327,14 +327,3 @@
 .dh-lots li[data-first] .dh-lots__cloth::before { background: #fff0b0; }
 .dh-lots .dh-rank__face { width: 72px; height: 72px; }
 .dh-lots b { max-width: 100%; font-size: 18px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dh-die { display: block; width: 72px; height: 72px; perspective: 560px; }
-.dh-die > span, .dh-die > span > span { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
-.dh-die > span { transform: rotateX(-16deg) rotateY(-18deg); }
-.dh-die .dskin { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 9px; border-radius: 11px; backface-visibility: hidden; background: radial-gradient(circle at 34% 28%, #d8c7a4, #a08a66); box-shadow: inset 0 0 0 2px #6d5838, inset 0 -5px 10px #4a371c66; }
-.dh-die i { width: 13px; height: 13px; place-self: center; border-radius: 50%; background: #5f0d18; box-shadow: inset 0 2px 2px #0009; }
-.dh-die .dskin:nth-child(1) { transform: translateZ(36px); }
-.dh-die .dskin:nth-child(2) { transform: rotateY(90deg) translateZ(36px); }
-.dh-die .dskin:nth-child(3) { transform: rotateX(90deg) translateZ(36px); }
-.dh-die .dskin:nth-child(4) { transform: rotateX(-90deg) translateZ(36px); }
-.dh-die .dskin:nth-child(5) { transform: rotateY(-90deg) translateZ(36px); }
-.dh-die .dskin:nth-child(6) { transform: rotateY(180deg) translateZ(36px); }

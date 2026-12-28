@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { compiled } from '../bites';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { DieSparks } from './sparks';
 import { diceFile } from '../../ui/profile/dice';
 
 const FADE_S = 0.45;
@@ -73,6 +74,8 @@ export class DieCoat {
   private want = 0;
   private geo: THREE.BufferGeometry;
   private dead = false;
+  /** what flies off when it is thrown; not for a die that only lies on show */
+  private sparks: DieSparks | null = null;
 
   constructor(
     private gl: THREE.WebGLRenderer,
@@ -82,8 +85,11 @@ export class DieCoat {
     private place?: { scene: THREE.Scene; camera: THREE.Camera },
     /** skins once made are kept, for a die that changes between them all the time */
     private keep = false,
+    /** the games throw it */
+    sparks = false,
   ) {
     this.geo = skinGeometry(size * 1.006, radius);
+    if (sparks && place) place.scene.add((this.sparks = new DieSparks(size)).group);
   }
 
   /** loads a skin and gets it ready to be drawn; with `keep` only once */
@@ -108,7 +114,10 @@ export class DieCoat {
     const mesh: Mesh = new THREE.Mesh(this.geo, m);
     mesh.castShadow = mesh.receiveShadow = true;
     // without the wait the first frame with a new skin would stutter
-    if (this.place) await compiled(this.gl, mesh, this.place.camera, this.place.scene);
+    if (this.place) {
+      this.sparks?.ready(this.gl, this.place.camera, this.place.scene);
+      await compiled(this.gl, mesh, this.place.camera, this.place.scene);
+    }
     // one picture per frame goes to the graphics card
     if (this.keep) for (const t of [maps.map, maps.stoff, maps.licht]) if (t && !this.dead) {
       this.gl.initTexture(t);
@@ -121,6 +130,7 @@ export class DieCoat {
   set(id: number, now = false) {
     if (id === this.want || !(id === 0 || LOOK[id])) return;
     this.want = id;
+    this.sparks?.wear(id);
     if (!id) return;
     const show = (mesh: Mesh) => {
       if (this.dead || this.want !== id) return void (this.keep || mesh.material.dispose());
@@ -142,6 +152,7 @@ export class DieCoat {
   }
 
   tick(dt: number) {
+    this.sparks?.tick(dt, this.group);
     const step = Math.min(dt, 0.05) / FADE_S;
     const top = this.stack.at(-1);
     if (top && top.id === this.want) {
@@ -166,6 +177,7 @@ export class DieCoat {
   }
   dispose() {
     this.dead = true;
+    this.sparks?.dispose();
     while (this.stack.length) this.drop(0);
     this.done.forEach((mesh) => mesh.material.dispose());
     this.geo.dispose();

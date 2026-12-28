@@ -728,7 +728,7 @@ function dice23(list,winner){
   const [x,y]=REST23[list[i].v-1],end='translateY(0px) rotateX('+x+'deg) rotateY('+y+'deg) rotateZ(0deg)'
   cube.style.transform=end
   if(!still)cube.animate([{transform:'translateY(-90px) rotateX('+(x-720)+'deg) rotateY('+(y-540)+'deg) rotateZ(200deg)'},{transform:end}],{duration:1500,delay:i*110,easing:'cubic-bezier(.2,.75,.25,1)',fill:'backwards'})
-  setTimeout(()=>fx('tap',.5),still?0:1150+i*110)
+  setTimeout(()=>{fx('tap',.5);parent.dieBurst?.(cube.closest('.die23'),list[i].skin)},still?0:1150+i*110)
  })
  setTimeout(()=>{
   if(!d.isConnected)return

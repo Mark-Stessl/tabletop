@@ -12,6 +12,8 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Würfel im Startwurf sind immer dreidimensional, Zahlen stehen überall gerade <sub>v1.70.113</sub>
+- 🟢 Würfel-Skins haben beim Werfen eigene Effekte: Sternenstaub, Bernsteinsplitter, Blasen, Runen und Glut <sub>v1.70.112</sub>
 - 🟢 Für jede gespielte Partie gibt es Münzen: gegen Bots mindestens 1, mit echten Mitspielern mindestens 3 <sub>v1.70.111</sub>
 - 🟢 Dein Würfel-Skin ist auch beim Würfeln um den Start zu sehen <sub>v1.70.110</sub>
 - 🔴 Der Würfel im Profil ist sofort da, dreht sich ohne Ruckeln und wechselt ohne Wartezeit <sub>v1.70.98</sub>
@@ -27,6 +29,7 @@
 
 <p><img src="docs/patch/flutwacht.svg" width="100%" alt="Flutwacht"></p>
 
+- 🔴 Eine Sechs auf der Möwe gibt zwei weitere Würfe, Häfen und Ziele im Kartenbild sitzen richtig <sub>v1.70.114</sub>
 - 🔴 Changing between Seekarte and Hafenstadt in the lobby no longer stutters <sub>v1.70.106</sub>
 - 🟢 Neue Karte Hafenstadt statt des Holzbretts – Boote hüpfen über den Kai, Rausgeworfene fliegen ins Hafenbecken, für 4 und 6 Spieler <sub>v1.70.102</sub>
 - 🔴 Rausgeworfene Boote segeln ruckelfrei nach Hause, Wörter auf den Feldern berühren den Rand nicht mehr <sub>v1.70.100</sub>

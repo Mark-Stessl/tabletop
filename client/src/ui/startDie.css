@@ -1,0 +1,13 @@
+.sdie { display: block; width: var(--s); height: var(--s); perspective: calc(var(--s) * 7.8); }
+.sdie > span, .sdie > span > span { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.sdie > span { transform: rotateX(-16deg) rotateY(-18deg); }
+.sdie .dskin { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 12.5%; border-radius: calc(var(--s) * 0.15); backface-visibility: hidden; background: radial-gradient(circle at 34% 28%, #d8c7a4, #a08a66); box-shadow: inset 0 0 0 2px #6d5838, inset 0 -5px 10px #4a371c66; }
+.sdie i { width: calc(var(--s) * 0.18); height: calc(var(--s) * 0.18); place-self: center; border-radius: 50%; background: #5f0d18; box-shadow: inset 0 2px 2px #0009; }
+.sdie .dskin:nth-child(1) { transform: translateZ(calc(var(--s) / 2)); }
+.sdie .dskin:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+.sdie .dskin:nth-child(3) { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
+.sdie .dskin:nth-child(4) { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+.sdie .dskin:nth-child(5) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+.sdie .dskin:nth-child(6) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.sdie--hoppel .dskin { background: #fffaf1; box-shadow: inset 0 0 0 2px #8a5230, inset 0 -3px 6px #a8703a55; }
+.sdie--hoppel i { background: #4a2611; box-shadow: none; }
