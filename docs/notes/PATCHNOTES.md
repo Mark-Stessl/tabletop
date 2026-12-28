@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.61` · 2026-12-28 · Glutruine: 🟢 **Neu** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, Bannern und Nachthimmel mit Mond, Sternen und Sternschnuppen
+
+
 # 🚀 `v1.70.60` · 2026-12-28 · Alle: Ballons, Beute und Drachen
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

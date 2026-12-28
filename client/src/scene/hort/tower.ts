@@ -4,6 +4,7 @@
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { CoefficientCombineRule } from '@dimforge/rapier3d-compat';
 import { drachenhort } from '@tabletop/shared';
+import { GROUND, PILLAR, PILLARS, STAGE } from './yard';
 
 type Rapier = typeof RAPIER_NS;
 type Vec = drachenhort.Vec;
@@ -22,7 +23,13 @@ export function createWorld(R: Rapier) {
   const world = new R.World({ x: 0, y: -GRAVITY, z: 0 });
   world.timestep = DT;
   world.integrationParameters.numSolverIterations = 10;
-  world.createCollider(R.ColliderDesc.cuboid(30, 0.5, 30).setTranslation(0, -0.5, 0).setFriction(0.8));
+  const solid = (shape: RAPIER_NS.ColliderDesc, x: number, y: number, z: number) => world.createCollider(shape.setTranslation(x, y, z).setFriction(0.8));
+  // the ruin stands on a plain slab; round it the stage and its steps go down to the yard, and rubble tumbles down them
+  solid(R.ColliderDesc.cuboid(4.9, 0.5, 4.9), 0, -0.5, 0);
+  const thick = 1.5;
+  for (let k = 0; k < STAGE.steps; k++) solid(R.ColliderDesc.cylinder(thick, STAGE.r + k * STAGE.run), 0, -k * STAGE.rise - thick - 0.005, 0);
+  solid(R.ColliderDesc.cuboid(60, 0.5, 60), 0, GROUND - 0.5, 0);
+  for (const p of PILLARS) solid(R.ColliderDesc.cylinder(1, PILLAR.half), p.x, PILLAR.top - 1, p.z);
   return world;
 }
 

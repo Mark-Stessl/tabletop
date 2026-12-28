@@ -48,7 +48,9 @@ interface Item {
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
 const ORBIT_START = 6;
 /** how far away the camera starts */
-const START = 28;
+const START = 31;
+/** and how far above the horizon: low enough to see the castle wall and the sky */
+const PITCH = 0.25;
 /** how long the dragon looks, in seconds */
 const LOOK = 2.2;
 
@@ -319,17 +321,21 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   // ---------- the camera ----------
 
   let yaw = 0.7;
-  let pitch = 0.42;
+  let pitch = PITCH;
+  /** while a piece is laid down it looks from further above, so the top of the ruin lies open to the hand */
+  let raised = 0;
   let dist = START;
   let lookY = 3.2;
   const topOfRuin = () => Math.max(1, ...items.map((item, i) => (item && item.mesh.visible && pieces[i]!.layer >= 0 ? item.mesh.position.y : 0))) + 0.4;
   function aim(dt: number) {
     const wide = Math.max(1, 1.25 / camera.aspect);
+    raised += ((placing && role === 'mine' ? Math.max(0, 0.45 - pitch) : 0) - raised) * Math.min(1, dt * 4);
+    const tilt = pitch + raised;
     lookY += (topOfRuin() * 0.52 + 0.7 - lookY) * Math.min(1, dt * 2);
     // the ground trembles under the dragon
     const shake = rage === null ? 0 : Math.max(0, 1 - rage / 1.6) * 0.22;
     const sway = Math.sin(time * 47) * shake;
-    camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist * wide + sway, lookY + Math.sin(pitch) * dist * wide + Math.sin(time * 61) * shake, Math.cos(yaw) * Math.cos(pitch) * dist * wide - sway);
+    camera.position.set(Math.sin(yaw) * Math.cos(tilt) * dist * wide + sway, lookY + Math.sin(tilt) * dist * wide + Math.sin(time * 61) * shake, Math.cos(yaw) * Math.cos(tilt) * dist * wide - sway);
     camera.lookAt(sway * 0.5, lookY, 0);
   }
   const size = () => {
@@ -674,7 +680,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       press.orbit ||= Math.hypot(e.clientX - press.x, e.clientY - press.y) > ORBIT_START;
       if (press.orbit) {
         yaw -= (e.clientX - press.lastX) * 0.007;
-        pitch = THREE.MathUtils.clamp(pitch + (e.clientY - press.lastY) * 0.005, 0.16, 1.2);
+        pitch = THREE.MathUtils.clamp(pitch + (e.clientY - press.lastY) * 0.005, 0.05, 1.2);
         press.lastX = e.clientX;
         press.lastY = e.clientY;
         return;
@@ -716,7 +722,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   const onWheel = (e: WheelEvent) => {
     const px = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
     if (placing && role === 'mine') return turnBy(px * 0.0022);
-    dist = THREE.MathUtils.clamp(dist + px * 0.014, 13, 34);
+    dist = THREE.MathUtils.clamp(dist + px * 0.014, 13, 36);
   };
   const onKey = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
@@ -1116,8 +1122,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       flying.splice(k, 1);
     }
     showGhost();
-    flicker(time);
     aim(dt);
+    flicker(time, camera.position);
     camera.updateMatrixWorld();
     if (game) chest.step(dt, time, role === 'mine' ? 'Deine offene Beute' : `Offene Beute von ${game.players[game.current]!.name}`, emptied === game.seq || falling !== null || rage !== null ? null : game.haul);
     renderer.render(scene, camera);
@@ -1154,7 +1160,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     },
     resetCamera() {
       yaw = 0.7;
-      pitch = 0.42;
+      pitch = PITCH;
       dist = START;
     },
     dispose() {
