@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import sql from '../../../../supabase/shop.sql?raw';
-import { AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, SHOP_SETS } from './avatars';
+import { AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, SHOP_SETS, inShop } from './avatars';
 
 // the database stores only the index: these must not move, and must stay inside its limits
 describe('profile catalogue', () => {
@@ -38,7 +38,7 @@ describe('shop list', () => {
     expect(read((sql.match(/^--.*$/gm) ?? []).join('\n'))).toEqual(priced('donnerbalken'));
   });
   it('sells exactly the figures of the shop sets, at the same prices', () => {
-    const shown = AVATARS.filter((a) => SHOP_SETS.includes(a.set) && a.price > 0).map((a) => [a.index, a.price]);
+    const shown = AVATARS.filter((a) => inShop(a) && a.price > 0).map((a) => [a.index, a.price]);
     expect(rows).toEqual(shown);
     expect(rows.length).toBeGreaterThan(0);
   });

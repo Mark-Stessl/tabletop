@@ -6,6 +6,12 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+- 🟡 **Seeschlacht** · Kapitän, Anker und Leuchtturm neu gezeichnet; gesperrte Avatare sind hier und in Farbblitz wieder nur als Umriss zu sehen <sub>v1.70.67</sub>
+- 🟢 **Glutruine** · Acht Avatare: fünf Drachen, Goldstein, Fackel und Drachenei <sub>v1.70.66</sub>
+- 🟢 **Flutwacht** · Acht neue Avatare von der Seekarte: Segelboot, Rettungsring, Schlepper, Möwe, Kanone, Rückenwind, Strömung und Goldboot <sub>v1.70.65</sub>
+
 <p><a href="docs/pages/patch-v1-70-64.md"><img src="docs/pages/patch-v1-70-64.svg" width="100%" alt="Alle: Ballons, Beute und eine Burg bei Nacht"></a></p>
 
 <p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>

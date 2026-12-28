@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { buyAvatar, cleanName, deleteAccount, saveLook, saveProfileName, signOut, type Account } from '../../net/account';
 import { saveName } from '../../net/session';
 import { Coin } from '../Coin';
-import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY, SHOP_SETS } from './avatars';
+import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY, inShop } from './avatars';
 
 type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
 /** a locked thing the player is looking at */
@@ -70,7 +70,7 @@ const PIECES_ART = `url("data:image/svg+xml,${encodeURIComponent(
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
 /** each game's category tile: its colour and the figure that stands for it */
 const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEntries(
-  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], donnerbalken: ['#9c3b2b', 0], krone: ['#3b4d8f', 0], wolkenkurbel: ['#3a4f9a', 0], crocodoc: ['#2f8f6a', 0], zinnenwacht: ['#6c747c', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
+  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], donnerbalken: ['#9c3b2b', 0], krone: ['#3b4d8f', 0], wolkenkurbel: ['#3a4f9a', 0], glutruine: ['#7d2430', 0], crocodoc: ['#2f8f6a', 0], zinnenwacht: ['#6c747c', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
     ([id, [color, n]]) => [id, { color, icon: AVATAR_SETS.find((s) => s.id === id)!.items[n]!.index }],
   ),
 );
@@ -221,7 +221,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   animate={{ scale: 1, rotate: 0 }}
                   transition={SOFT}
                 >
-                  <Avatar index={peekAvatar?.index ?? me.avatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round ? 'size-full !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.round ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
+                  <Avatar index={peekAvatar?.index ?? me.avatar} shadow={!!peekAvatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round && !peekAvatar?.shape ? 'size-full !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.round && !peekAvatar.shape ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
                 </motion.div>
                 <div className="mt-[14px] h-[30px] w-[min(210px,100%)] rounded-[50%] [background:radial-gradient(#000a,#0000_70%)]" />
 
@@ -233,13 +233,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                           {peekAvatar ? RARITY[peekAvatar.rarity].name : 'Farbe'}
                         </span>
                         <span className="[font:700_22px/1.1_Georgia,serif]">{peekAvatar?.name ?? peekColor?.name}</span>
-                        {!(peek.kind === 'avatar' && SHOP_SETS.includes(peekAvatar!.set)) && (
+                        {!(peek.kind === 'avatar' && inShop(peekAvatar!)) && (
                           <span className="inline-flex items-center gap-[6px] [color:#ffe38a] [font:800_16px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]">
                             <Coin className="size-[20px]" />
                             {peekAvatar?.price ?? peekColor?.price}
                           </span>
                         )}
-                        {peek.kind === 'avatar' && SHOP_SETS.includes(peekAvatar!.set) ? (
+                        {peek.kind === 'avatar' && inShop(peekAvatar!) ? (
                           <button
                             type="button"
                             disabled={buying || me.coins < peekAvatar!.price}
@@ -347,7 +347,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                                   title={a.name}
                                   onClick={() => pickAvatar(a.index)}
                                 >
-                                  <Avatar index={a.index} className={`${a.round ? FILL : 'size-[78%]'} ${locked(a) ? (a.round ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
+                                  <Avatar index={a.index} shadow={locked(a)} className={`${a.round && !(locked(a) && a.shape) ? FILL : 'size-[78%]'} ${locked(a) ? (a.round && !a.shape ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
                                   {locked(a) && <Lock />}
                                   {locked(a) && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
                                 </button>
