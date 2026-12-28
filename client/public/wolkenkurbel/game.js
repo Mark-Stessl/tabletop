@@ -1141,9 +1141,9 @@ let RoundedBox = class extends BoxGeometry {
   }
   // ---- the die can be picked up and thrown: from its tray or out of the balloon
   let grab = null;
-  let mayThrow = () => canAct() && !dialog.open && active !== CARD.sun && active !== CARD.exact;
+  let mayThrow = () => canAct() && !aim && !dialog.open && active !== CARD.sun && active !== CARD.exact;
   function roll() {
-    canAct() && !dialog.open && send({ type: "roll" });
+    canAct() && !aim && !dialog.open && send({ type: "roll" });
   }
   function overBoard(x, y, out) {
     let e = new Raycaster();
@@ -1224,7 +1224,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!drawn) drawn = true, post("ready");
   }
   var COLORS = K.colors;
-  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Schützt bis zum nächsten eigenen Zug vor Diebstahl und Magnetkran."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zur nächsten Versorgungskiste und ziehe eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."]];
+  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Schützt bis zum nächsten eigenen Zug vor Diebstahl, Magnetkran und Goldmagnet."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zur nächsten Versorgungskiste und ziehe eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."], ["🧲", "Goldmagnet", "Ziehe einen Gegner 3 Felder zurück. Das Feld dort wirkt sofort auf ihn."]];
   var dialog = $("#modal");
   var held = null;
   function openDialog(i, e, t, n = false) {
@@ -1382,9 +1382,9 @@ let RoundedBox = class extends BoxGeometry {
       p.mesh.position.copy(s.at), p.mesh.scale.setScalar(s.size);
     }), zoom > 1 && players[current] && focus.copy(world.points[players[current].pos]);
   }
-  var deck = "deck", choice = $("#reveal"), handBox = $("#hand"), ART = ['<path d="M17 49a33 33 0 0 1 66 0Q72 40 62 49Q50 40 38 49Q28 40 17 49" fill="#fc5952"/><path d="M38 49Q37 27 50 16Q63 27 62 49Q50 40 38 49" fill="#ffefac"/><path d="M17 49L45 80M38 49L48 80M62 49L52 80M83 49L55 80" fill="none"/><rect x="40" y="71" width="20" height="14" rx="4"/>', [0, 120, 240].map((i) => '<path transform="rotate(' + i + ' 50 50)" d="M45 51Q16 14 56 10Q75 8 54 51" fill="#caf7fe"/>').join("") + '<circle cx="50" cy="50" r="13"/>', '<path d="M15 22H37V55A13 13 0 0 0 63 55V22H85V55A35 35 0 0 1 15 55Z" fill="#f3514b"/><path d="M15 22H37V38H15ZM63 22H85V38H63Z" fill="#edf9ff"/>', '<path d="M71 12Q44 8 44 39L14 69Q6 84 26 86L59 54Q89 56 87 27L70 40L58 29Z" fill="#cfe9ff"/><circle cx="23" cy="75" r="4"/>', '<path d="M14 48Q3 32 25 29Q33 5 56 21Q73 13 76 31Q102 39 82 54H20Z" fill="#b3d2ff"/><path d="M48 38H71L53 58H64L32 92L42 64H30Z"/>', '<path d="M8 41L44 10V29Q102 22 83 77Q76 92 44 87V68Q80 66 62 51L44 50V69Z"/>', '<circle cx="50" cy="50" r="35" fill="#f6ad4d"/><circle cx="50" cy="50" r="26" fill="#234260"/><path d="M27 50H73M50 27V73" stroke="#90dced"/><path d="M30 70L42 42L70 30L58 58Z"/><circle cx="50" cy="50" r="5" fill="#e93b50"/>', '<path d="M20 78L79 25M21 25L79 78" stroke="#fff4dd" stroke-width="10"/><path d="M35 69Q2 36 42 21Q85 12 78 55L65 67V81H35Z" fill="#fff5c9"/><circle cx="38" cy="51" r="7" fill="#282644"/><path d="M53 45L70 51L63 61L54 57ZM44 73V81M56 73V81" fill="#282644"/><path d="M20 40Q41 -3 77 30L88 20L83 43L68 36Z" fill="#eb4d58"/>', '<path d="M50 10Q70 24 85 22Q91 74 50 90Q9 74 15 22Q30 24 50 10"/><path d="M50 20L75 30Q75 63 50 79Q25 63 25 30Z" fill="#268bcc"/><path d="M50 30L56 45L69 49L56 54L50 68L44 54L31 49L44 45Z"/>', '<path d="M15 40Q16 13 57 16L55 6L84 26L56 45V35Q36 30 15 40M85 60Q84 87 43 84L45 94L16 74L44 55V65Q64 70 85 60" fill="#8affe9"/>', '<path d="M50 5L61 25L83 17L76 40L96 50L76 60L83 83L60 76L50 96L40 76L17 83L24 60L4 50L24 40L17 17L39 25Z"/><circle cx="50" cy="50" r="21" fill="#ff9944"/><path d="M50 31L55 45L69 50L55 55L50 69L45 55L31 50L45 45Z" fill="white"/>', '<path d="M44 30H56V42H72V52H56V74Q67 70 72 63L64 58L87 52L84 77L78 72Q69 85 50 91Q31 85 22 72L16 77L13 52L36 58L28 63Q33 70 44 74V52H28V42H44Z"/><circle cx="50" cy="22" r="13"/><circle cx="50" cy="22" r="5" fill="#4a3459"/>', [0, 1].map((i) => '<g transform="translate(' + (i ? 40 : 10) + " " + (i ? 40 : 12) + ") rotate(" + (i ? 18 : -12) + ' 25 25)"><rect width="50" height="50" rx="10" fill="#fff4d8"/>' + [[13, 13], [37, 13], [37, 37], [13, 37], [25, 25]].slice(0, i ? 5 : 3).map(([e, t]) => '<circle cx="' + e + '" cy="' + t + '" r="3" fill="#214491"/>').join("") + "</g>").join(""), '<circle cx="45" cy="54" r="35" fill="#f34d57"/><circle cx="45" cy="54" r="24" fill="#ffefbd"/><circle cx="45" cy="54" r="12" fill="#fc5450"/><path d="M45 54L81 18M66 33L66 18L81 5V18H94L81 33Z"/>', '<path d="M9 35H48C70 36 63 5 46 20M13 54H74C99 53 89 21 75 36M22 71H56Q75 72 61 85" fill="none" stroke="#cbf6ff" stroke-width="9"/><circle cx="76" cy="70" r="18" fill="#ff4646"/><path d="M67 70H85" stroke="white" stroke-width="6"/>', '<path d="M24 76Q17 17 85 11L77 39L60 49L72 48Q65 74 24 76" fill="#a2ffe4"/><path d="M12 89L70 27" stroke="#ffe8a6" stroke-width="6"/>', '<rect x="12" y="24" width="76" height="54" rx="6" fill="#fff4c9"/><path d="M14 28L50 58L86 28Z"/><circle cx="50" cy="56" r="11" fill="#e64b51"/>', '<path d="M23 27L43 66M52 27L72 66" stroke="#dbfaff" stroke-width="9"/><path d="M9 48H70Q82 48 88 38Q96 58 76 60H16ZM14 69H75Q87 69 91 61Q97 80 78 81H20Z"/>'];
+  var deck = "deck", choice = $("#reveal"), handBox = $("#hand"), ART = ['<path d="M17 49a33 33 0 0 1 66 0Q72 40 62 49Q50 40 38 49Q28 40 17 49" fill="#fc5952"/><path d="M38 49Q37 27 50 16Q63 27 62 49Q50 40 38 49" fill="#ffefac"/><path d="M17 49L45 80M38 49L48 80M62 49L52 80M83 49L55 80" fill="none"/><rect x="40" y="71" width="20" height="14" rx="4"/>', [0, 120, 240].map((i) => '<path transform="rotate(' + i + ' 50 50)" d="M45 51Q16 14 56 10Q75 8 54 51" fill="#caf7fe"/>').join("") + '<circle cx="50" cy="50" r="13"/>', '<path d="M15 22H37V55A13 13 0 0 0 63 55V22H85V55A35 35 0 0 1 15 55Z" fill="#f3514b"/><path d="M15 22H37V38H15ZM63 22H85V38H63Z" fill="#edf9ff"/>', '<path d="M71 12Q44 8 44 39L14 69Q6 84 26 86L59 54Q89 56 87 27L70 40L58 29Z" fill="#cfe9ff"/><circle cx="23" cy="75" r="4"/>', '<path d="M14 48Q3 32 25 29Q33 5 56 21Q73 13 76 31Q102 39 82 54H20Z" fill="#b3d2ff"/><path d="M48 38H71L53 58H64L32 92L42 64H30Z"/>', '<path d="M8 41L44 10V29Q102 22 83 77Q76 92 44 87V68Q80 66 62 51L44 50V69Z"/>', '<circle cx="50" cy="50" r="35" fill="#f6ad4d"/><circle cx="50" cy="50" r="26" fill="#234260"/><path d="M27 50H73M50 27V73" stroke="#90dced"/><path d="M30 70L42 42L70 30L58 58Z"/><circle cx="50" cy="50" r="5" fill="#e93b50"/>', '<path d="M20 78L79 25M21 25L79 78" stroke="#fff4dd" stroke-width="10"/><path d="M35 69Q2 36 42 21Q85 12 78 55L65 67V81H35Z" fill="#fff5c9"/><circle cx="38" cy="51" r="7" fill="#282644"/><path d="M53 45L70 51L63 61L54 57ZM44 73V81M56 73V81" fill="#282644"/><path d="M20 40Q41 -3 77 30L88 20L83 43L68 36Z" fill="#eb4d58"/>', '<path d="M50 10Q70 24 85 22Q91 74 50 90Q9 74 15 22Q30 24 50 10"/><path d="M50 20L75 30Q75 63 50 79Q25 63 25 30Z" fill="#268bcc"/><path d="M50 30L56 45L69 49L56 54L50 68L44 54L31 49L44 45Z"/>', '<path d="M15 40Q16 13 57 16L55 6L84 26L56 45V35Q36 30 15 40M85 60Q84 87 43 84L45 94L16 74L44 55V65Q64 70 85 60" fill="#8affe9"/>', '<path d="M50 5L61 25L83 17L76 40L96 50L76 60L83 83L60 76L50 96L40 76L17 83L24 60L4 50L24 40L17 17L39 25Z"/><circle cx="50" cy="50" r="21" fill="#ff9944"/><path d="M50 31L55 45L69 50L55 55L50 69L45 55L31 50L45 45Z" fill="white"/>', '<path d="M44 30H56V42H72V52H56V74Q67 70 72 63L64 58L87 52L84 77L78 72Q69 85 50 91Q31 85 22 72L16 77L13 52L36 58L28 63Q33 70 44 74V52H28V42H44Z"/><circle cx="50" cy="22" r="13"/><circle cx="50" cy="22" r="5" fill="#4a3459"/>', [0, 1].map((i) => '<g transform="translate(' + (i ? 40 : 10) + " " + (i ? 40 : 12) + ") rotate(" + (i ? 18 : -12) + ' 25 25)"><rect width="50" height="50" rx="10" fill="#fff4d8"/>' + [[13, 13], [37, 13], [37, 37], [13, 37], [25, 25]].slice(0, i ? 5 : 3).map(([e, t]) => '<circle cx="' + e + '" cy="' + t + '" r="3" fill="#214491"/>').join("") + "</g>").join(""), '<circle cx="45" cy="54" r="35" fill="#f34d57"/><circle cx="45" cy="54" r="24" fill="#ffefbd"/><circle cx="45" cy="54" r="12" fill="#fc5450"/><path d="M45 54L81 18M66 33L66 18L81 5V18H94L81 33Z"/>', '<path d="M9 35H48C70 36 63 5 46 20M13 54H74C99 53 89 21 75 36M22 71H56Q75 72 61 85" fill="none" stroke="#cbf6ff" stroke-width="9"/><circle cx="76" cy="70" r="18" fill="#ff4646"/><path d="M67 70H85" stroke="white" stroke-width="6"/>', '<path d="M24 76Q17 17 85 11L77 39L60 49L72 48Q65 74 24 76" fill="#a2ffe4"/><path d="M12 89L70 27" stroke="#ffe8a6" stroke-width="6"/>', '<rect x="12" y="24" width="76" height="54" rx="6" fill="#fff4c9"/><path d="M14 28L50 58L86 28Z"/><circle cx="50" cy="56" r="11" fill="#e64b51"/>', '<path d="M23 27L43 66M52 27L72 66" stroke="#dbfaff" stroke-width="9"/><path d="M9 48H70Q82 48 88 38Q96 58 76 60H16ZM14 69H75Q87 69 91 61Q97 80 78 81H20Z"/>', '<path d="M50 3V11M28 8L32 15M72 8L68 15" stroke="#fff1a7" stroke-width="5"/><path d="M15 22H37V55A13 13 0 0 0 63 55V22H85V55A35 35 0 0 1 15 55Z" fill="#ffc53d"/><path d="M15 22H37V38H15ZM63 22H85V38H63Z" fill="#fffbe6"/><path d="M50 68L54 76L62 79L54 82L50 90L46 82L38 79L46 76Z" fill="#fff"/>'];
   function cardHtml(i) {
-    return '<div class="tarot" style="--h:' + [170, 198, 350, 194, 263, 18, 202, 344, 188, 153, 36, 36, 222, 347, 270, 156, 194, 176][i] + '"><svg viewBox="0 0 120 102" aria-hidden="true"><g fill="#fff1a7"><path d="M14 34l2 5 5 2-5 2-2 5-2-5-5-2 5-2zm86-14 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><circle cx="25" cy="17" r="1.6"/><circle cx="109" cy="55" r="2"/></g><g stroke="#ffdb8d" fill="none"><circle cx="60" cy="50" r="43" stroke-dasharray="1 3" stroke-width="3"/><circle cx="60" cy="50" r="40"/></g><path fill="#fef4d4" d="M0 67Q10 55 18 73Q33 66 41 84L68 91Q80 69 95 78Q100 57 120 65V102H0Z"/><path fill="#a3d8fa" d="M0 78Q10 69 20 82T46 88L72 96Q83 81 99 86Q111 71 120 76V102H0Z"/><g transform="translate(21 10) scale(.78)" fill="#ffce55" stroke="#231d42" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">' + ART[i] + "</g></svg><b>" + CARDS[i][1] + "</b><span>" + CARDS[i][2] + "</span></div>";
+    return '<div class="tarot" style="--h:' + [170, 198, 350, 194, 263, 18, 202, 344, 188, 153, 36, 36, 222, 347, 270, 156, 194, 176, 36][i] + '"><svg viewBox="0 0 120 102" aria-hidden="true"><g fill="#fff1a7"><path d="M14 34l2 5 5 2-5 2-2 5-2-5-5-2 5-2zm86-14 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><circle cx="25" cy="17" r="1.6"/><circle cx="109" cy="55" r="2"/></g><g stroke="#ffdb8d" fill="none"><circle cx="60" cy="50" r="43" stroke-dasharray="1 3" stroke-width="3"/><circle cx="60" cy="50" r="40"/></g><path fill="#fef4d4" d="M0 67Q10 55 18 73Q33 66 41 84L68 91Q80 69 95 78Q100 57 120 65V102H0Z"/><path fill="#a3d8fa" d="M0 78Q10 69 20 82T46 88L72 96Q83 81 99 86Q111 71 120 76V102H0Z"/><g transform="translate(21 10) scale(.78)" fill="#ffce55" stroke="#231d42" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">' + ART[i] + "</g></svg><b>" + CARDS[i][1] + "</b><span>" + CARDS[i][2] + "</span></div>";
   }
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var soft = (x) => (x = Math.min(1, Math.max(0, x)), x * x * x * (x * (6 * x - 15) + 10));
@@ -1470,7 +1470,7 @@ let RoundedBox = class extends BoxGeometry {
   function doing(e) {
     if (e.as !== "play") return { discard: "Abgeworfen", chute: "Sturm abgewehrt", toll: "Durch Luftzoll verloren" }[e.as];
     switch (e.card) {
-      case CARD.crane: return "3 Felder zurück";
+      case CARD.crane: case CARD.magnet: return "3 Felder zurück";
       case CARD.pirates: return "Eine Karte gestohlen";
       case CARD.brake: return "Nächster Wurf −2";
       case CARD.reverse: return e.steps + (e.steps === 1 ? " Feld zurück" : " Felder zurück");
@@ -1552,13 +1552,15 @@ let RoundedBox = class extends BoxGeometry {
   }
   function ownCard(n) {
     let card = hand[n], html = cardHtml(card), ways = used ? [] : K.choices({ current, locks, turn: turnNo, players }, card), buttons = [];
-    let kind = ways[0] && Object.keys(ways[0])[0];
-    for (let w of ways) buttons.push([w === null ? "Spielen" : "target" in w ? "p" + w.target : "field" in w ? "f" + w.field : "−" + w.steps + " · " + fieldName(players[me].pos - w.steps), () => useCard(n, { type: "play", ...w })]);
+    let kind = ways[0] && Object.keys(ways[0])[0], onBoard = ways.length > 0 && [CARD.crane, CARD.magnet, CARD.reverse].includes(card);
+    dropAim();
+    if (onBoard) buttons.push(["Spielen", () => takeAim(n, ways)]);
+    else for (let w of ways) buttons.push([w === null ? "Spielen" : "target" in w ? "p" + w.target : "f" + w.field, () => useCard(n, { type: "play", ...w })]);
     if (used) html += "<p>Du hast schon eine Karte gespielt.</p>";
     else if (!ways.length && card !== CARD.chute) html += card === CARD.slipstream ? "<p>Du liegst schon vorn.</p>" : "<p>Gerade gibt es dafür kein Ziel.</p>";
     if (!used && card !== CARD.chute) buttons.push(["Abwerfen", () => useCard(n, { type: "discard" })]);
     openDialog(CARDS[card][1], html, [...buttons, ["Zurück"]]);
-    cardView(handBox.children[n], used ? "Schon gespielt" : card === CARD.chute ? "Öffnet sich im Sturm" : !ways.length ? "Gerade nicht spielbar" : kind === "target" ? "Wen willst du treffen?" : kind === "field" ? card === CARD.thunder ? "Welcher Ballon?" : "Welcher Sturm?" : kind === "steps" ? "Wie weit zurück?" : "");
+    cardView(handBox.children[n], used ? "Schon gespielt" : card === CARD.chute ? "Öffnet sich im Sturm" : !ways.length ? "Gerade nicht spielbar" : onBoard ? kind === "steps" ? "Danach wählst du das Feld" : "Danach wählst du den Gegner" : kind === "target" ? "Wen willst du treffen?" : kind === "field" ? card === CARD.thunder ? "Welcher Ballon?" : "Welcher Sturm?" : "");
     dialog.dataset.own = "1";
     for (let b of dialog.querySelectorAll(".actions button")) {
       let t = b.textContent;
@@ -1566,7 +1568,6 @@ let RoundedBox = class extends BoxGeometry {
       else if (t === "Spielen") b.className = "los", b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Karte spielen';
       else if (kind === "target") { let p = players[+t.slice(1)]; b.className = "target", b.innerHTML = airship(p.color) + "<b>" + esc(p.name) + "</b><i>" + (p.pos ? "Feld " + p.pos : "Start") + "</i>"; }
       else if (kind === "field") { let f = +t.slice(1); b.className = "target feld", b.innerHTML = "<b>Feld " + f + "</b><i>" + (rides[f] > f ? "+" : "−") + Math.abs(rides[f] - f) + "</i>"; }
-      else if (kind === "steps") { let [n, what] = t.split(" · "); b.className = "target weit", b.innerHTML = "<b>" + n + "</b><i>" + what + "</i>"; }
     }
   }
   // ---- a decision that is open: draw, pick one of two, choose the steps, open the parachute
@@ -1609,14 +1610,44 @@ let RoundedBox = class extends BoxGeometry {
   function markFields(a) {
     let pos = players[me].pos, ways = new Map();
     for (let r of a.options) { let f = Math.min(100, pos + K.stepsFor(active, players[me].wind, r)); ways.has(f) || ways.set(f, r); }
-    goals.replaceChildren(...[...ways].map(([f, r], i) => {
-      let b = document.createElement("button"), kind = f ? kindOf(f) : 0, up = kind === 1 || kind === 2 && locked(f), bad = kind === 2 && !locked(f) || kind === 7 || kind === 8;
-      b.className = bad ? "schlecht" : up || kind === 5 ? "gut" : "", b.style.setProperty("--i", i), b.field = f;
-      b.innerHTML = "<b>" + (f - pos) + "</b><span>" + (f ? "Feld " + f + " · " + fieldName(f) : "Stehen bleiben") + "</span>";
-      b.onclick = () => { if (ask !== a) return; ask = null, pips = Math.min(6, Math.max(1, r)), clearFields(b), send({ type: "steps", n: r }); };
+    lightUp([...ways].map(([f, r]) => ({ f, tag: f - pos, go: (b) => { if (ask !== a) return; ask = null, pips = Math.min(6, Math.max(1, r)), clearFields(b), send({ type: "steps", n: r }); } })));
+  }
+  /** how a field treats whoever lands on it: 1 well, -1 badly */
+  function mood(f) {
+    let kind = f ? kindOf(f) : 0;
+    return kind === 1 && !(locked(f) && active !== CARD.tools) || kind === 2 && locked(f) || kind === 5 ? 1 : kind === 2 || kind === 7 || kind === 8 ? -1 : 0;
+  }
+  /** rings on the board: `f` the field, `tag` on its bubble, `end` where a ride goes on to, `foe` whom it is about */
+  function lightUp(list) {
+    goals.replaceChildren(...list.map(({ f, tag, go, foe, quiet }, i) => {
+      let b = document.createElement("button"), good = quiet ? 0 : mood(f) * (foe ? -1 : 1), same = list.filter((o) => o.f === f), text = quiet ? "Feld " + f + " · ohne Wirkung" : f ? "Feld " + f + " · " + fieldName(f) : "Stehen bleiben";
+      b.className = (good < 0 ? "schlecht" : good > 0 ? "gut" : "") + (foe ? " foe" : ""), b.style.setProperty("--i", i), b.field = f, b.style.setProperty("--up", foe ? same.findIndex((o) => o.foe === foe) : 0);
+      b.innerHTML = "<b>" + (foe ? '<i style="background:' + foe.color + '"></i>' : "") + tag + "</b><span>" + text + "</span>", foe && b.setAttribute("aria-label", foe.name + ": " + text);
+      b.onclick = () => go(b);
       return b;
     })), goals.className = "";
     placeFields();
+  }
+  // ---- a card from my hand that wants a field on the board; until one is clicked it is not played yet
+  var aim = null, giveUp = document.createElement("button");
+  giveUp.id = "doch", giveUp.hidden = true, giveUp.textContent = "Doch nicht", giveUp.onclick = () => dropAim(), $("#table").append(giveUp);
+  addEventListener("keydown", (e) => { aim && e.key === "Escape" && (e.preventDefault(), e.stopImmediatePropagation(), dropAim()); }, true);
+  async function takeAim(n, ways) {
+    if (!canAct()) return;
+    let card = hand[n], pos = players[me].pos, mine = aim = {};
+    held = null, says = [card === CARD.reverse ? "Klick auf das Feld, auf das du zurück willst." : "Klick auf den Gegner, den du zurückziehst."], refresh();
+    if (strayed() && (cameraHome(), await pause(500), aim !== mine)) return;
+    giveUp.hidden = false;
+    let play = (w) => (b) => { if (aim !== mine || !canAct()) return; aim = null, giveUp.hidden = true, clearFields(b), useCard(n, { type: "play", ...w }); };
+    lightUp(ways.map((w) => {
+      if ("steps" in w) return { f: pos - w.steps, tag: "−" + w.steps, go: play(w) };
+      let foe = players[w.target], f = K.pulledTo(foe.pos), end = card === CARD.magnet ? K.restFrom({ locks, turn: turnNo }, f) : f;
+      return { f, foe, quiet: card === CARD.crane, tag: esc(foe.name.replace(/^Bot /, "")) + (end === f ? "" : " → " + end), go: play(w) };
+    }));
+  }
+  function dropAim() {
+    if (!aim) return;
+    aim = null, giveUp.hidden = true, clearFields(), says = [], refresh();
   }
   function clearFields(b) {
     if (!goals.children.length || goals.className) return;
@@ -1624,14 +1655,14 @@ let RoundedBox = class extends BoxGeometry {
   }
   function placeFields() {
     for (let b of goals.children) {
-      let c = world.points[b.field], q = [-1, 1].flatMap((x) => [-1, 1].map((z) => vec(c.x + x * 0.5, c.y, c.z + z * 0.5).project(camera))), x = q.map((v) => innerWidth * (1 + v.x) / 2), y = q.map((v) => innerHeight * (1 - v.y) / 2), l = Math.min(...x), t = Math.min(...y);
+      let c = world.points[b.field], q = [-1, 1].flatMap((x) => [-1, 1].map((z) => vec(c.x + x * 0.5, c.y, c.z + z * 0.5).project(camera))), x = q.map((v) => innerWidth * (1 + v.x) / 2), y = q.map((v) => innerHeight * (1 - v.y) / 2), t = Math.min(...y), l = Math.min(...x);
       Object.assign(b.style, { left: l + "px", top: t + "px", width: Math.max(...x) - l + "px", height: Math.max(...y) - t + "px" });
     }
   }
   world.tick.push(placeFields);
   /** takes an open question off the table: it is answered, or somebody else went on for me */
   function closeAsk() {
-    ask = null, takeNow = null, takeButton.hidden = true, clearFields(), world && (world.wait = false);
+    ask = null, aim = null, giveUp.hidden = true, takeNow = null, takeButton.hidden = true, clearFields(), world && (world.wait = false);
     if (dialog.open && (dialog.dataset.own || dialog.dataset.must)) dialog.close();
     if (!picked) closeChoice();
   }
@@ -1679,7 +1710,8 @@ let RoundedBox = class extends BoxGeometry {
   }
   var GAIN = { round: "Rundenbonus", level: "Neue Höhe", fall: "Trostkarte" };
   async function show(e, v) {
-    let p = players[e.p];
+    // somebody the magnet has caught is not the one whose turn it is
+    let p = players[e.p], tell = (t) => say((e.p === current ? "" : nameOf(e.p) + ": ") + t);
     switch (e.type) {
       case "turn":
         await pause(v.seq ? 650 : 0);
@@ -1714,9 +1746,9 @@ let RoundedBox = class extends BoxGeometry {
         return players[e.p].cards++, refresh();
       }
       case "draw":
-        return GAIN[e.why] && say(GAIN[e.why]), say(e.card === undefined ? "zieht eine Karte" : "+ " + CARDS[e.card][1]), gain(e, deck);
+        return GAIN[e.why] && tell(GAIN[e.why]), tell(e.card === undefined ? "zieht eine Karte" : "+ " + CARDS[e.card][1]), gain(e, deck);
       case "full":
-        return say("Hand voll: 6 von 6 Karten"), pause(500);
+        return tell("Hand voll: 6 von 6 Karten"), pause(500);
       case "roll":
         for (let n of e.dice) await world.toss(n), pips = n, window.wkUi?.(), await pause(220);
         return;
@@ -1726,12 +1758,12 @@ let RoundedBox = class extends BoxGeometry {
         if (e.by === "step") { for (let f = e.from; f < e.to; f++) await glide(p, f + 1, 230, 0.36); return refresh(); }
         if (e.by === "crane") return glide(p, e.to, 360, 0.8);
         if (e.by === "reverse" || e.by === "anchor") return glide(p, e.to, 500, 1);
-        await pause(250), say({ balloon: "Ballon ", storm: "Sturm ", lift: "Aufwind " }[e.by] + e.from + " → " + e.to), refresh();
+        await pause(250), tell({ balloon: "Ballon ", storm: "Sturm ", lift: "Aufwind " }[e.by] + e.from + " → " + e.to), refresh();
         return glide(p, e.to, 1250, e.by === "storm" ? 0.66 : 2.45, e.by !== "storm");
       case "stay":
-        return say({ locked: "Ballon gesperrt", skids: "Die Landekufen schützen", loop: "Jedes Feld wirkt nur einmal", noCards: "Luftzoll, aber keine Karten" }[e.why]), pause(500);
+        return tell({ locked: "Ballon gesperrt", skids: "Die Landekufen schützen", loop: "Jedes Feld wirkt nur einmal", noCards: "Luftzoll, aber keine Karten" }[e.why]), pause(500);
       case "wind":
-        return p.wind = true, say("Gegenwind: nächster Wurf −2"), refresh(), pause(400);
+        return p.wind = true, tell("Gegenwind: nächster Wurf −2"), refresh(), pause(400);
       case "win":
         over = true, refresh(), await pause(1100);
     }
@@ -1835,7 +1867,7 @@ let RoundedBox = class extends BoxGeometry {
   var running = null;
   window.wk = {
     card: cardHtml, post, esc, roll,
-    get players() { return players; }, get me() { return me; }, get turn() { return current; }, get over() { return over; }, get ready() { return canAct(); }, get pips() { return pips; }, get text() { return says.join(" · "); },
+    get players() { return players; }, get me() { return me; }, get turn() { return current; }, get over() { return over; }, get ready() { return canAct() && !aim; }, get pips() { return pips; }, get text() { return says.join(" · "); },
     cover(on) { covered = on; },
     dancer,
   };

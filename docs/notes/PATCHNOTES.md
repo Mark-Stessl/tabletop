@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.55` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Neue Klänge für Ziehen, Drache, Beute und Züge
+
+- `v1.70.54` · 2026-12-28 · Wolkenkurbel: 🟢 **Neu** · Goldkarte Goldmagnet. Sie zieht einen Gegner 3 Felder zurück, und das Feld dort wirkt auf ihn. Ziele wählst du direkt am Spielfeld
+
+
 - `v1.70.53` · 2026-12-27 · Glutruine: 🟡 **Überarbeitung** · alle Klänge von Grund auf neu berechnet
 
 

@@ -82,6 +82,71 @@ describe('wolkenkurbel rules', () => {
     expect(act(after, { type: 'roll' }, [2]).players[0]!.pos).toBe(2);
   });
 
+  describe('Goldmagnet', () => {
+    const pull = (pos: number, set: (s: State) => void = () => {}) => {
+      const s = table((x) => {
+        x.players[0]!.hand = [CARD.magnet];
+        x.players[1]!.pos = pos;
+        x.players[1]!.high = 4;
+        set(x);
+      });
+      const after = act(s, { type: 'play', card: 0, target: 1 });
+      // it is still a's turn, and a may roll
+      if (after.phase === 'play') expect(after).toMatchObject({ current: 0, rolled: false, ask: null, chain: [] });
+      return after;
+    };
+
+    it('sets somebody three fields back, and the storm there throws them on', () => {
+      const s = pull(31);
+      expect(s.events.filter((e) => e.type === 'move')).toMatchObject([{ p: 1, from: 31, to: 28, by: 'crane' }, { p: 1, from: 28, to: 11, by: 'storm' }]);
+      expect(s.players[1]!.pos).toBe(11);
+      // a long fall is worth a card, as always
+      expect(s.players[1]!.hand).toHaveLength(1);
+    });
+
+    it('opens their parachute by itself', () => {
+      const s = pull(31, (x) => (x.players[1]!.hand = [CARD.chute]));
+      expect(s.players[1]).toMatchObject({ pos: 28, hand: [] });
+      expect(s.waste.at(-1)).toMatchObject({ card: CARD.chute, p: 1, as: 'chute' });
+    });
+
+    it('every other field works on them too', () => {
+      expect(pull(7).players[1]!.pos).toBe(17);
+      expect(pull(10).players[1]).toMatchObject({ pos: 7, hand: [expect.any(Number)] });
+      expect(pull(8).players[1]).toMatchObject({ pos: 5, hand: [expect.any(Number)] });
+      expect([CARD.sun, CARD.anchor, CARD.magnet]).toContain(pull(38).players[1]!.hand[0]);
+      expect(pull(11).players[1]).toMatchObject({ pos: 8, wind: true });
+      expect(pull(24, (x) => (x.players[1]!.hand = [CARD.turbine])).players[1]).toMatchObject({ pos: 21, hand: [] });
+      expect(pull(3).players[1]!.pos).toBe(1);
+    });
+
+    it('does not reach anybody behind a shield, and nobody else sees the card they get', () => {
+      const s = table((x) => {
+        x.players[0]!.hand = [CARD.magnet];
+        x.players[1]!.pos = 31;
+        x.players[1]!.shield = true;
+      });
+      expect(applyAction(s, 'a', { seq: 0, type: 'play', card: 0, target: 1 }, createRng(1))).toBeNull();
+      expect(viewFor(pull(10), 'a').events.find((e) => e.type === 'draw')).not.toHaveProperty('card');
+    });
+
+    it('may even carry them home when the storm is turned', () => {
+      const s = pull(97, (x) => (x.locks[94] = 9));
+      expect(s).toMatchObject({ phase: 'gameOver', winner: 'b' });
+    });
+
+    it('a bot does not lift anybody up with it', () => {
+      const s = table((x) => {
+        x.players[0]!.hand = [CARD.magnet];
+        x.players[1]!.pos = 7;
+        x.players[2]!.pos = 31;
+      });
+      expect(botAction(s)).toMatchObject({ type: 'play', target: 2 });
+      s.players[2]!.pos = 0;
+      expect(botAction(s)).toMatchObject({ type: 'roll' });
+    });
+  });
+
   it('locks balloons and turns storms for two rounds', () => {
     let s = table((x) => (x.players[0]!.hand = [CARD.thunder]));
     s = act(s, { type: 'play', card: 0, field: 4 });
