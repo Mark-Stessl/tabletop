@@ -11,8 +11,12 @@ import { Coin } from '../Coin';
 import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY } from './avatars';
 import { DICE, DICE_GAMES, diceFile, GIFT } from './dice';
 import { OPEN_GIFT } from './Gift';
+import { Unlock, UnlockReady } from './Unlock';
+import { playCue, prepareCue } from '../../audio/cue';
 
 const DiceStage = lazy(() => import('./DiceStage'));
+/** the drums for a bought colour and a bought die */
+const SOUND = { color: `${import.meta.env.BASE_URL}unlock/farbe.mp3`, dice: `${import.meta.env.BASE_URL}unlock/wuerfel.mp3` };
 
 type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
 /** a locked thing the player is looking at */
@@ -100,6 +104,12 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
 
   const [buying, setBuying] = useState(false);
   const [burst, setBurst] = useState(0);
+  /** the figure that is being unlocked right now */
+  const [unlocked, setUnlocked] = useState<{ i: number; paid: boolean; from?: DOMRect } | null>(null);
+  /** its place on the stage is empty while it is in the middle of the page */
+  const [away, setAway] = useState(false);
+  const plate = useRef<HTMLDivElement>(null);
+  const [roll, setRoll] = useState(0);
   const peekAvatar = peek?.kind === 'avatar' ? AVATARS[peek.i]! : null;
   /** a figure that costs coins and is not yet mine */
   const locked = (a: (typeof AVATARS)[number]) => a.price > 0 && !me.owned.includes(a.index);
@@ -121,12 +131,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (unlocked !== null) return;
       if (menu) setMenu(false);
       else onClose();
     };
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
-  }, [onClose, menu]);
+  }, [onClose, menu, unlocked]);
   // on a narrow screen the stage may be above the drawer: bring the looked-at thing into view
   useEffect(() => {
     if (peek) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -150,26 +161,43 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   async function buy({ kind, i }: NonNullable<Peek>) {
     if (buying) return;
     setBuying(true);
+    // it takes off right away; the purchase catches up on the way
+    if (kind === 'avatar') setUnlocked({ i, paid: false, from: plate.current?.firstElementChild?.getBoundingClientRect() });
     const result = await buyItem(kind, i);
     setBuying(false);
-    if (result === 'ok') {
+    if (result === 'ok' && kind === 'avatar') {
+      setUnlocked((u) => u && { ...u, paid: true });
+      setPeek(null);
+      void saveLook({ avatar: i });
+    } else if (result === 'ok') {
       setBurst((n) => n + 1);
-      await new Promise((r) => setTimeout(r, 750));
+      playCue(SOUND[kind as 'color' | 'dice']);
+      if (kind === 'dice') setRoll((n) => n + 1);
+      await new Promise((r) => setTimeout(r, kind === 'dice' ? 1100 : 750));
       setBurst(0);
       setPeek(null);
       void saveLook({ [kind]: i });
       toast.success(`${{ avatar: AVATARS, color: PROFILE_COLORS, dice: DICE }[kind][i]!.name} gehört dir`);
-    } else toast.error(result === 'poor' ? 'Zu wenige Münzen' : 'Kauf hat nicht geklappt');
+    } else {
+      setUnlocked(null);
+      toast.error(result === 'poor' ? 'Zu wenige Münzen' : 'Kauf hat nicht geklappt');
+    }
   }
   function pickColor(i: number) {
-    if (lockedColor(i)) return setPeek({ kind: 'color', i });
+    if (lockedColor(i)) {
+      void prepareCue(SOUND.color);
+      return setPeek({ kind: 'color', i });
+    }
     setPeek(null);
     void saveLook({ color: i });
   }
 
   function pickDice(i: number) {
     if (i === GIFT && lockedDice(i)) return void window.dispatchEvent(new Event(OPEN_GIFT));
-    if (lockedDice(i)) return setPeek({ kind: 'dice', i });
+    if (lockedDice(i)) {
+      void prepareCue(SOUND.dice);
+      return setPeek({ kind: 'dice', i });
+    }
     setPeek(null);
     void saveLook({ dice: i });
   }
@@ -195,6 +223,8 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
       animate={still ? { opacity: 1 } : { clipPath: `circle(150% at ${at})`, transition: { duration: 0.7, ease: [0.65, 0, 0.35, 1] } }}
       exit={still ? { opacity: 0 } : { clipPath: `circle(0% at ${at})`, transition: { duration: 0.55, ease: [0.65, 0, 0.35, 1] } }}
     >
+      {peekAvatar && <UnlockReady index={peekAvatar.index} mine={color} />}
+      <AnimatePresence onExitComplete={() => setAway(false)}>{unlocked && <Unlock key={unlocked.i} index={unlocked.i} mine={color} from={unlocked.from} paid={unlocked.paid} onTakeOff={() => setAway(true)} onDone={() => setUnlocked(null)} />}</AnimatePresence>
       <MotionConfig reducedMotion="user">
         <div className="relative min-h-full overflow-clip">
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
@@ -231,6 +261,8 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
 
               {/* on a phone the figure sticks out of the card, up into the arch */}
               <div className="relative z-[30] grid min-w-0 justify-items-center max-[760px]:mt-[-159px]">
+                {/* no entrance of its own when it comes back from being unlocked */}
+                <div ref={plate} className={`grid w-full justify-items-center ${away ? 'invisible' : ''}`}>
                 <motion.div
                   key={onDice ? 'dice' : peekAvatar ? `peek-${peekAvatar.index}` : me.avatar}
                   className="grid aspect-square w-[min(190px,100%)] place-items-center rounded-full max-[760px]:w-[min(150px,100%)] min-[1200px]:w-[min(300px,100%)]"
@@ -244,12 +276,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                 >
                   {onDice ? (
                     <Suspense fallback={<img src={diceFile(peek?.i ?? me.dice, 'bild')} alt="" className="size-full" />}>
-                      <DiceStage skin={peekDice ? peek!.i : me.dice} className="size-full rounded-full" />
+                      <DiceStage skin={peekDice ? peek!.i : me.dice} roll={roll} className="size-full rounded-full" />
                     </Suspense>
                   ) : (
                   <Avatar index={peekAvatar?.index ?? me.avatar} shadow={!!peekAvatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round && !peekAvatar?.shape ? 'size-full !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.round && !peekAvatar.shape ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
                   )}
                 </motion.div>
+                </div>
                 <div className="mt-[14px] h-[30px] w-[min(210px,100%)] rounded-[50%] [background:radial-gradient(#000a,#0000_70%)]" />
 
                 <div className="grid min-h-[104px] w-full content-start justify-items-center">

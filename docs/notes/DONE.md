@@ -6,6 +6,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 ## What is done
 
+- A bought avatar cracks and bursts open to drums, each rarity with its own length; colours, dice and the welcome gift have their own sound. Learned: a canvas pays for its first drawing, so the whole show is drawn once while the figure is only looked at
 - Five dice skins for Flutwacht, Stadtgold and Wolkenkurbel, each game can keep its own die; Sternenglas is the welcome gift for every account
 - Eight Flutwacht avatars from the sea chart and eight for Glutruine (dragons, gold, torch, egg)
 - Lobbies: the way back and the host badge sit inside every card, sharp pictures of the real tables behind them, four-letter room codes, one online dot for all

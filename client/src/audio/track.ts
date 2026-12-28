@@ -5,7 +5,7 @@ import { audioOut, getVolumes, subscribeSound } from './sound';
 
 const decoded = new Map<string, Promise<AudioBuffer>>();
 
-function load(ctx: AudioContext, url: string) {
+export function load(ctx: AudioContext, url: string) {
   let p = decoded.get(url);
   if (!p) {
     p = fetch(url)
