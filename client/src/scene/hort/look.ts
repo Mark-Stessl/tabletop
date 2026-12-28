@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MOON, createSky } from './sky';
-import { PILLARS, createYard } from './yard';
+import { PILLARS, createYard, onCarpet } from './yard';
 import type { drachenhort } from '@tabletop/shared';
 import dragonUrl from './models/dragon.glb?url';
 import { coinGeometry, createTorches } from './props';
@@ -466,7 +466,8 @@ export function loadDragon() {
 export interface Dragon {
   group: THREE.Group;
   /** open: 0 asleep, 1 wide awake */
-  update(open: number, time: number, dt: number): void;
+  /** `falls`: the ruin gives way under it, it beats its wings */
+  update(open: number, time: number, dt: number, falls: boolean): void;
 }
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -492,7 +493,7 @@ export function dragonMesh(template: THREE.Group): Dragon {
   let awake = 0.1;
   return {
     group,
-    update(open, time, dt) {
+    update(open, time, dt, falls) {
       awake += (open - awake) * Math.min(1, dt * 6);
       // asleep it breathes slowly and deeply; awake it spreads its wings and lifts its head
       const breath = Math.sin(time * (1.3 + awake * 2.2));
@@ -500,7 +501,7 @@ export function dragonMesh(template: THREE.Group): Dragon {
       head.rotation.set(0.2 - awake * 0.26 + breath * 0.02, Math.sin(time * 0.35) * 0.12 * awake, 0);
       wings.forEach((w, i) => {
         const s = i ? -1 : 1;
-        w.rotation.set(0, -s * (1 - awake) * 0.3, -s * (1 - awake) * 0.34 + s * breath * (0.025 + awake * 0.09));
+        w.rotation.set(0, -s * (1 - awake) * 0.3, -s * (1 - awake) * 0.34 + s * (falls ? Math.sin(time * 24) * 0.4 : breath * (0.025 + awake * 0.09)));
       });
       // now and then it blinks
       const blink = time % 4.3 < 0.14 ? 0 : 1;
@@ -545,11 +546,15 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
   const e = new THREE.Euler();
   const one = new THREE.Vector3(1, 1, 1);
   // a few heaps and a scatter around them
-  const heaps = [0.6, 2.4, 3.9, 5.4];
+  const heaps = [0.65, Math.PI - 0.65, Math.PI + 0.78, -0.78];
   for (let i = 0; i < 320; i++) {
     const heap = i < 240;
-    const a = heap ? heaps[i % 4]! + (Math.random() - 0.5) * 0.3 : Math.random() * Math.PI * 2;
-    const r = heap ? 5.7 + (Math.random() - 0.5) * 1.1 : 4.6 + Math.random() * 2.2;
+    let a = 0;
+    let r = 0;
+    do {
+      a = heap ? heaps[i % 4]! + (Math.random() - 0.5) * 0.3 : Math.random() * Math.PI * 2;
+      r = heap ? 5.7 + (Math.random() - 0.5) * 1.1 : 4.6 + Math.random() * 2.2;
+    } while (onCarpet(Math.cos(a) * r, Math.sin(a) * r));
     const lift = heap ? Math.max(0, 0.5 - Math.abs(r - 5.7)) * Math.random() : 0;
     e.set((Math.random() - 0.5) * (heap ? 0.9 : 0.3), Math.random() * 3, (Math.random() - 0.5) * (heap ? 0.9 : 0.3));
     m.compose(new THREE.Vector3(Math.cos(a) * r, (r > 6.3 ? 0.045 : 0.03) + lift, Math.sin(a) * r), q.setFromEuler(e), one);

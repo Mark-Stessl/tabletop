@@ -54,14 +54,15 @@ const COLORS = ['#ff826b', '#ffcd64', '#77cca5', '#80a9ff', '#c99bff'];
 const P = (s) => `<p align="center">${s}</p>`;
 const banner = (name, title, sub, chips, alt) => P(img(name, header(title, sub, chips), alt));
 const bannerStrip = (name, title, note, color, n) => `<p>${img(name, strip(title, note, color, n), title)}</p>`;
-const fold = (summary, body, open = false) => `<details${open ? ' open' : ''}>\n<summary>${summary}</summary>\n\n${body.trim()}\n\n</details>`;
-/** the small button on a card that opens what is under it */
-const pill = (right, y, label) => `<g font-family="${SANS}"><rect x="${right - 124}" y="${y}" width="124" height="34" rx="17" fill="#c8922f"/><text x="${right - 74}" y="${y + 22}" text-anchor="middle" font-size="15" font-weight="800" fill="#151b38">${label}</text><path d="M${right - 32} ${y + 14}l6 7 6-7" fill="none" stroke="#151b38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-/**
- * A picture and what belongs to it in one frame: a click on the picture opens the text right below it.
- * (The <a> without a target keeps GitHub from turning the picture into a link to its file; 96 % leaves room for the little arrow.)
- */
-const drawer = (name, svg, alt, body, open = false) => `<table><tr><td>\n${fold(`<a name="${name}">${img(name, svg.replace(/viewBox="0 0 880 (\d+)" width="880" height="\d+"/, (_, h) => `viewBox="0 0 880 ${h}" width="1200" height="${Math.round((h * 1200) / 880)}"`), alt, '96%').replace('<img ', '<img align="middle" ')}</a>`, body, open)}\n</td></tr></table>`;
+/** the way into a card: a word and a gold coin with an arrow */
+const enter = (right, y, label) => `<text x="${right - 52}" y="${y + 6}" text-anchor="end" font-family="${SERIF}" font-style="italic" font-size="18" fill="#f0c56a">${label}</text><circle cx="${right - 20}" cy="${y}" r="19" fill="#c8922f"/><circle cx="${right - 20}" cy="${y}" r="19" fill="none" stroke="#fbe29a" stroke-width="2"/><path d="M${right - 29} ${y}h17M${right - 19} ${y - 7}l7 7-7 7" fill="none" stroke="#151b38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** a card that leads to a page of its own (docs/pages/<name>.md). `draw(true)` is the card, `draw(false)` the same without its button, for the top of the page */
+function door(name, draw, alt, body, [file0, back]) {
+  img(name + '-top', draw(false), alt);
+  const inside = body.replace(/(\]\(|src=")docs\//g, '$1../');
+  writeFileSync(file(`docs/pages/${name}.md`), `<!-- built by scripts/pages.mjs -->\n\n<p><a href="../../${file0}">← ${back}</a></p>\n\n<p><img src="${name}-top.svg" width="100%" alt="${x(alt)}"></p>\n\n${inside.trim()}\n\n<p><a href="../../${file0}">← ${back}</a></p>\n`);
+  return `<p><a href="docs/pages/${name}.md">${img(name, draw(true), alt)}</a></p>`;
+}
 const table = (cells, per) => {
   const rows = [];
   for (let i = 0; i < cells.length; i += per) rows.push(`<tr>\n${cells.slice(i, i + per).join('\n')}\n</tr>`);
@@ -159,8 +160,8 @@ const finished = done.reduce((n, g) => n + g.lines.length, 0);
 <text x="80" y="50" font-family="${SERIF}" font-size="28" font-weight="700" fill="#fdf3d8">On the shelf</text><text x="852" y="48" text-anchor="end" font-family="${SANS}" font-size="16" font-weight="700" fill="#f0c56a">${finished} finished</text>
 ${planks}${cups.map(cup).join('\n')}</svg>`;
 
-  const label = (g, i) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 60" width="880" height="60"><rect x="1" y="1" width="878" height="58" rx="14" fill="#131c40" stroke="#c8922f" stroke-opacity=".7"/><rect x="1" y="12" width="6" height="36" rx="3" fill="${COLORS[i % 5]}"/>
-<text x="28" y="38" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(g.name)}</text><text x="716" y="36" text-anchor="end" font-family="${SANS}" font-size="15" font-weight="600" fill="#aab6dd">${[g.lines.length && `${g.lines.length} finished`, g.lessons.length && `${g.lessons.length} learned`].filter(Boolean).join(' · ')}</text>${pill(862, 13, 'Open')}</svg>`;
+  const label = (g, i, word = 'finished') => (button) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 60" width="880" height="60"><rect x="1" y="1" width="878" height="58" rx="14" fill="#131c40" stroke="#c8922f" stroke-opacity=".7"/><rect x="1" y="12" width="6" height="36" rx="3" fill="${COLORS[i % 5]}"/>
+<text x="28" y="38" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(g.name)}</text><text x="${button ? 740 : 852}" y="36" text-anchor="end" font-family="${SANS}" font-size="15" font-weight="600" fill="#aab6dd">${[g.lines.length && `${g.lines.length} ${word}`, g.lessons.length && `${g.lessons.length} learned`].filter(Boolean).join(' · ')}</text>${button ? enter(864, 30, 'open') : ''}</svg>`;
   const anchor = (name) => `<a name="${name}"></a>\n\n`;
   const card = (l) => {
     const [, head, rest] = l.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/) ?? [null, '', l];
@@ -171,12 +172,12 @@ ${planks}${cups.map(cup).join('\n')}</svg>`;
     banner('done', 'The Trophy Room', 'Everything finished, and what it taught us', [`${finished} finished`, `${learned.length + games.reduce((n, g) => n + g.lessons.length, 0)} lessons`, `${mistakes.length} mistakes fixed`], 'The Trophy Room: everything finished and what it taught us'),
     P('<a href="#games">Game by game</a> · <a href="#lessons">What we learned</a> · <a href="#mistakes">Mistakes we fixed</a> &nbsp;|&nbsp; <a href="GOALS.md">Goals</a> · <a href="PATCHNOTES.md">Patch notes</a>'),
     P(img('done-shelf', shelf, `On the shelf: ${cups.map((g) => `${g.name} (${g.lines.length})`).join(', ')}`)),
-    anchor('games') + bannerStrip('done-games', 'Game by game', 'click to open', '#80a9ff', 4),
-    ...games.map((g, i) => drawer('done-' + slug(g.name), label(g, i), g.name, [list(g.lines, '✅'), g.lessons.length && `**What it taught us**\n\n${list(g.lessons, '🎲')}`].filter(Boolean).join('\n\n'))),
+    anchor('games') + bannerStrip('done-games', 'Game by game', `${games.length} entries`, '#80a9ff', 4),
+    ...games.map((g, i) => door('done-' + slug(g.name), label(g, i), g.name, [list(g.lines, '✅'), g.lessons.length && `**What it taught us**\n\n${list(g.lessons, '🎲')}`].filter(Boolean).join('\n\n'), ['DONE.md', 'Done and learned'])),
     anchor('lessons') + bannerStrip('done-lessons', 'What we learned', 'true for every game', '#77cca5', 3),
     table(learned.map(card), 3),
     anchor('mistakes') + bannerStrip('done-mistakes', 'Mistakes we fixed', 'and why they happened', '#ff826b', 1),
-    drawer('done-cases', label({ name: 'The case files', lines: mistakes, lessons: [] }, 0).replace(' finished<', ' cases<'), 'The case files', mistakes.map(([m, why, fix]) => `> **${m}**<br>\n> 🔍 ${why}<br>\n> 🔧 ${fix}`).join('\n\n')),
+    door('done-cases', label({ name: 'The case files', lines: mistakes, lessons: [] }, 0, 'cases'), 'The case files', mistakes.map(([m, why, fix]) => `> **${m}**<br>\n> 🔍 ${why}<br>\n> 🔧 ${fix}`).join('\n\n'), ['DONE.md', 'Done and learned']),
   ]);
 }
 
@@ -201,8 +202,17 @@ ${planks}${cups.map(cup).join('\n')}</svg>`;
     const rest = dot ? s.text.slice(dot[0].length) : s.text;
     return `- ${dot ? dot[1] + ' ' : ''}${s.game ? `**${s.game}** · ` : ''}${rest} <sub>${s.v}</sub>`;
   };
-  const olderNotes = (r, i) => small.filter((s) => s.at > r.at && (!releases[i + 1] || s.at < releases[i + 1].at)).map(line).join('\n');
-  const card = (r, i, big) => {
+  const under = (r, i) => small.filter((s) => s.at > r.at && (!releases[i + 1] || s.at < releases[i + 1].at));
+  const inner = (r, i) => {
+    const notes = under(r, i);
+    return [r.body, notes.length && `### ${notes.length === 1 ? 'Der kleine Patch' : `Alle ${notes.length} kleinen Patches`} darin\n\n${notes.map(line).join('\n')}`].filter(Boolean).join('\n\n');
+  };
+  /** how much is in it, so nobody has to look for the small ones */
+  const count = (r, i) => {
+    const n = under(r, i).length;
+    return n ? ` · ${n} ${n === 1 ? 'kleiner Patch' : 'kleine Patches'}` : '';
+  };
+  const card = (r, i, big) => (button) => {
     const [game, ...t] = r.title.split(': ');
     const title = t.join(': ') || game;
     const cut = title.length > 44 ? title.lastIndexOf(' ', 44) : title.length;
@@ -213,18 +223,18 @@ ${planks}${cups.map(cup).join('\n')}</svg>`;
 <rect x="2" y="2" width="876" height="${h - 4}" rx="20" fill="none" stroke="#c8922f" stroke-width="${big ? 3 : 1.5}"/>
 ${big ? `<text x="36" y="48" font-family="${SANS}" font-size="17" font-weight="800" letter-spacing="3" fill="#f0c56a">LETZTER GROSSER PATCH · ${r.v} · ${x(game).toUpperCase()}</text>
 <text x="36" y="102" font-family="${SERIF}" font-size="34" font-weight="700" fill="#fdf3d8">${x(title.slice(0, cut))}</text><text x="36" y="146" font-family="${SERIF}" font-size="34" font-weight="700" fill="#fdf3d8">${x(title.slice(cut).trim())}</text>
-<text x="36" y="180" font-family="${SANS}" font-size="15" fill="#aab6dd">${day(r.date)}</text>${pill(850, 148, 'Details')}${die(800, 62, 60, '#ffcd64', 5)}`
-: `${die(48, 48, 48, COLORS[i % 5], (i % 5) + 1)}<text x="92" y="42" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(title.length > 48 ? title.slice(0, title.lastIndexOf(' ', 47)) + '…' : title)}</text><text x="92" y="70" font-family="${SANS}" font-size="15" fill="#aab6dd">${r.v} · ${x(t.length ? game : '')} · ${day(r.date)}</text>${pill(856, 31, 'Details')}`}</svg>`;
+<text x="36" y="180" font-family="${SANS}" font-size="15" fill="#aab6dd">${day(r.date)}${count(r, i)}</text>${button ? enter(850, 160, 'Alles lesen') : ''}${die(800, 62, 60, '#ffcd64', 5)}`
+: `${die(48, 48, 48, COLORS[(i + 4) % 5], ((i + 4) % 5) + 1)}<text x="92" y="42" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(title.length > 48 ? title.slice(0, title.lastIndexOf(' ', 47)) + '…' : title)}</text><text x="92" y="70" font-family="${SANS}" font-size="15" fill="#aab6dd">${r.v} · ${x(t.length ? game : '')} · ${day(r.date)}${count(r, i)}</text>${button ? enter(856, 48, 'lesen') : ''}`}</svg>`;
   };
-  const days = [...Map.groupBy(fresh, (s) => s.date)];
+  const BACK = ['PATCHNOTES.md', 'Alle Patches'];
   write('PATCHNOTES.md', [
     '# Patch notes',
-    banner('patchnotes', 'Patch Notes', 'Alles Neue am Tisch', [`jetzt ${fresh[0]?.v ?? newest.v}`, `${releases.length} große Patches`, `${fresh.length} neu seit dem letzten`], 'Patch Notes: alles Neue am Tisch'),
+    banner('patchnotes', 'Patch Notes', 'Alles Neue am Tisch', [`jetzt ${fresh[0]?.v ?? newest.v}`, `${releases.length} große Patches`, `${small.length} kleine Patches`], 'Patch Notes: alles Neue am Tisch'),
     P('🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b>'),
-    fresh.length && bannerStrip('patch-fresh', 'Frisch serviert', `${fresh.length} kleine Patches`, '#77cca5', 3),
-    ...days.map(([d, list], i) => fold(`<b>${day(d)}</b> · ${list.length} ${list.length === 1 ? 'Änderung' : 'Änderungen'}`, list.map(line).join('\n'), i === 0)),
-    drawer('patch-' + slug(newest.v), card(newest, 0, true), newest.title, [newest.body, olderNotes(newest, 0)].filter(Boolean).join('\n\n')),
+    fresh.length && bannerStrip('patch-fresh', 'Frisch serviert', `${day(fresh[0].date)} · ${fresh.length} ${fresh.length === 1 ? 'kleiner Patch' : 'kleine Patches'}`, '#77cca5', 3),
+    fresh.map(line).join('\n'),
+    door('patch-' + slug(newest.v), card(newest, 0, true), newest.title, inner(newest, 0), BACK),
     bannerStrip('patch-archive', 'Frühere große Patches', `${releases.length - 1}`, '#80a9ff', 4),
-    ...releases.slice(1).map((r, i) => drawer('patch-' + slug(r.v), card(r, i, false), r.title, [r.body, olderNotes(r, i + 1)].filter(Boolean).join('\n\n'))),
+    ...releases.slice(1).map((r, i) => door('patch-' + slug(r.v), card(r, i + 1, false), r.title, inner(r, i + 1), BACK)),
   ]);
 }

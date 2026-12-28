@@ -1,32 +1,6 @@
 # Patch notes
 
-# 🚀 `v1.70.63` · 2026-12-28 · Glutruine: Nacht über der Burg
-
-> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
-
-## 📋 Patch-Details
-
-### Schauplatz
-
-- 🟢 **Neu** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, einem Tor und Bannern
-- 🟢 **Neu** · Nachthimmel mit Mond, Milchstraße, ziehenden Wolken und Sternschnuppen
-- 🟡 **Überarbeitung** · Burg und Himmel liegen im Dunkeln, die Bühne mit der Ruine bleibt hell
-- 🟡 **Überarbeitung** · Beim Ablegen schaut die Kamera kurz mehr von oben
-
-### Musik und Klänge
-
-- 🟢 **Neu** · Eigene Musik: „Unter dem Berg“ läuft unter dem Spiel
-- 🟢 **Neu** · Juwel, Krone und Drachenei klingen schon, wenn du sie findest
-- 🟡 **Überarbeitung** · Jede Beute hat ihren eigenen Klang, wenn sie in die Truhe fällt
-
-### Sonstiges
-
-- 🟡 **Überarbeitung** · Neues Bild im Hauptmenü, jetzt mit der Drachentruhe
-- 🔴 **Fix** · Der Name unter der Truhe verschwindet nicht mehr hinter dem Banner
-
----
-
-# 🚀 `v1.70.60` · 2026-12-28 · Alle: Ballons, Beute und Drachen
+# 🚀 `v1.70.64` · 2026-12-28 · Alle: Ballons, Beute und eine Burg bei Nacht
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -56,9 +30,11 @@
 ### Glutruine
 
 - 🟢 **Neu** · Schatzjagd über drei Nächte: Beute sichern, versteckte Schätze finden, und der Drache schaut
-- 🟢 **Neu** · Eine Drachentruhe mit gepolstertem Samt hält die offene Beute; sie klappt beim Sichern zu und brennt, wenn du erwischt wirst
-- 🟢 **Neu** · Die Ruine ist 15 Stockwerke hoch
+- 🟢 **Neu** · Die Ruine ist 15 Stockwerke hoch und steht im Hof einer Burg, mit Treppen, Türmen, Mond und Sternschnuppen
+- 🟢 **Neu** · Eine Drachentruhe hält die offene Beute; sie steht auf einem Sockel mit rotem Teppich, klappt beim Sichern zu und brennt, wenn du erwischt wirst
+- 🟢 **Neu** · Eigene Musik: „Unter dem Berg“; Juwel, Krone und Drachenei klingen schon beim Finden
 - 🟡 **Überarbeitung** · Alle Klänge neu: Steine, Drache, Beute, Truhe, Feuer und Wind
+- 🟡 **Überarbeitung** · Stürzt die Ruine ein, fällt alles, und der Drache fällt mit
 - 🟡 **Überarbeitung** · Kein Drache mehr im Modus Klassisch; in der Lobby kopiert der Raumcode den Link
 - 🔴 **Fix** · Teile frei drehen und auch in Lücken legen, der Einsturz wird richtig erkannt
 
@@ -108,6 +84,130 @@
 - 🔴 **Fix** · Lumos Avatar hat nur noch die großen Zähne
 
 ---
+
+- `v1.70.63` · 2026-12-28 · Glutruine: 🟢 **Neu** · Musik „Unter dem Berg“, eigene Klänge für Juwel, Krone und Drachenei, und die Burg liegt im Dunkeln
+
+- `v1.70.62` · 2026-12-28 · Glutruine: 🔴 **Fix** · Der Name unter der Truhe verschwindet nicht mehr hinter dem Banner
+
+- `v1.70.61` · 2026-12-28 · Glutruine: 🟢 **Neu** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, Bannern und Nachthimmel mit Mond, Sternen und Sternschnuppen
+
+- `v1.70.59` · 2026-12-28 · Glutruine: 🟢 **Neu** · In der Schatzjagd steht eine Drachentruhe neben der Ruine. Jeder Fund fliegt hinein, beim Sichern klappt sie zu, und wer erwischt wird, sieht sein Gold verbrennen.
+
+- `v1.70.58` · 2026-12-28 · Glutruine: 🟢 **Neu** · Eigene Klänge für den Drachen, den Sieg, gesperrte Züge, Feuer und Wind. Fluch und „Du bist dran“ klingen neu
+
+- `v1.70.57` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Brüllen, Beute- und Zugklänge neu, die Truhe schließt ohne Schlusstöne
+
+- `v1.70.56` · 2026-12-28 · Alle: 🔴 **Fix** · Avatarbilder füllen den Kreis jetzt ganz aus, nur der Rand bleibt sichtbar. Die Kegel von Flutwacht sitzen mittig
+
+- `v1.70.55` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Neue Klänge für Ziehen, Drache, Beute und Züge
+
+- `v1.70.54` · 2026-12-28 · Wolkenkurbel: 🟢 **Neu** · Goldkarte Goldmagnet. Sie zieht einen Gegner 3 Felder zurück, und das Feld dort wirkt auf ihn. Ziele wählst du direkt am Spielfeld
+
+- `v1.70.53` · 2026-12-27 · Glutruine: 🟡 **Überarbeitung** · alle Klänge von Grund auf neu berechnet
+
+- `v1.70.52` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · sechs Piloten als Profilbilder
+
+- `v1.70.51` · 2026-12-27 · Glutruine: 🔴 **Fix** · Verlassen geht sanft in Sicher? über
+
+- `v1.70.50` · 2026-12-27 · Glutruine: 🔴 **Fix** · ein Teil neben dem höchsten Stein gilt nicht mehr als Einsturz
+
+- `v1.70.49` · 2026-12-27 · Glutruine: 🔴 **Fix** · Teile passen auch in Lücken unter dem obersten Stein
+
+- `v1.70.48` · 2026-12-27 · Glutruine: 🟢 **Neu** · alle Klänge neu, jeder Stein klingt nach seinem Material
+
+- `v1.70.47` · 2026-12-27 · Glutruine: 🟢 **Neu** · die Ruine ist 15 Stockwerke hoch
+
+- `v1.70.46` · 2026-12-27 · Glutruine: 🟢 **Neu** · Schatzjagd über drei Nächte, mit Sichern, versteckten Schätzen und einem Drachen, der schaut
+
+- `v1.70.45` · 2026-12-27 · Wolkenkurbel: 🔴 **Fix** · Die zurückgelegte Karte landet ruhig auf dem Stapel, und er leuchtet nur noch, wenn du selbst ziehst
+
+- `v1.70.44` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Siegestanz mit eigener Musik und Hintergrundmusik, mit eigenem Regler
+
+- `v1.70.43` · 2026-12-27 · Donnerbalken: 🔴 **Fix** · Die kleinen Schildchen im Regelbuch stehen mittig
+
+- `v1.70.42` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Die Ablage zeigt nur noch die neueste Karte, mit Spieler und Wirkung daneben
+
+- `v1.70.41` · 2026-12-27 · Donnerbalken: 🔴 **Fix** · Das Regelbuch öffnet sich in der Lobby sofort
+
+- `v1.70.40` · 2026-12-27 · Wolkenkurbel: 🔴 **Fix** · Im Regelbuch bewegt sich die letzte Seite nicht mehr mit
+
+- `v1.70.39` · 2026-12-27 · Wolkenkurbel: 🔴 **Fix** · Karten und Würfel ändern unterwegs nicht mehr kurz ihr Aussehen
+
+- `v1.70.38` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Alle Schilder sind jetzt aus Brettern, Luftzoll zeigt deutlich, dass du eine Karte verlierst
+
+- `v1.70.37` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Einzelne Karten ziehst du von selbst, und für Partien gibt es mehr Münzen
+
+- `v1.70.36` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Sonnenwind und Punktlandung zeigen dir die Felder auf dem Brett, ein Klick und du fliegst hin
+
+- `v1.70.35` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Wenn du eine Karte ziehen darfst, leuchtet die oberste Karte des Stapels, statt dass ein Schild im Weg ist
+
+- `v1.70.34` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Bots und Figuren wechseln in der Lobby jetzt weich, nichts springt mehr
+
+- `v1.70.33` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Am Anfang würfeln alle aus, wer beginnt
+
+- `v1.70.32` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Neues Spiel! Eine Ballonregatta über vier Inseln für 2 bis 6 Spieler, mit Karten, Stürmen, Bots und einem Würfel zum selber Werfen
+
+- `v1.70.31` · 2026-12-26 · Schnappalarm: 🔴 **Fix** · Lumos Avatar hat nur noch die großen Zähne, direkt an der Oberlippe
+
+- `v1.70.30` · 2026-12-26 · Alle Spiele: 🟢 **Neu** · Ist jemand 45 Sekunden offline, spielt ein Bot in normalem Tempo weiter, bis er zurück ist
+
+- `v1.70.29` · 2026-12-26 · Die zersplitterte Krone: 🔴 **Fix** · Elfenbaum-Avatar ohne Tür, die Wurzeln sitzen jetzt im Gras
+
+- `v1.70.28` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Zwölf Avatare: die sechs Herrscher und sechs eigene Zeichen, König und Elfenfürst sind gratis
+
+- `v1.70.27` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Unter dem Raumcode steht jetzt „Einladen“
+
+- `v1.70.26` · 2026-12-26 · Donnerbalken: 🟡 **Überarbeitung** · In der Lobby hängen unter den Häuschen drei Holzschilder, „Du bist Host“ steht im eigenen Häuschen
+
+- `v1.70.25` · 2026-12-26 · Orakel: 🟡 **Überarbeitung** · Unter dem Kerzenkreis liegen jetzt drei Tarotkarten: Freunde einladen, Karten mischen, Bot dazu
+
+- `v1.70.24` · 2026-12-26 · Alle: 🔴 **Fix** · Kein heller Rand mehr um den farbigen Ring der Avatare
+
+- `v1.70.23` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Das Hauptmenü zeigt von jedem Spiel ein neues, scharfes Bild
+
+- `v1.70.22` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · In der Lobby kopiert jetzt der Raumcode selbst den Link
+
+- `v1.70.21` · 2026-12-26 · Farbblitz: 🟡 **Überarbeitung** · Zurück und „Du bist Host“ sitzen in der Lobby über dem gelben Band, die Karte ist dafür höher
+
+- `v1.70.20` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Glutruine: Raumcode und Link kopieren stechen in der Lobby mehr heraus
+
+- `v1.70.19` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Seeschlacht zeigt in der Lobby die Kommandozentrale statt des drehenden Radars
+
+- `v1.70.18` · 2026-12-26 · Alle: 🔴 **Fix** · Raumcodes haben im Hauptmenü nur noch vier Felder, die Buchstaben stehen schwarz auf Weiß
+
+- `v1.70.17` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Hinter den Lobbys liegt jetzt überall die echte Spielszene, scharf statt verschwommen
+
+- `v1.70.16` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Zurück und „Du bist Host“ sitzen jetzt in jeder Lobby direkt in der Karte, der Host ist deutlicher zu sehen
+
+- `v1.70.15` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Online-Punkte je Spiel feiner: schlicht mit leichtem Schein in Farbblitz, Hoppelstumpf und Eichhörnchenalarm, weiter in der Ecke in Seeschlacht, keiner mehr in Orakel
+
+- `v1.70.14` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Der Zurück-Knopf der Lobby ist aus demselben Stein wie der Raumcode
+
+- `v1.70.13` · 2026-12-26 · Donnerbalken: 🟡 **Überarbeitung** · Die Lobby liegt auf einem gemalten Bild der Schänke und lädt sofort, der Tisch kommt zum Spielstart
+
+- `v1.70.12` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Ladebild auf dem Weg in die Lobby; die Lobby ist eine ganze Karte mit drei Teilen
+
+- `v1.70.11` · 2026-12-26 · Alle: 🟢 **Neu** · Im Hauptmenü mit der Maus durch die Spiele wischen und die Kartenreihe ziehen
+
+- `v1.70.10` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Der Online-Punkt in den Lobbys sieht aus wie der ✕-Knopf, nur grün; Avatare Eichel und Kapitän verbessert
+
+- `v1.70.9` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Im Modus Klassisch gibt es keinen Drachen mehr
+
+- `v1.70.8` · 2026-12-26 · Hoppelstumpf: 🟡 **Überarbeitung** · Das Ziel am Bachlauf ist jetzt ein Glücksklee, dazu vier neue Klee-Avatare
+
+- `v1.70.7` · 2026-12-26 · Die zersplitterte Krone: 🟡 **Überarbeitung** · Weiche Kamerafahrten zwischen den Ansichten und weiche Übergänge bei den Knöpfen; nur noch „Partie verlassen“, aufgeräumte Lobby mit Rückweg zur Spielauswahl; Silber im Hauptmenü
+
+- `v1.70.6` · 2026-12-26 · Die zersplitterte Krone: 🟡 **Überarbeitung** · Die Burg der Elfen ist ein großer, alter Baum mit dicken Wurzeln und Laternen
+
+- `v1.70.5` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Tag und Nacht in den Einstellungen: nachts leuchten Fenster, Laternen, Burgen und Dörfer, mit Mond und Sternen
+
+- `v1.70.4` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Avatare gleich groß und in jeder Lobby mit Rand in der eigenen Farbe, der Avatar-Schrank geht weich auf
+
+- `v1.70.3` · 2026-12-26 · Glutruine: 🔴 **Fix** · Teile frei drehen (Mausrad, Q und E, Knöpfe), der Drache bleibt an seinem Platz, Einsturz-Meldung nur noch einmal, Regelbuch öffnet ohne Ruckeln
+
+- `v1.70.2` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Orte ansehen geht jetzt auch im Zug der anderen, zurück in die Lobby aus Menü und Ergebnis, das Regelbuch schlägt auf, neuer Baum im Elfenschloss
+
+- `v1.70.1` · 2026-12-26 · Krone: 🟡 **Überarbeitung** · Das Haus der Drachen und seine Burg heißen jetzt Flammenthron
 
 # 🚀 `v1.70.0` · 2026-12-26 · Krone: Neues Spiel: Die zersplitterte Krone
 
