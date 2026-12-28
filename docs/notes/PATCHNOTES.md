@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.70.93` · 2026-12-28 · Alle: 🟢 **Neu** · Neue Sounds für Geschenk, Farben und Würfel
+
+- `v1.70.92` · 2026-12-28 · Alle: 🟢 **Neu** · Gekaufte Farben klatschen als Farbkleckse auf die Seite, gekaufte Würfel machen einen Salto
+
+- `v1.70.91` · 2026-12-28 · Alle: 🟡 **Überarbeitung** · Das Willkommensgeschenk ist eine 3D-Box, die wackelt, aufgeht und den Würfel herausspringen lässt
+
+
 - `v1.70.90` · 2026-12-28 · Alle: 🔴 **Fix** · Im Profil wechseln die Spielfiguren im Hintergrund weich mit der Farbe, die Schlösser sitzen mittig in den Farbkreisen, das Geschenk hat keine dunklen Ecken mehr
 
 - `v1.70.89` · 2026-12-28 · Glutruine: 🔴 **Fix** · Schrift und Symbole sitzen mittig auf den Bannern, der Host-Hinweis in der Lobby liegt vor den Fackeln

@@ -64,6 +64,12 @@ const PARTS: [string, ReactNode][] = [
     </>,
   ],
   [
+    'Geräusche im Profil',
+    <>
+      Am Computer berechnet, Farbe, Münzen und Geschenk nach Messungen an gemeinfreien Aufnahmen von {link('https://freesound.org', 'Freesound')} ({link(CC0, 'CC0')}). Die einzelnen Aufnahmen stehen in der {link('https://github.com/Mark-Stessl/tabletop/blob/main/scripts/sounds/SOURCES.md', 'Liste der Geräusche')}.
+    </>,
+  ],
+  [
     'Musik und Geräusche in Seeschlacht',
     <>„Tiefenwache“, „Heimathafen“ und alle Geräusche sind für Tabletop programmiert und am Computer erzeugt.</>,
   ],

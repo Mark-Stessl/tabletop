@@ -45,5 +45,8 @@ export function kit(dur: number, seed: number) {
   return [res[0], res[1]] as [Float32Array, Float32Array];
   };
 
-  return { R, gauss, drum, group, string, sing, wind, knock, mix };
+  /** a sound that is there already (44.1 kHz, loudest moment 1): from `a` to `b` seconds, at another speed */
+  const lay = (x: Float32Array, t: number, v: number, { a = 0, b = 9, rate = 1, pan = 0, wet = 0.15, rise = 0.002, fall = 0.03, low = 0, high = 0 } = {}) => { const step = (rate * 44100) / SR, i0 = Math.round(t * SR), n = Math.floor(((Math.min(b, x.length / 44100) - a) * 44100) / step); let d1 = 0, d2 = 0, l1 = 0; const gl = 1 - Math.exp((-TAU * low) / SR), gh = 1 - Math.exp((-TAU * high) / SR); for (let i = 0; i < n; i++) { const p = a * 44100 + i * step, k = Math.floor(p); let y = (x[k] ?? 0) + ((x[k + 1] ?? 0) - (x[k] ?? 0)) * (p - k); if (high) { d1 += gh * (y - d1); d2 += gh * (d1 - d2); y = d2; } if (low) { l1 += gl * (y - l1); y -= l1; } put(i0 + i, y * v * Math.min(1, i / (rise * SR), (n - i) / (fall * SR)), pan, wet); } };
+
+  return { R, gauss, lay, drum, group, string, sing, wind, knock, mix };
 }

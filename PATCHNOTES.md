@@ -12,6 +12,9 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Neue Sounds für Geschenk, Farben und Würfel <sub>v1.70.93</sub>
+- 🟢 Gekaufte Farben klatschen als Farbkleckse auf die Seite, gekaufte Würfel machen einen Salto <sub>v1.70.92</sub>
+- 🟡 Das Willkommensgeschenk ist eine 3D-Box, die wackelt, aufgeht und den Würfel herausspringen lässt <sub>v1.70.91</sub>
 - 🔴 Im Profil wechseln die Spielfiguren im Hintergrund weich mit der Farbe, die Schlösser sitzen mittig in den Farbkreisen, das Geschenk hat keine dunklen Ecken mehr <sub>v1.70.90</sub>
 - 🔴 Die Profilseite bleibt gleich groß, wenn du zwischen Avataren, Farben und Würfeln wechselst <sub>v1.70.87</sub>
 - 🔴 Kanonenboot steht mittig, das Wasser an Goldboot, Segelboot und Schlepper ist sauber gezeichnet <sub>v1.70.86</sub>
