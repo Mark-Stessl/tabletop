@@ -20,27 +20,27 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
     m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize())
   }
   // Oak table and woven carpet
-  soft(furniture,edge,0,-1.47,0,26,1.24,19,.24)
-  mesh(furniture,new T.PlaneGeometry(25.62,18.62),desk,0,-.844,0).rotation.x=-pi/2
+  soft(furniture,edge,0,-1.47,0,35.8,1.24,19,.24)
+  mesh(furniture,new T.PlaneGeometry(34.42,18.62),desk,0,-.844,0).rotation.x=-pi/2
   for(const k of [-1,1]){
-    box(furniture,wood,0,-2.62,k*8.46,24,1.24,.58)
-    box(furniture,gold,0,-2.32,k*8.77,24,.08,.08)
+    box(furniture,wood,0,-2.62,k*8.46,32.8,1.24,.58)
+    box(furniture,gold,0,-2.32,k*8.77,32.8,.08,.08)
     for(const j of [-1,1]){
-      const x=k*11.3,z=j*8
+      const x=k*15.7,z=j*8
       soft(furniture,wood,x,-6,z,1.41,8,1.41)
       for(const y of [-3.6,-8.93])soft(furniture,edge,x,y,z,1.7,.45,1.7)
-      for(let i=0;i<3;i++)lump(furniture,gold,k*(12.42-i*.34),-.827,j*9,.084,.042)
+      for(let i=0;i<3;i++)lump(furniture,gold,k*(16.82-i*.34),-.827,j*9,.084,.042)
     }
   }
   box(furniture,0x412f29,0,-10.32,0,100, .45,100)
   for(let i=-6;i<=6;i++)for(let j=-5;j<=6;j++)
     soft(furniture,[0x564744,0x625250,0x504240][Math.abs(i*11+j*7)%3],i*5+(j%2)*2.5,-10.15,j*4,4.98,.3,3.98)
   for(const [i,col] of [0x58211f,0xaf773f,0x78282a,0xd1934c,0x65242a].entries())
-    box(furniture,col,0,-9.96+.018*i,0,38-i*.73,.055,31-i*.73)
+    box(furniture,col,0,-9.96+.018*i,0,46-i*.73,.055,31-i*.73)
   for(const k of [-1,1])for(let i=-8;i<=8;i++)
     box(furniture,0xb47c42,i*2,-9.84,k*14.63,.43,.045,.43).rotation.y=pi/4
   for(let i=0;i<4;i++){
-    const a=i*pi/2,g=group(furniture,16.44*Math.sin(a),-9.85,12.58*Math.cos(a))
+    const a=i*pi/2,g=group(furniture,20.6*Math.sin(a),-9.85,12.58*Math.cos(a))
     wash(furniture,g.position.x,-9.818,g.position.z,10,9,0x1d0806,.74).rotation.x=-pi/2
     g.rotation.y=a
     g.scale.y=i===2?1.39:1.12
@@ -64,26 +64,26 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
     box(g,gold,0,7.82,2.05,.7,.7,.09).rotation.z=pi/4
   }
   for(const k of [-1,1]){
-    for(let j=-5;j<=5;j++){
+    for(let j=-7;j<=7;j++){
       const medallion=group(furniture,j*2.08,-1.47,k*9.51)
       medallion.rotation.y=k<0?pi:0
       box(medallion,deep,0,0,0,.54,.54,.05).rotation.z=pi/4
       box(medallion,gold,0,0,.04,.32,.32,.04).rotation.z=pi/4
       for(const q of [-1,1])lump(medallion,gold,q*.55,0,.04,.063)
     }
-    for(const y of [-1.03,-1.91])soft(furniture,deep,0,y,9.49,25.45,.065,.08)
+    for(const y of [-1.03,-1.91])soft(furniture,deep,0,y,9.49,34.25,.065,.08)
     for(const j of [-1,1]){
-      const x=k*11.3,z=j*8
+      const x=k*15.7,z=j*8
       wash(furniture,x,-9.84,z,5,5,0x1d0b08,.79).rotation.x=-pi/2
       beam(furniture,wood,x,-5.24,z,x-k*2.6,-2.62,z,.71)
       for(const y of [-4.18,-8.4])soft(furniture,gold,x,y,z,1.46,.14,1.46)
     }
   }
-  wash(furniture,0,-9.83,0,40,30,0x18080b,.86).rotation.x=-pi/2
+  wash(furniture,0,-9.83,0,46,30,0x18080b,.86).rotation.x=-pi/2
   // Interlocked diamond border on the deep red rug
   for(const side of [-1,1]){
     for(let i=-9;i<=9;i++){
-      const x=side*17.84,z=i*1.45
+      const x=side*21.84,z=i*1.45
       const ornament=group(furniture,x,-9.824,z)
       ornament.rotation.y=pi/4
       for(const j of [-1,1]){

@@ -17,7 +17,10 @@ import type { SceneApi } from '../../scene/zinnen/ZwScene';
 import { ZwRules } from './ZwRules';
 import { ZwWin } from './ZwWin';
 import { GO, LABEL, PANEL, PILL } from './zwStyle';
-import { Shield, diceSound, houseName, zwToast } from './ZwParts';
+import { Shield, houseName, zwToast } from './ZwParts';
+import { ZwLots } from './ZwLots';
+import { useWornDice } from '../profile/dice';
+import { useSpace } from '../useSpace';
 
 type View = zinnenwacht.View;
 
@@ -51,14 +54,24 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
   /** the board from above, or the whole room */
   const [room3d, setRoom3d] = useState(false);
   const api = useRef<SceneApi | null>(null);
-  const busy = sentSeq === g.seq || showing;
+  /** the dice for the first turn are being thrown */
+  const [lots, setLots] = useState(() => g.seq === 0 && !!g.start && playing);
+  const skin = useWornDice(cur.id);
+  const [refused, setRefused] = useState(0);
+  const busy = sentSeq === g.seq || showing || lots;
   const nameOf = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
   const houseOfId = (id: string) => g.players.find((p) => p.id === id)?.house ?? 0;
 
-  useEffect(() => setSentSeq(-1), [error?.id]);
+  useEffect(() => {
+    setSentSeq(-1);
+    if (error?.id) setRefused((n) => n + 1);
+  }, [error?.id]);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
-    const t = setTimeout(() => setSentSeq(-1), BUSY_TIMEOUT_MS);
+    const t = setTimeout(() => {
+      setSentSeq(-1);
+      setRefused((n) => n + 1);
+    }, BUSY_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [sentSeq, g.seq]);
 
@@ -66,11 +79,10 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
     setSentSeq(g.seq);
     onAction(a);
   };
-  const roll = () => {
-    if (!myTurn || g.phase !== 'rolling' || busy) return;
-    diceSound();
-    send({ type: 'roll', seq: g.seq });
-  };
+  const canRoll = myTurn && g.phase === 'rolling' && !busy && sceneReady;
+  /** the die flies first, then its throw is sent (onRoll) */
+  const roll = () => canRoll && api.current?.roll();
+  useSpace(canRoll && !rules ? roll : null);
 
   // what the table says about the die and the fights
   const seen = useRef(zw.eventsSeq);
@@ -78,8 +90,10 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
     if (seen.current === zw.eventsSeq) return;
     seen.current = zw.eventsSeq;
     for (const e of zw.events) {
+      if (e.type === 'started' && g.start) setLots(true);
       if (e.type === 'rolled') {
-        if (e.stuck) zwToast(`${e.roll} – kein Weg frei`, `${nameOf(e.player)} setzt aus.`, houseOfId(e.player));
+        // not before the die lies still
+        if (e.stuck) setTimeout(() => zwToast(`${e.roll} – kein Weg frei`, `${nameOf(e.player)} setzt aus.`, houseOfId(e.player)), 1700);
       }
       if (e.type === 'moved' && e.victim !== null) zwToast('Ritter geschlagen', `${nameOf(e.player)} wirft einen Ritter von Haus ${houseName(g.men[e.victim]!.h)} zurück.`, houseOfId(e.player));
       if (e.type === 'moved' && e.barrier) zwToast('Sperre aufgenommen', `${nameOf(e.player)} setzt sie neu.`, houseOfId(e.player));
@@ -94,12 +108,14 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
   }
 
   const board = zinnenwacht.boardOf(g);
-  const hint =
-    g.phase === 'gameOver'
+  const falling = showing && zw.events.some((e) => e.type === 'rolled');
+  const hint = falling
+    ? 'Der Würfel rollt'
+    : g.phase === 'gameOver'
       ? `${nameOf(g.winner ?? '')} erobert die Feste!`
       : g.phase === 'rolling'
         ? myTurn
-          ? 'Würfle für dein Haus'
+          ? 'Wirf den Würfel oder drück die Leertaste'
           : `${cur.name} würfelt`
         : g.phase === 'moving'
           ? myTurn
@@ -110,7 +126,6 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
           : myTurn
             ? 'Setze die Sperre auf einen freien Stein'
             : `${cur.name} setzt eine Sperre`;
-  const canRoll = myTurn && g.phase === 'rolling' && !busy;
 
   return (
     <div className="fixed inset-0 overflow-hidden select-none [-webkit-user-select:none] [background:#10181b]">
@@ -122,6 +137,10 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
               events={zw.events}
               eventsSeq={zw.eventsSeq}
               myId={myId}
+              mayRoll={canRoll}
+              skin={skin}
+              refused={refused}
+              onRoll={() => send({ type: 'roll', seq: g.seq })}
               onMove={(man, to) => send({ type: 'move', seq: g.seq, man, to })}
               onPlace={(at) => send({ type: 'place', seq: g.seq, at })}
               onBusy={setShowing}
@@ -157,7 +176,7 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
               <path d={room3d ? 'M3 18h18M5 18V9l7-4 7 4v9M9 18v-5h6v5' : 'M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M9 12h6'} />
             </svg>
           </button>
-          <SoundToggle bar />
+          <SoundToggle bar ambient />
           <i className={BAR_LINE} aria-hidden />
           <LeaveButton onLeave={onLeave} confirm={playing} compact />
         </CornerBar>
@@ -209,8 +228,8 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
                 <div className="truncate [font:900_17px/1.15_Georgia,serif] [color:#eceef0]">{myTurn ? 'Du bist dran' : `${cur.name} am Zug`}</div>
                 <div className="[font:700_12px/1.25_system-ui,sans-serif] [color:#c9c3b2]">{hint}</div>
               </div>
-              <button className={`${PILL} ${canRoll ? GO : ''} !h-[52px] !min-w-[104px] !p-[0_14px] !gap-[8px] [font-family:Georgia,serif]`} disabled={!canRoll} onClick={roll} aria-label={g.roll ? `Gewürfelt: ${g.roll}` : 'Würfeln'}>
-                {g.roll > 0 && g.phase !== 'rolling' ? (
+              <button className={`${PILL} ${canRoll ? GO : ''} !h-[52px] !min-w-[104px] !p-[0_14px] !gap-[8px] [font-family:Georgia,serif]`} disabled={!canRoll} onClick={roll} aria-label={g.roll && !showing ? `Gewürfelt: ${g.roll}` : 'Würfeln'}>
+                {g.roll > 0 && g.phase !== 'rolling' && !showing ? (
                   <span className="text-[30px] [font-weight:900]">{g.roll}</span>
                 ) : (
                   <span className={LABEL.includes('x') ? 'text-[15px]' : ''}>{canRoll ? 'Würfeln' : '…'}</span>
@@ -222,6 +241,8 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       <AnimatePresence>{g.phase === 'gameOver' && !showing && <ZwWin g={g} myId={myId} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>
+
+      <AnimatePresence>{lots && sceneReady && g.start && <ZwLots players={g.players} rounds={g.start} myId={myId} onDone={() => setLots(false)} />}</AnimatePresence>
 
       <AnimatePresence>{rules && <ZwRules onClose={() => setRules(false)} />}</AnimatePresence>
     </div>

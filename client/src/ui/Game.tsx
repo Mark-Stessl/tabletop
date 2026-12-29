@@ -331,8 +331,8 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key === ' ' || e.key === 'Enter') {
-        // a focused button handles its own Enter/Space
-        if (t?.tagName === 'BUTTON') return;
+        // a button reached with Tab handles its own Enter/Space; one merely clicked before does not keep Space
+        if (t?.tagName === 'BUTTON' && (e.key === 'Enter' || t.matches(':focus-visible'))) return;
         if (canRoll) {
           e.preventDefault();
           roll();

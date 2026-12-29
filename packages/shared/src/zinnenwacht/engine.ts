@@ -5,6 +5,7 @@
 // Nothing is secret and the dice are rolled by the room, so the host's browser decides nothing.
 
 import type { Rng } from '../stadtgold/rng';
+import { castLots } from '../lots';
 import { HOUSES, HOUSE_COLORS, distance, entries, goal, land, moves, newBoard, nodes, open, progress, type Board, type Man } from './board';
 
 export const ZW_MIN_PLAYERS = 2;
@@ -27,6 +28,8 @@ export interface State {
   /** barriers on the board */
   blocks: number[];
   current: number;
+  /** the throws for the first turn: a face per player in every round, 0 for whoever sits a repeat out */
+  start?: number[][];
   phase: Phase;
   /** the die, 0 before the roll */
   roll: number;
@@ -40,7 +43,7 @@ export type Action =
   | { type: 'place'; seq: number; at: number };
 
 export type GameEvent =
-  | { type: 'started'; players: string[] }
+  | { type: 'started'; players: string[]; rounds?: number }
   | { type: 'rolled'; player: string; roll: number; stuck: boolean }
   | { type: 'moved'; player: string; man: number; path: number[]; victim: number | null; barrier: boolean; won: boolean }
   | { type: 'placed'; player: string; at: number }
@@ -53,13 +56,16 @@ export interface ActionError {
 }
 export const isError = (r: unknown): r is ActionError => typeof r === 'object' && r !== null && 'error' in r;
 
-export function createGame(players: { id: string; name: string }[]): State {
+/** with `rng` the dice decide who begins, otherwise the first seat does */
+export function createGame(players: { id: string; name: string }[], rng?: Rng): State {
   const { board, houses } = newBoard(players.length);
+  const lots = rng && castLots(players.length, rng);
   return {
     players: players.map((p, i) => ({ ...p, house: houses[i]!, color: HOUSE_COLORS[houses[i]!] })),
     men: board.men,
     blocks: [...board.blocks],
-    current: 0,
+    current: lots?.first ?? 0,
+    ...(lots && { start: lots.rounds }),
     phase: 'rolling',
     roll: 0,
     winner: null,
@@ -168,11 +174,16 @@ export function botAction(s: State, rng: Rng): Action | null {
   return null;
 }
 
+/** ms before the dice for the first turn show, and for every round of them */
+const LOTS_IN = 1500;
+const LOTS_ROUND = 3000;
+
 /** ms the table animates the events: bots wait for it */
 export function animTime(events: GameEvent[]): number {
   let t = 0;
   for (const e of events) {
-    if (e.type === 'rolled') t += 700;
+    if (e.type === 'started') t += e.rounds ? LOTS_IN + e.rounds * LOTS_ROUND : 0;
+    if (e.type === 'rolled') t += 1700;
     if (e.type === 'moved') t += 350 + e.path.length * 230 + (e.victim !== null || e.barrier ? 1000 : 0);
     if (e.type === 'placed') t += 700;
   }

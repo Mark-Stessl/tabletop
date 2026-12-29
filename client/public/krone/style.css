@@ -372,7 +372,7 @@ dialog button:focus-visible { outline-color: #a3261d; }
 /* one card in three parts: a gold line under the name and one under the room */
 .entrance > * + * { position: relative; }
 .entrance > * + *::before { content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 2px; background: linear-gradient(90deg, #e8b84c00, #e8b84c 18% 82%, #e8b84c00); opacity: 0.6; }
-#lobby .plate { flex: none; gap: 10px; padding: 14px 24px; background: #0000002b; clip-path: none; }
+#lobby .plate { flex: none; gap: 10px; padding: 10px 24px; background: #0000002b; clip-path: none; }
 #lobby .plate > div { margin-right: 6px; }
 #lobby .plate > button { flex: 1 1 auto; justify-content: center; }
 .corners { display: flex; justify-content: space-between; padding: 18px 24px 0; }
@@ -397,13 +397,13 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .invite.done .tick { opacity: 1; stroke-dashoffset: 0; transition: opacity 0.05s 0.08s, stroke-dashoffset 0.36s var(--out) 0.08s; }
 .invite svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #lobby h1 { padding: 15px 24px 13px; font-size: 45px; line-height: 1.1; white-space: nowrap; text-shadow: 0 2px 10px #06182cb0; }
-.hall { flex: 1; min-height: 0; padding: 18px 24px 22px; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; }
+.hall { flex: 1; min-height: 0; padding: 12px 24px 4px; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; }
 .hall h2 { font-size: 23px; display: flex; justify-content: space-between; align-items: baseline; }
 .hall h2 small { font-size: 18px; color: #dccfae; }
 .folk { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin: 12px 0 4px; }
 .folk button { display: grid; justify-items: center; gap: 4px; line-height: 1.1; transition: transform 0.2s var(--out); }
 .folk button b { font-size: 16px; }
-.folk i { position: relative; width: 100%; aspect-ratio: 0.72; overflow: hidden; background: var(--cloth) center / cover; clip-path: var(--pennant); }
+.folk i { position: relative; width: 100%; aspect-ratio: 0.8; overflow: hidden; background: var(--cloth) center / cover; clip-path: var(--pennant); }
 .folk i img { position: absolute; left: 50%; top: 5%; height: 82%; translate: -50% 0; max-width: none; transition: transform 0.25s var(--out); }
 .folk i::after { content: ''; position: absolute; inset: 0; background: var(--gold); clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%, 0 0, 5px 5px, 5px calc(78% - 3px), 50% calc(100% - 6px), calc(100% - 5px) calc(78% - 3px), calc(100% - 5px) 5px, 5px 5px); opacity: 0; transition: opacity 0.2s ease; }
 .folk .chosen { transform: translateY(5px); }
@@ -412,18 +412,19 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .folk button:not(.chosen):not(:disabled) i { filter: brightness(0.82); }
 .folk button:disabled { filter: grayscale(1) brightness(0.6); }
 .folk button:active:enabled img { transform: scale(0.96); }
-.gift { min-height: 80px; margin: 6px 0 8px; line-height: 1.3; }
+.gift { min-height: 78px; margin: 4px 0 6px; line-height: 1.3; }
 .gift b { font-size: 21px; color: #ffd978; }
-.maps { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 7px 0 11px; }
-.maps button { position: relative; padding: 8px 14px 10px; text-align: left; line-height: 1.2; background: #ffffff14; clip-path: var(--chip); transition: transform 0.16s var(--out), color 0.22s ease; }
-.maps b { display: block; font-size: 19px; }
-.maps small { font-size: 16px; color: #dccfae; transition: color 0.22s ease; }
+.maps { display: grid; grid-template-columns: 62px 1fr 1fr; align-items: center; gap: 7px; margin: 0 0 8px; }
+.maps + h2 { margin-top: 5px; }
+.maps button { position: relative; padding: 5px 14px 7px; text-align: left; line-height: 1.2; background: #ffffff14; clip-path: var(--chip); transition: transform 0.16s var(--out), color 0.22s ease; }
+.maps b { display: block; font-size: 18px; }
+.maps small { display: block; margin-top: -2px; font-size: 15px; color: #dccfae; transition: color 0.22s ease; }
 .maps .chosen { color: #2a160a; }
 .maps .chosen small { color: #4b2a10; }
 .maps button:active:enabled { transform: scale(0.97); }
-.seats { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 8px 0 12px; }
-.seat { position: relative; height: 58px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; background: var(--cloth) center / cover; clip-path: var(--chip); }
-.seat img { height: 60px; align-self: flex-end; }
+.seats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 4px; }
+.seat { position: relative; height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; background: var(--cloth) center / cover; clip-path: var(--chip); }
+.seat img { height: 50px; align-self: flex-end; }
 .seat b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px #0009; }
 .seat button { width: 30px; height: 32px; display: grid; place-items: center; font-size: 20px; font-weight: 700; line-height: 1; background: #0009; clip-path: var(--hex); }
 /* the ✕ button's little brother, all green; grey while the player is away */
@@ -431,8 +432,10 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .seat .dot.off { filter: grayscale(1) brightness(0.75); }
 .seat.free { justify-content: center; font-weight: 700; color: #dccfae; background: #ffffff14; transition: transform 0.16s var(--out); }
 .seat.free:active { transform: scale(0.97); }
-.hall > .big { margin-top: auto; flex: none; padding: 15px; font-size: 23px; }
-.hold { margin-top: auto; text-align: center; color: #dccfae; }
+.begin { flex: none; padding: 8px 24px 16px; }
+.entrance > .begin::before { display: none; }
+.begin .big { width: 100%; padding: 15px; font-size: 23px; }
+.hold { text-align: center; color: #dccfae; }
 
 /* ───── the coronation ───── */
 #finale { position: fixed; inset: 0; z-index: 14; pointer-events: none; }
@@ -516,7 +519,7 @@ dialog button:focus-visible { outline-color: #a3261d; }
 /* narrower windows: the same tray, drawn a little smaller */
 @media (max-width: 1420px) { #deck { zoom: 0.86; } .fight { zoom: 0.9; } .small .fight { zoom: 0.72; } }
 @media (max-width: 1180px) { #deck { zoom: 0.7; } .fight, .small .fight { zoom: 0.74; } #houses { zoom: 0.8; } .crownee { translate: calc(-50% - 160px) 0; zoom: 0.8; } }
-@media (max-height: 820px) { #houses { zoom: 0.84; } .hall { padding-block: 13px 16px; } #lobby h1 { padding-block: 10px 9px; font-size: 40px; } #lobby .plate { padding-block: 10px; } .gift { min-height: 74px; } }
+@media (max-height: 820px) { #houses { zoom: 0.84; } .hall { padding-block: 13px 4px; } .begin { padding-block: 8px 14px; } #lobby h1 { padding-block: 10px 9px; font-size: 40px; } #lobby .plate { padding-block: 10px; } .gift { min-height: 74px; } }
 @media (max-height: 680px) { #houses { zoom: 0.68; } .board { zoom: 0.8; } #deck { zoom: 0.76; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; }
@@ -544,3 +547,13 @@ dialog button:focus-visible { outline-color: #a3261d; }
 /* the picture of the other map while that is being built: taken at 12:5, so it fits every narrower window exactly */
 #cover { position: fixed; left: 50%; top: 0; height: 100%; min-width: 100%; max-width: none; object-fit: cover; translate: -50% 0; opacity: 0; pointer-events: none; transition: opacity 0.26s ease; }
 #cover.up { opacity: 1; }
+
+/* conquest: the realm as one band, every house as wide as its lands */
+#way .realm { display: flex; width: min(45vw, 860px); height: 46px; padding: 4px; background: var(--gold); --cut: 12px; clip-path: var(--chip); }
+.realm span { position: relative; flex: 0 1 0; min-width: 62px; display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; background: var(--cloth); box-shadow: inset -2px 0 #0005; transition: flex-grow 0.7s var(--glide), min-width 0.7s var(--glide), filter 0.3s ease; }
+.realm img { height: 40px; }
+.realm b { display: grid; }
+.realm .turn { filter: brightness(1.25); }
+.realm .fallen { min-width: 0; }
+.realm .open { min-width: 0; background: var(--enamel); }
+@media (prefers-reduced-motion: reduce) { .realm span { transition: none; } }

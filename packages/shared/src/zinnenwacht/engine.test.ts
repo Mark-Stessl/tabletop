@@ -86,3 +86,14 @@ describe('engine', () => {
     expect(options({ ...ok.state, phase: 'moving', roll: 1 }).size).toBeGreaterThan(0);
   });
 });
+
+describe('the throw for the first turn', () => {
+  it('lets the highest begin, and those who share it throw again', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const state = createGame([1, 2, 3].map((k) => ({ id: 'p' + k, name: 'p' + k })), createRng(seed));
+      const rounds = state.start!, last = rounds.at(-1)!, best = Math.max(...last);
+      expect(last.filter((v) => v === best)).toHaveLength(1);
+      expect(state.current).toBe(last.indexOf(best));
+    }
+  });
+});

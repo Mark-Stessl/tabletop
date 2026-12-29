@@ -245,10 +245,14 @@ export type Battle = {
     fort: boolean;
     /** blocks from the stages of a castle */
     keep?: number;
+    /** men every blow of the attacker and of the defender brings down (conquest) */
+    force?: [number, number];
   };
 };
 export type State = {
   players: Player[];
+  /** no splinters: the match goes on until one house has beaten all the others */
+  conquest?: boolean;
   /** what lies where in this match */
   lands: Terrain[];
   tiles: Tile[];
@@ -341,7 +345,7 @@ function begin(s: State) {
   s.attacked = s.built = s.moved = false;
   s.pool = levy(s, s.current);
 }
-/** recruits per turn: a village and a plain count once, every mine counts */
+/** recruits per turn: a village and a plain count once, every mine counts. In a conquest whatever brings splinters elsewhere calls men too. */
 export function levy(s: State, p: number) {
   const own = owned(s, p),
     lands = own.map((i) => s.lands[i]);
@@ -350,7 +354,8 @@ export function levy(s: State, p: number) {
     Number(lands.includes('Dorf')) +
     Number(lands.includes('Ebene')) +
     own.reduce((sum, i) => sum + barracks(s, i), 0) +
-    Number(s.players[p].f === 0)
+    Number(s.players[p].f === 0) +
+    (s.conquest ? income(s, p) : 0)
   );
 }
 /** Everybody throws a die for the first turn. The highest begins, and whoever shares it throws again. */
@@ -365,7 +370,7 @@ export function castLots(count: number, rng: Rng): { first: number; start: numbe
   }
   return { first: still[0], start };
 }
-export function createGame(seats: Seat[], rng: Rng, lands: Terrain[] = classic): State {
+export function createGame(seats: Seat[], rng: Rng, lands: Terrain[] = classic, conquest = false): State {
   const { map, homes, distance, garrison, throneMen } = boardOf(lands),
     { first, start } = castLots(seats.length, rng);
   const players = seats.map((p) => {
@@ -386,6 +391,7 @@ export function createGame(seats: Seat[], rng: Rng, lands: Terrain[] = classic):
   });
   const s: State = {
     players,
+    ...(conquest && { conquest }),
     lands,
     tiles,
     round: 1,
@@ -401,7 +407,7 @@ export function createGame(seats: Seat[], rng: Rng, lands: Terrain[] = classic):
     find: null,
     phase: 'play',
     battle: null,
-    log: ['Der Rat ruft zur Krönung.'],
+    log: [conquest ? 'Der Krieg um das Reich beginnt.' : 'Der Rat ruft zur Krönung.'],
   };
   begin(s);
   return s;
@@ -420,7 +426,7 @@ export function protectedThrone(s: State) {
 }
 function claimThrone(s: State) {
   s.throneUntil = s.round + 2;
-  log(s, 'Kronenfels geschützt bis Ende Runde ' + s.throneUntil + ' · +' + throneIncome + ' Splitter je Wertung');
+  log(s, 'Kronenfels geschützt bis Ende Runde ' + s.throneUntil + ' · +' + throneIncome + (s.conquest ? ' Rekruten je Zug' : ' Splitter je Wertung'));
 }
 export function siegeBonus(s: State, to: number, n: number, attack: number) {
   return to === 0 && s.tiles[0].owner < 0 && attack === 2 ? Math.min(3, Math.floor(n / 4)) : 0;
@@ -498,7 +504,7 @@ function dig(s: State, i: number, rng: Rng) {
   const t = s.tiles[i];
   if (!t.loot) return;
   t.loot = false;
-  const what = rng.int(0, 1) ? 'splitter' : 'truppen',
+  const what = rng.int(0, 1) && !s.conquest ? 'splitter' : 'truppen',
     n = what === 'splitter' ? 2 : Math.min(3, maxMen - t.n);
   if (what === 'splitter') s.players[s.current].score += n;
   else t.n += n;
@@ -523,15 +529,16 @@ function end(s: State, guard: number) {
     scored ||= s.current === s.first;
   } while (s.players[s.current].out);
   if (scored) {
-    s.players.forEach((v, i) => {
-      v.score += income(s, i);
-    });
+    if (!s.conquest)
+      s.players.forEach((v, i) => {
+        v.score += income(s, i);
+      });
     const { throneMen, target } = board(s),
       crown = s.tiles[0];
     if (crown.owner < 0 && crown.n) crown.n = Math.min(throneMen, crown.n + throneRecovery);
     muster(s);
-    log(s, 'Wertung ' + s.round + ' · ' + s.players.map((v, i) => factions[v.f][0] + ' +' + income(s, i)).join(' · '));
-    if (s.players.some((p) => !p.out && p.score >= target)) {
+    if (!s.conquest) log(s, 'Wertung ' + s.round + ' · ' + s.players.map((v, i) => factions[v.f][0] + ' +' + income(s, i)).join(' · '));
+    if (!s.conquest && s.players.some((p) => !p.out && p.score >= target)) {
       s.phase = 'gameOver';
       return;
     }
@@ -539,6 +546,8 @@ function end(s: State, guard: number) {
   }
   begin(s);
 }
+/** Men every blow that gets through brings down. In a conquest great armies hit harder, or two full lands could never beat each other. */
+export const force = (s: State, men: number) => (s.conquest ? 1 + Math.floor(men / 5) : 1);
 /** dice of the player on turn who marches with n men, and dice of the land */
 export function diceCount(s: State, to: number, n: number) {
   const f = s.players[s.current].f,
@@ -583,11 +592,11 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
       keep -
       (attack === 1 ? 1 : 0),
   );
-  const kills = Math.min(b.n, Math.max(0, hits - blocks) + (count(dd, 5) >= 2 ? 1 : 0));
+  const kills = Math.min(b.n, Math.max(0, hits - blocks) * force(s, n) + (count(dd, 5) >= 2 ? 1 : 0));
   // both sides strike at the same moment, so even those who fall land their blows
   const retaliation =
     count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0) + (to === 0 && def < 0 ? 1 : 0);
-  const lost = Math.min(n, Math.max(0, retaliation - wall(ad) - (attack === 0 ? 0 : 1)) + (count(ad, 5) >= 2 ? 1 : 0));
+  const lost = Math.min(n, Math.max(0, retaliation - wall(ad) - (attack === 0 ? 0 : 1)) * force(s, b.n) + (count(ad, 5) >= 2 ? 1 : 0));
   const taken = kills === b.n && lost < n;
   const e: Battle = {
     from,
@@ -614,6 +623,7 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
       firstStrike: af === 3 && !s.attacked,
       fort: b.fort,
       keep,
+      ...(s.conquest && { force: [force(s, n), force(s, b.n)] as [number, number] }),
     },
   };
   a.n -= lost;
@@ -712,6 +722,8 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
     log(s, map[to].name + ' · Einmarsch');
     dig(s, to, rng);
   } else battle(s, from, to, n, plan, rng);
+  // in a conquest whoever takes a land from another house may march on at once
+  if (s.conquest && dest.owner === s.current && state.tiles[to].owner >= 0) s.ap = Math.min(3, s.ap + 1);
   fallen(s);
   return s;
 }
@@ -767,7 +779,10 @@ export function botAction(s: State): Action {
                 : // the knights' land is worth a long war, but only for an army that outnumbers them
                   t.owner < 0 && garrison(to)
                   ? t.n * 0.6 - 4 + Math.max(0, t.n + 3 - strength) * 0.8
-                  : t.n * 1.35) -
+                  : s.conquest && t.owner >= 0
+                    ? // in a conquest every house has to fall: only an army that is clearly smaller stays away
+                      Math.max(0, t.n - strength) * 0.5 + (t.n * 4) / (strength + 4) - 3
+                    : t.n * 1.35) -
               Number(t.owner >= 0 && s.lands[to] === 'Berg') -
               (t.fort ? 1 : 0) -
               keepWall(s, to) -
@@ -784,7 +799,7 @@ export function botAction(s: State): Action {
   if (village !== undefined && s.pool && s.tiles[village].n <= cityMen && s.round % 2)
     return { seq, type: 'recruit', from: village, n: cityMen + 1 - s.tiles[village].n };
   // sixteen men are plenty for one land; only when all fronts stand that strong do they grow further
-  const recruit = choices.find((c) => s.tiles[c.from].n < 17) ?? choices.find((c) => s.tiles[c.from].n < maxMen);
+  const recruit = (s.conquest ? undefined : choices.find((c) => s.tiles[c.from].n < 17)) ?? choices.find((c) => s.tiles[c.from].n < maxMen);
   if (s.pool && recruit) return { seq, type: 'recruit', from: recruit.from };
   // men who stand where nobody is left to fight move up to the front
   if (!s.moved && best) {

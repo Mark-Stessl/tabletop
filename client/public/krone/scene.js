@@ -3370,7 +3370,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       0.021,
     );
     cloth.scale.x = a.terrain === 'Dorf' ? 0.45 : 0.695;
-    pins.push({ pin, cloth, fort });
+    pins.push({ pin, cloth, fort, wide: cloth.scale.x, high: cloth.position.y });
 
     let b = document.createElement('button');
     b.className = 'badge';
@@ -3737,6 +3737,20 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     if (moved) dirty = true;
     return moved;
   }
+  /* The colours go up: first the pole stands, then the cloth is pulled up on it, hand over hand, and opens in the wind. */
+  const HOIST = 1900;
+  function hoist(i, u) {
+    const { pin, cloth, wide, high } = pins[i],
+      stand = smooth(u / 0.2),
+      way = clamp((u - 0.16) / 0.64),
+      // three pulls on the rope
+      pull = way - 0.055 * sin(way * 6 * pi),
+      open = smooth((u - 0.5) / 0.42);
+    pin.scale.set(1, u >= 1 ? 1 : Math.max(0.001, stand), 1);
+    cloth.visible = u >= 1 || way > 0;
+    cloth.position.y = high - 0.53 * (1 - pull);
+    cloth.scale.x = u >= 1 ? wide : wide * (0.2 + 0.8 * open + 0.13 * sin(u * 34) * way * (1 - u) * 1.6);
+  }
   const grown = (v, old) => (v.fort && !old.fort) || (v.level || 0) > (old.level || 0);
   let steered = -9000;
   function update(s, from = -1, legal = [], to = -1, me) {
@@ -3799,6 +3813,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         u = units[i],
         q = pins[i];
       q.pin.visible = f !== 6;
+      if (claim?.i !== i) hoist(i, 1);
       q.fort.visible = built(v);
       if (STAGES[K.map[i].terrain]) q.fort.children.forEach((c, k) => (c.visible = k < (v.level || 0)));
       q.cloth.material = mats[palette[f]] ??= new T.MeshStandardMaterial({ color: palette[f] });
@@ -4191,16 +4206,18 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       q.rotation.y = t * 0.56 + i + 0.072 * sin(t * 0.93 + i);
       q.position.y = 0.824 + 0.039 * sin(t * 1.37 + i);
     });
-    if (claim && claim.start === null && (!fight || fight.k > 0.862)) claim.start = now;
+    if (claim && claim.start === null && (!fight || fight.k > 0.862)) {
+      claim.start = now;
+      // it has been hoisted in front of everybody at the end of the duel
+      claim.up = !!fight?.raised;
+    }
     if (claim && claim.start !== null) {
       const { i, start } = claim,
-        k = clamp((now - start) / 1300),
+        k = clamp((now - start) / HOIST),
         tile = state.tiles[i];
       flood.value.set(xz[i][0], xz[i][1], 0.05 + 1.95 * (1 - (1 - k) ** 2.2), k < 1 ? 1 : 0);
       if (!fight) {
-        const flag = pins[i].pin;
-        flag.scale.x = flag.scale.z = 1;
-        flag.scale.y = 0.001 + smooth(k * 2.7) + 0.096 * sin(pi * clamp((k - 0.38) * 3.3));
+        hoist(i, claim.up ? 1 : k);
         ripple.position.set(xz[i][0], 0.067, xz[i][1]);
         ripple.scale.setScalar(0.32 + 1.12 * smooth(k));
         dirty = true;
@@ -4572,7 +4589,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       flag.visible = (e.def >= 0 && (k < 0.125 || k > 0.9)) || (!!e.taken && k > 0.76);
       pins[e.to].cloth.material =
         mats[palette[state.players[k < 0.757 || !e.taken ? e.def : e.att]?.f ?? 6]] || mats[iron];
-      flag.scale.setScalar(Math.max(0.001, e.taken ? ease(0.76, 0.09) : k < 0.5 ? 1 - ease(0.03, 0.09) : ease(0.9, 0.09)));
+      if (e.taken && k > 0.76) {
+        fight.raised ??= now;
+        hoist(e.to, reduced ? 1 : clamp((now - fight.raised) / HOIST));
+      } else flag.scale.setScalar(Math.max(0.001, k < 0.5 ? 1 - ease(0.03, 0.09) : ease(0.9, 0.09)));
       flag.rotation.z = 0;
       a.root.visible = b.root.visible = true;
       const back = !e.taken ? ease(0.87, 0.12) : 0,
@@ -4773,7 +4793,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     crown.position.z = end ? 0 : -0.62;
     crown.position.y = (end ? 3.47 : 1.31) + sin(t * 1.73) * 0.077;
     crown.scale.setScalar(end ? 1.28 : 1);
-    let progress = Math.max(...state.players.map((p) => p.score)) / K.target;
+    let progress = state.conquest ? state.players.filter((p) => p.out).length / (state.players.length - 1) : Math.max(...state.players.map((p) => p.score)) / K.target;
     pieces.forEach((p, i) => {
       const goal = end || progress >= (i + 1) / 8 ? 0 : 1;
       const separation = p.userData.gap ?? goal;

@@ -11,8 +11,9 @@ const CHANNELS: { id: VolumeChannel; label: string }[] = [
   { id: 'music', label: 'Musik' },
   { id: 'sfx', label: 'Effekte' },
 ];
+const AMBIENT: (typeof CHANNELS)[number] = { id: 'ambient', label: 'Umgebung' };
 
-export function SoundToggle({ className = '', bar = false, bare = false }: { className?: string; /** an icon inside a CornerBar */ bar?: boolean; /** only the icon; the look comes from the place it sits in */ bare?: boolean }) {
+export function SoundToggle({ className = '', bar = false, bare = false, ambient = false }: { className?: string; /** the game has sounds of its room (fire, wind) that can be turned down on their own */ ambient?: boolean; /** an icon inside a CornerBar */ bar?: boolean; /** only the icon; the look comes from the place it sits in */ bare?: boolean }) {
   const muted = useSoundMuted();
   const vol = useVolumes();
   const [open, setOpen] = useState(false);
@@ -66,13 +67,13 @@ export function SoundToggle({ className = '', bar = false, bare = false }: { cla
               role="dialog"
               aria-label="Ton"
               className="fixed z-[200] w-[232px] rounded-[18px] p-[12px_14px] [font:700_14px/1.2_var(--font-sans)] [box-shadow:0_18px_40px_-12px_#000a]"
-              style={{ top: at.top, right: at.right, transformOrigin: 'top right', background: at.bg || 'linear-gradient(180deg,#1c2b45,#13203a)', border: `2px solid ${at.edge || '#e0ae3a'}`, color: at.ink || '#fff8ec' }}
+              style={{ ['--label' as string]: ambient ? '5.2em' : '3.4em', top: at.top, right: at.right, transformOrigin: 'top right', background: at.bg || 'linear-gradient(180deg,#1c2b45,#13203a)', border: `2px solid ${at.edge || '#e0ae3a'}`, color: at.ink || '#fff8ec' }}
               initial={{ opacity: 0, y: -12, scale: 0.88 }}
               animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', duration: 0.45, bounce: 0.2 } }}
               exit={{ opacity: 0, y: -8, scale: 0.94, transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}
             >
-              {CHANNELS.map((c, i) => (
-                <motion.label key={c.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.05, duration: 0.3, ease: [0.23, 1, 0.32, 1] }} className="grid [grid-template-columns:3.4em_1fr_2.2em] items-center gap-[8px] py-[5px]">
+              {(ambient ? [...CHANNELS, AMBIENT] : CHANNELS).map((c, i) => (
+                <motion.label key={c.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.05, duration: 0.3, ease: [0.23, 1, 0.32, 1] }} className="grid [grid-template-columns:var(--label)_1fr_2.2em] items-center gap-[8px] py-[5px]">
                   <span className="opacity-80">{c.label}</span>
                   <input
                     type="range"

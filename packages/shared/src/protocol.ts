@@ -187,6 +187,7 @@ export type ClientMessage =
   | { t: 'krPace'; brisk: boolean }
   /** the host picks the known island or shuffles a new one */
   | { t: 'krLands'; /** the seven islands instead of the one */ isles: boolean }
+  | { t: 'krMode'; /** the last house standing wins instead of the splinters */ conquest: boolean }
   | { t: 'krAction'; action: KR.Action }
   | { t: 'dbAction'; action: DB.Action }
   | { t: 'wkAction'; action: WK.Action }
@@ -241,7 +242,7 @@ export type ServerMessage =
   /** Seeschlacht: full snapshot for this captain (own fleet only) after every change. `game` is null in the lobby. */
   | { t: 'seState'; room: RoomInfo; seats: FbSeat[]; level: SE.BotLevel; game: SE.View | null; events: SE.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
-  | { t: 'krState'; room: RoomInfo; seats: FbSeat[]; game: KR.View | null; /** the map of the next match */ lands: KR.Terrain[] }
+  | { t: 'krState'; room: RoomInfo; seats: FbSeat[]; game: KR.View | null; /** the map of the next match */ lands: KR.Terrain[]; /** the next match is a conquest */ conquest: boolean }
   | { t: 'dbState'; room: RoomInfo; seats: FbSeat[]; game: DB.View | null }
   /** Wolkenkurbel: full snapshot for this player (own hand only). `game` is null in the lobby. */
   | { t: 'wkState'; room: RoomInfo; seats: FbSeat[]; game: WK.View | null }

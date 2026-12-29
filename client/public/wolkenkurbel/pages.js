@@ -208,7 +208,9 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
 
   // ---------- who begins ----------
   const PIPS = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
-  const cube = (skin) => `<span class="cube3">${PIPS.map((at, k) => `<i class="dskin s${k + 1}" data-v="${k + 1}"${skin ? ` data-skin="${skin}"` : ''}>${at.map((p) => `<b style="left:${((p - 1) % 3) * 27 + 23}%;top:${Math.floor((p - 1) / 3) * 27 + 23}%"></b>`).join('')}</i>`).join('')}</span>`;
+  /** what shows between the round corners: the colour of the skin */
+  const CORE = [, '#24216e', '#8f560f', '#aeb2c6', '#4d5a52', '#1d1916'];
+  const cube = (skin) => `<span class="cube3"${skin ? ` style="--core:${CORE[skin]}"` : ''}>${PIPS.map((at, k) => `<i class="dskin s${k + 1}" data-v="${k + 1}"${skin ? ` data-skin="${skin}"` : ''}>${at.map((p) => `<b style="left:${((p - 1) % 3) * 27 + 23}%;top:${Math.floor((p - 1) / 3) * 27 + 23}%"></b>`).join('')}</i>`).join('')}</span>`;
   // how the cube has to lie so that this number faces you
   const LIE = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
   /** Everybody throws one die in front of their balloon; the highest begins. Resolves when the page is gone again. */

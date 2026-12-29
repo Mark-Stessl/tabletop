@@ -13,6 +13,8 @@ export interface SceneApi {
   home(): void;
   stube(): void;
   setPan(on: boolean): void;
+  /** tosses the die for me */
+  roll(): void;
 }
 
 interface Props {
@@ -20,10 +22,18 @@ interface Props {
   events: zinnenwacht.GameEvent[];
   eventsSeq: number;
   myId: string | null;
+  /** the die is mine to throw now */
+  mayRoll: boolean;
+  /** the die of whoever is up (0: the castle's own) */
+  skin: number;
+  /** the die has left the hand */
+  onRoll: () => void;
   onMove: (man: number, to: number) => void;
   onPlace: (at: number) => void;
   /** a move is being shown: the table is busy */
   onBusy: (busy: boolean) => void;
+  /** counts the actions the room did not take */
+  refused: number;
   onReady: () => void;
   onApi: (api: SceneApi) => void;
 }
@@ -115,7 +125,8 @@ export default function ZwScene(props: Props) {
         if (s.seq === g.seq - 1) {
           for (const e of events) {
             if (s.dead) return;
-            if (e.type === 'moved') {
+            if (e.type === 'rolled') await s.w!.die.land(e.roll, matchMedia('(prefers-reduced-motion: reduce)').matches);
+            else if (e.type === 'moved') {
               const man = shown.men[e.man]!;
               await s.w!.walk(shown, man, e.path);
               zinnenwacht.land(shown as zinnenwacht.Board, man, e.path[e.path.length - 1]!);
@@ -145,12 +156,13 @@ export default function ZwScene(props: Props) {
     s.dead = false;
     const sound = soundscape();
     s.sound = sound;
-    const w = world(canvas.current!, pick, sound.cue);
+    const w = world(canvas.current!, pick, sound.cue, () => p.current.onRoll());
     s.w = w;
     s.shown = copy(p.current.game);
     s.seq = p.current.game.seq;
     w.home();
-    p.current.onApi({ magnify: (x) => w.magnify(x), home: () => w.home(), stube: () => w.stube(), setPan: (on) => w.setPan(on) });
+    w.die.show(p.current.game.roll);
+    p.current.onApi({ magnify: (x) => w.magnify(x), home: () => w.home(), stube: () => w.stube(), setPan: (on) => w.setPan(on), roll: () => w.die.roll() });
     sound.start();
     draw();
     p.current.onReady();
@@ -170,6 +182,16 @@ export default function ZwScene(props: Props) {
     void pump();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.game.seq]);
+
+  useEffect(() => {
+    st.current.w?.die.may(props.mayRoll);
+  }, [props.mayRoll]);
+  useEffect(() => {
+    st.current.w?.die.wear(props.skin);
+  }, [props.skin]);
+  useEffect(() => {
+    if (props.refused) st.current.w?.die.giveUp();
+  }, [props.refused]);
 
   return <canvas ref={canvas} className="absolute inset-0 size-full touch-none" aria-label="Spielbrett. Ziehen zum Drehen, Rechtsziehen zum Verschieben." />;
 }

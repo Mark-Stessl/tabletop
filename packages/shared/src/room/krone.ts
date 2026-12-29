@@ -34,6 +34,8 @@ export interface KrRoom extends RoomBase {
   match: State | null;
   /** what lies where: the one island, or the seven */
   lands: Terrain[];
+  /** the last house standing wins, not the splinters */
+  conquest?: boolean;
   rng: Rng;
   /** pending bot / takeover move, keyed by seq */
   actTimer: TimerHandle | null;
@@ -65,7 +67,7 @@ export class KroneModule implements GameModule<KrRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'krAction' || t === 'krFaction' || t === 'krPace' || t === 'krLands';
+    return t === 'start' || t === 'addBot' || t === 'krAction' || t === 'krFaction' || t === 'krPace' || t === 'krLands' || t === 'krMode';
   }
 
   handle(room: KrRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -93,6 +95,12 @@ export class KroneModule implements GameModule<KrRoom> {
         this.host.requireHost(room, playerId);
         if (room.match) throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
         room.lands = msg.isles === true ? sevenIsles : classic;
+        this.host.changed(room, []);
+        return;
+      case 'krMode':
+        this.host.requireHost(room, playerId);
+        if (room.match) throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
+        room.conquest = msg.conquest === true;
         this.host.changed(room, []);
         return;
       case 'krAction': {
@@ -189,6 +197,7 @@ export class KroneModule implements GameModule<KrRoom> {
         seats: room.seats,
         game: room.match ? viewFor(room.match, playerId) : null,
         lands: room.lands,
+        conquest: !!room.conquest,
       });
     }
   }
@@ -217,7 +226,7 @@ export class KroneModule implements GameModule<KrRoom> {
       secrets: Object.fromEntries(room.secrets),
       version: room.version,
       autoplayFor: null,
-      kr: { seats: room.seats, game: room.match, lands: room.lands },
+      kr: { seats: room.seats, game: room.match, lands: room.lands, conquest: room.conquest },
     };
   }
 
@@ -233,6 +242,7 @@ export class KroneModule implements GameModule<KrRoom> {
       emptyTimer: null,
       match: copy.kr.game,
       lands: copy.kr.lands ?? classic,
+      conquest: copy.kr.conquest,
       seats: copy.kr.seats.map((s) => ({ ...s, connected: !!s.isBot, away: false })),
       goneSince: new Map(copy.kr.seats.filter((s) => !s.isBot).map((s) => [s.id, this.host.now()])),
       awayTimer: null,
@@ -263,6 +273,7 @@ export class KroneModule implements GameModule<KrRoom> {
       room.seats.map((s) => ({ id: s.id, name: s.name, color: s.color })),
       room.rng,
       room.lands,
+      room.conquest,
     );
     room.busyUntil = 0;
     this.commitResult(room, state);

@@ -237,8 +237,9 @@ window.boot = async function (T, K, offline = false) {
       if (other) other.color = seats[0].color;
       seats[0].color = K.colors[data];
     }
+    if (kr === 'mode') room.conquest = data;
     if (kr === 'start') {
-      local = K.createGame(seats, rng);
+      local = K.createGame(seats, rng, room.conquest);
       room.game = K.viewFor(local, 'me');
     }
     if (kr === 'action') {
@@ -351,6 +352,8 @@ window.boot = async function (T, K, offline = false) {
     const extra = (...list) => list.filter(([on]) => on).map(([, name, n = 1]) => ({ name, n }));
     return {
       gone,
+      // men every blow brings down
+      force: d.force || [1, 1],
       slipA: Number(e.ad.filter((v) => v === 5).length >= 2),
       slipD: Number(e.dd.filter((v) => v === 5).length >= 2),
       hits: {
@@ -385,7 +388,7 @@ window.boot = async function (T, K, offline = false) {
   // A fight told in two steps. In each row only the dice that count are bright, and the number at the end is their sum.
   function report(idx) {
     const item = reports[idx];
-    if (!item) return tome.open(5);
+    if (!item) return tome.open(5, room.conquest);
     const { e, af, df, turn } = item,
       r = reckon(item),
       A = nameOf(e.att, e.to),
@@ -399,16 +402,16 @@ window.boot = async function (T, K, offline = false) {
     const sum = (through, slip, who, lost, of, f) =>
       '<div class="so"><p>' + through + (slip ? ' Zwei Schädel kosten eine Truppe extra.' : '') + '</p><div>' + (f < 0 ? pic(watch(e.to)[1]) : pic('p' + f)) +
       '<span><b>' + esc(who) + (you(who) ? ' verlierst ' : ' verliert ') + (lost ? count(lost, 'Truppe', 'Truppen') : 'nichts') + '</b><small>' + (of - lost) + ' von ' + of + ' ' + (of - lost === 1 ? 'steht' : 'stehen') + ' noch</small></span></div></div>';
-    const past = (a, b, [none, all, single, several]) => (!a ? none : a > b ? (b ? a + ' gegen ' + b + ': ' : 'Nichts hält auf: ') + count(a - b, single, several) + '.' : a + ' gegen ' + b + ': ' + all);
+    const past = (a, b, [none, all, single, several], k) => (!a ? none : a > b ? (b ? a + ' gegen ' + b + ': ' : 'Nichts hält auf: ') + count(a - b, single, several) + '.' + (r.force[k] > 1 ? ' Das kostet je ' + r.force[k] + ' Truppen.' : '') : a + ' gegen ' + b + ': ' + all);
     modal(
       K.map[e.to].name,
       '<p class="verdict ' + (e.taken || r.gone ? 'won' : '') + '"><b>' + (e.taken ? 'Erobert' : r.gone ? 'Steht leer' : 'Abwehr hält') + '</b><span>Runde ' + turn + ', ' + K.tactics[e.attack] + ' gegen ' + K.guards[e.guard] + '</span></p>' +
         '<section class="act"><h3><i>1</i>' + esc(A) + (you(A) ? ' greifst an' : ' greift an') + '</h3>' +
         row('Treffer', e.ad, false, r.hits) + row('Blocks', e.dd, true, r.blocks) +
-        sum(past(r.hits.n, r.blocks.n, ['Kein Treffer.', 'alles geblockt.', 'Treffer kommt durch', 'Treffer kommen durch']), r.slipD, D, e.kills, e.right, df) + '</section>' +
+        sum(past(r.hits.n, r.blocks.n, ['Kein Treffer.', 'alles geblockt.', 'Treffer kommt durch', 'Treffer kommen durch'], 0), r.slipD, D, e.kills, e.right, df) + '</section>' +
         '<section class="act"><h3><i>2</i>' + esc(D) + (you(D) ? ' schlägst zugleich zu' : ' schlägt zugleich zu') + '</h3>' +
         row('Schläge', e.dd, true, r.back) + row('Schutz', e.ad, false, r.cover) +
-        sum(past(r.back.n, r.cover.n, ['Kein Schlag.', 'alles abgewehrt.', 'Schlag kommt durch', 'Schläge kommen durch']), r.slipA, A, e.lost, e.left, af) +
+        sum(past(r.back.n, r.cover.n, ['Kein Schlag.', 'alles abgewehrt.', 'Schlag kommt durch', 'Schläge kommen durch'], 1), r.slipA, A, e.lost, e.left, af) +
         '</section>' +
         (e.revive >= 0 ? '<p>Eine untote Truppe kehrt zur Burg zurück.</p>' : '') +
         '<div class="row">' + btn('close', 'Verstanden', 'primary') + btn('guide', 'Was zeigen die Würfel?') + '</div>',
@@ -582,6 +585,30 @@ window.boot = async function (T, K, offline = false) {
     if (b) setCount(n + +b.dataset.step);
   });
 
+  const men = (i) => K.owned(s, i).reduce((n, j) => n + s.tiles[j].n, 0);
+  // Conquest: one band over the whole realm, every house as wide as its lands. Whoever falls vanishes from it.
+  function realm(W, names) {
+    if (W.dataset.key !== 'war' + names) {
+      W.dataset.key = 'war' + names;
+      W.innerHTML =
+        '<div class="realm">' +
+        s.players.map((v) => '<span style="--cloth:var(--cloth' + v.f + ')">' + pic('p' + v.f) + '<b></b></span>').join('') +
+        '<span class="open"></span></div>';
+    }
+    const parts = W.querySelectorAll('.realm span');
+    let left = K.map.length;
+    s.players.forEach((v, i) => {
+      const n = K.owned(s, i).length;
+      left -= n;
+      parts[i].style.flexGrow = n;
+      parts[i].classList.toggle('fallen', !n);
+      parts[i].classList.toggle('turn', i === s.current);
+      parts[i].title = v.name + ': ' + count(n, 'Land', 'Länder');
+      if (parts[i].lastChild.dataset.n !== String(n)) parts[i].lastChild.innerHTML = num((parts[i].lastChild.dataset.n = n), 22);
+    });
+    parts[s.players.length].style.flexGrow = left;
+    parts[s.players.length].title = 'Frei: ' + count(left, 'Land', 'Länder');
+  }
   // the houses on the left, the room top left and the way to the crown
   function table() {
     $('place').innerHTML =
@@ -606,14 +633,17 @@ window.boot = async function (T, K, offline = false) {
       el.classList.toggle('turn', i === s.current);
       el.classList.toggle('away', away || !!v.out);
       el.querySelector('small').innerHTML = v.out ? 'Ausgeschieden' : away ? '<i class="offline">Offline</i> Bot' : count(lands, 'Land', 'Länder');
-      el.title = (away ? 'Offline. Ein Bot spielt weiter. ' : '') + '+' + K.income(s, i) + ' Splitter am Ende der Runde';
-      const points = el.querySelector('.score');
-      if (points.dataset.v !== String(v.score)) {
-        points.dataset.v = v.score;
-        points.innerHTML = num(v.score, 30) + pic('i-splitter');
+      el.title = (away ? 'Offline. Ein Bot spielt weiter. ' : '') + '+' + K.income(s, i) + (s.conquest ? ' Rekruten je Zug für seine Länder' : ' Splitter am Ende der Runde');
+      // a conquest is decided by men, everything else by splinters
+      const points = el.querySelector('.score'),
+        worth = s.conquest ? men(i) : v.score;
+      if (points.dataset.v !== String(worth)) {
+        points.dataset.v = worth;
+        points.innerHTML = num(worth, 30) + pic(s.conquest ? 'i-rekrut' : 'i-splitter');
       }
     });
     const W = $('way');
+    if (s.conquest) return realm(W, names);
     if (W.dataset.key !== names) {
       W.dataset.key = names;
       W.innerHTML =
@@ -866,14 +896,22 @@ window.boot = async function (T, K, offline = false) {
       '</div><div class="gift"><b>' + F[f][2] + '</b><p>' + F[f][3] + '</p></div>' +
       (offline
         ? ''
-        : '<h2>Karte</h2><div class="maps">' +
-          [['Klassisch', 'Eine Insel, 30 Splitter', false], ['Sieben Inseln', 'Größer, 50 Splitter', true]]
+        : '<div class="maps"><h2>Karte</h2>' +
+          [['Klassisch', 'Eine Insel', false], ['Sieben Inseln', 'Größer und länger', true]]
             .map(
               ([name, text, on]) =>
                 '<button data-do="map' + Number(on) + '" class="' + (on === !!room.isles ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.isles) + '"' + (room.host ? '' : ' disabled') + '><b>' + name + '</b><small>' + text + '</small></button>',
             )
             .join('') +
           '</div>') +
+      '<div class="maps"><h2>Ziel</h2>' +
+      [['Krönung', K.target + ' Splitter sammeln', false], ['Eroberung', 'Alle Gegner besiegen', true]]
+        .map(
+          ([name, text, on]) =>
+            '<button data-do="mode' + Number(on) + '" class="' + (on === !!room.conquest ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.conquest) + '"' + (room.host ? '' : ' disabled') + '><b>' + name + '</b><small>' + text + '</small></button>',
+        )
+        .join('') +
+      '</div>' +
       '<h2>Am Tisch<small>' + room.seats.length + ' von 6</small></h2><div class="seats">' +
       room.seats
         .map(
@@ -884,7 +922,7 @@ window.boot = async function (T, K, offline = false) {
         )
         .join('') +
       (room.host && room.seats.length < 6 ? '<button class="seat free" data-do="add">+ Bot</button>' : '') +
-      '</div>' +
+      '</div></div><div class="begin">' +
       (room.host
         ? '<button class="big" data-do="start"' + (room.seats.length < 2 ? ' disabled' : '') + '>Partie starten</button>'
         : '<p class="hold">Der Gastgeber startet die Partie.</p>') +
@@ -925,24 +963,26 @@ window.boot = async function (T, K, offline = false) {
   viewer.id = 'siteView';
   viewer.hidden = true;
   document.body.append(viewer);
+  /** what a land pays: splinters at the end of the round, or men in a conquest */
+  const pays = (n) => (s.conquest ? '+' + count(n, 'Rekrut', 'Rekruten') + ' je Zug' : '+' + n + ' Splitter je Runde');
   function benefit(i, after = false) {
     const recruits = K.barracks(s, i),
       wall = K.keepWall(s, i),
       grown = [wall && '+' + count(wall, 'Block', 'Blocks'), recruits && '+' + count(recruits, 'Rekrut', 'Rekruten') + ' je Zug'].filter(Boolean).join(', '),
       home = s.players.some((p, k) => p.home === i && k === s.tiles[i].owner);
     return {
-      Dorf: s.tiles[i].fort && !after ? 'Stadt: +1 Splitter je Runde und +1 Rekrut' : '+1 Rekrut je Zug. Für ' + K.cityMen + ' Truppen wird es zur Stadt',
+      Dorf: s.tiles[i].fort && !after ? s.conquest ? 'Stadt: +2 Rekruten je Zug' : 'Stadt: +1 Splitter je Runde und +1 Rekrut' : '+1 Rekrut je Zug. Für ' + K.cityMen + ' Truppen wird es zur Stadt',
       Ebene: '+1 Rekrut je Zug',
       Mine: '+' + count(recruits, 'Rekrut', 'Rekruten') + ' je Zug, und jede Mine zählt',
       Hafen: 'Schiffe bringen ' + (K.finished(s, i) ? 'eine ganze Armee' : 'bis zu ' + K.berths[K.level(s, i)] + ' Truppen') + ' in jeden anderen Hafen',
       Ruine: s.tiles[i].loot ? 'Hier liegt ein Schatz für den ersten Eroberer' : 'Der Schatz ist schon gehoben',
       Wald: 'Mauern kosten hier nichts',
       Berg: '+1 Block für die Abwehr',
-      Schrein: '+1 Splitter je Runde',
+      Schrein: pays(1),
       Thron:
-        '+' + K.throneIncome + ' Splitter je Runde' + (K.protectedThrone(s) ? '. Geschützt bis Ende Runde ' + s.throneUntil : ''),
+        pays(K.throneIncome) + (K.protectedThrone(s) ? '. Geschützt bis Ende Runde ' + s.throneUntil : ''),
       Burg:
-        (!home ? '+1 Splitter je Runde' : s.round < K.homesOpen ? 'Heimatburg, erst ab Runde ' + K.homesOpen + ' angreifbar' : 'Heimatburg, jetzt angreifbar') +
+        (!home ? pays(1) : s.round < K.homesOpen ? 'Heimatburg, erst ab Runde ' + K.homesOpen + ' angreifbar' : 'Heimatburg, jetzt angreifbar') +
         (grown ? '. ' + grown : ''),
     }[K.map[i].terrain];
   }
@@ -1054,7 +1094,7 @@ window.boot = async function (T, K, offline = false) {
       '<div class="legend"><button class="turn" data-do="leftSite" aria-label="Nach links drehen">' + pic('i-drehen') + '</button>' +
       pic(pair ? 'i-bruecke' : preview ? 'i-stadt' : icon(i), 'sight') +
       '<div><h3>' + (pair ? K.map[pair[0]].name + ' – ' + K.map[pair[1]].name : a.name) + '</h3><p>' +
-      (pair ? (pair.sea ? 'Der einzige Weg zu Fuß von dieser Insel in die Mitte' : 'Hier führt der Weg über den Fluss') : preview ? 'So sähe hier eine Stadt aus: +1 Splitter je Runde' : benefit(i)) + '</p>' +
+      (pair ? (pair.sea ? 'Der einzige Weg zu Fuß von dieser Insel in die Mitte' : 'Hier führt der Weg über den Fluss') : preview ? 'So sähe hier eine Stadt aus: ' + pays(1) : benefit(i)) + '</p>' +
       (pair ? '' : '<p class="held">' + (owner ? pic('p' + owner.f) + esc(owner.name) : pic(watch(i)[1]) + watch(i)[0]) + ', ' + count(t.n, 'Truppe', 'Truppen') + (t.fort ? ', befestigt' : t.level ? ', Stufe ' + t.level : '') + '</p>') +
       '</div>' +
       (!pair && a.terrain === 'Dorf' && !t.fort ? btn(preview ? 'village' : 'town', preview ? 'Wieder als Dorf' : 'Als Stadt zeigen', 'primary') : '') +
@@ -1268,7 +1308,7 @@ window.boot = async function (T, K, offline = false) {
       }
     }
     const html =
-      '<div class="omen"><small>Die Splitter finden zusammen</small><button data-do="crown">Überspringen</button></div>' +
+      '<div class="omen"><small>' + (s.conquest ? 'Alle anderen Häuser sind gefallen' : 'Die Splitter finden zusammen') + '</small><button data-do="crown">Überspringen</button></div>' +
       '<div class="crownee" style="--cloth:var(--cloth' + order[0].f + ')"><small>' + (winners.length > 1 ? 'Sie teilen sich die Krone' : 'Die Krone gehört') + '</small><h1>' +
       winners.map((v) => esc(v.name)).join(' und ') + '</h1></div>' +
       '<div class="board"><h2>Ergebnis</h2><ol>' +
@@ -1276,7 +1316,7 @@ window.boot = async function (T, K, offline = false) {
         .map(
           (v, k) =>
             '<li style="--cloth:var(--cloth' + v.f + ');--k:' + k + '"><em>' + num(1 + order.findIndex((o) => o.r === v.r), 30) + '</em>' + pic('p' + v.f, '', F[v.f][0]) +
-            '<span><b>' + esc(v.name) + '</b><small>' + (v.out ? 'Ausgeschieden' : count(K.owned(s, v.i).length, 'Land', 'Länder')) + '</small></span><strong>' + num(v.score, 32) + pic('i-splitter') + '</strong></li>',
+            '<span><b>' + esc(v.name) + '</b><small>' + (v.out ? 'Ausgeschieden' : count(K.owned(s, v.i).length, 'Land', 'Länder')) + '</small></span><strong>' + (s.conquest ? (v.out ? '' : num(men(v.i), 32) + pic('i-rekrut')) : num(v.score, 32) + pic('i-splitter')) + '</strong></li>',
         )
         .join('') +
       '</ol>' + (room.earned ? '<p class="coins">+' + room.earned + ' Münzen</p>' : '') + '<div class="row"><button class="big quiet" data-do="quit">' + (offline ? 'Zum Menü' : 'Partie verlassen') + '</button>' +
@@ -1513,7 +1553,8 @@ window.boot = async function (T, K, offline = false) {
       chip = (n, label, kind) => '<span class="' + kind + '">' + num(n, 30) + label + '</span>',
       hits = chip(sum.hits.n, 'Treffer', 'atk'),
       blocks = '<i>−</i>' + chip(Math.min(sum.hits.n, sum.blocks.n), 'geblockt', 'def'),
-      total = '<i>=</i>' + chip(Math.max(0, sum.hits.n - sum.blocks.n), 'durch', 'all'),
+      each = (k) => (sum.force[k] > 1 ? ', je ' + sum.force[k] + ' Truppen' : ''),
+      total = '<i>=</i>' + chip(Math.max(0, sum.hits.n - sum.blocks.n), 'durch' + each(0), 'all'),
       calc = (...parts) => '<div class="calc">' + parts.join('') + '</div>',
       why = (part) => (part.extra.length ? '<small>mit ' + part.extra.map((x) => x.name + ' ' + (x.n < 0 ? '−' : '+') + Math.abs(x.n)).join(', ') + '</small>' : '');
     swap(ring.line, 'Die Würfel fallen');
@@ -1604,14 +1645,14 @@ window.boot = async function (T, K, offline = false) {
         setDice('count', sum.back.dice, false, share);
         setTimeout(() => film === c && setDice('block', sum.cover.dice, false, share), 420);
         swap(ring.line, (ripostes ? 'Zugleich schlägt die Abwehr zu' : 'Die Abwehr kommt nicht zum Gegenschlag') + why(sum.back));
-        swap(ring.foot, calc(chip(sum.back.n, sum.back.n === 1 ? 'Schlag' : 'Schläge', 'def'), '<i>−</i>' + chip(Math.min(sum.back.n, sum.cover.n), 'abgewehrt', 'atk'), '<i>=</i>' + chip(backThrough, 'durch', 'all')));
+        swap(ring.foot, calc(chip(sum.back.n, sum.back.n === 1 ? 'Schlag' : 'Schläge', 'def'), '<i>−</i>' + chip(Math.min(sum.back.n, sum.cover.n), 'abgewehrt', 'atk'), '<i>=</i>' + chip(backThrough, 'durch' + each(1), 'all')));
       },
       // what gets through on either side
       balance = () => {
         light(0);
         light(1);
         tally();
-        swap(ring.foot, strikesBack ? calc(chip(Math.max(0, sum.hits.n - sum.blocks.n), 'Treffer durch', 'atk'), chip(backThrough, backThrough === 1 ? 'Schlag durch' : 'Schläge durch', 'def')) : calc(hits, blocks, total));
+        swap(ring.foot, strikesBack ? calc(chip(Math.max(0, sum.hits.n - sum.blocks.n), 'Treffer durch' + each(0), 'atk'), chip(backThrough, (backThrough === 1 ? 'Schlag durch' : 'Schläge durch') + each(1), 'def')) : calc(hits, blocks, total));
       };
     const list = c.fast
       ? [
@@ -1675,12 +1716,13 @@ window.boot = async function (T, K, offline = false) {
     // The map learns the outcome while the picture stands still, so nothing heavy is left for the way out.
     if (s.phase === 'play') showLand();
     swap(ring.line, '<strong class="' + (good ? '' : 'lost') + '">' + (won ? K.map[e.to].name + ' ist erobert' : empty ? 'Das Land steht leer' : 'Die Abwehr hält') + '</strong>');
-    if (own) {
+    // only who attacked decides when it goes on; whoever was attacked reads the outcome and is taken back by himself
+    if (e.att === myIndex()) {
       swap(ring.foot, '<div class="row">' + btn('report0', 'Kampf nachrechnen') + btn('skip', 'Weiter', 'primary') + '</div>');
       return ring.foot.lastChild.querySelector('[data-do=skip]').focus({ preventScroll: true });
     }
     swap(ring.foot, '');
-    beats(c, [[1700]], () => depart(c));
+    beats(c, [[own ? 2600 : 1700]], () => depart(c));
   }
   // back to the table: the camera flies out while the banners fade
   function depart(c) {
@@ -1762,10 +1804,10 @@ window.boot = async function (T, K, offline = false) {
     if (v.startsWith('guess')) return train(+v[5], +v[6]);
     if (v === 'guide') {
       $('book').close();
-      return tome.open(5);
+      return tome.open(5, room.conquest);
     }
     if (v.startsWith('report')) return report(+v.slice(6));
-    if (v === 'rules') return tome.open(0);
+    if (v === 'rules') return tome.open(0, room.conquest);
     if (v === 'crown') return toPodium();
     if (v.startsWith('strike')) {
       const i = +v.slice(6),
@@ -1823,6 +1865,7 @@ window.boot = async function (T, K, offline = false) {
         'log',
       );
     if (/^map[01]$/.test(v)) return send('lands', v === 'map1');
+    if (/^mode[01]$/.test(v)) return send('mode', v === 'mode1');
     if (['leave', 'quit', 'home'].includes(v)) {
       if (v === 'leave' && !b.classList.contains('sure')) {
         calm();
