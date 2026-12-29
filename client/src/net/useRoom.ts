@@ -200,7 +200,7 @@ interface RoomData {
   /** Seeschlacht snapshot (null in other rooms) */
   se: SeRoomState | null;
   /** Orakel snapshot (null in other rooms) */
-  kr: { seats: FbSeat[]; game: krone.View | null; lands: krone.Terrain[] } | null;
+  kr: { seats: FbSeat[]; game: krone.View | null; lands: krone.Terrain[]; conquest: boolean } | null;
   wk: { seats: FbSeat[]; game: wolkenkurbel.View | null } | null;
   db: { seats: FbSeat[]; game: donnerbalken.View | null } | null;
   or: OrRoomState | null;
@@ -371,7 +371,7 @@ function reducer(d: RoomData, a: Action): RoomData {
           pending: false,
         };
       }
-      if (m.t === 'krState') return { ...d, room: m.room, kr: { seats: m.seats, game: m.game, lands: m.lands }, restoring: false, pending: false };
+      if (m.t === 'krState') return { ...d, room: m.room, kr: { seats: m.seats, game: m.game, lands: m.lands, conquest: m.conquest }, restoring: false, pending: false };
       if (m.t === 'wkState') return { ...d, room: m.room, wk: { seats: m.seats, game: m.game }, restoring: false, pending: false };
       if (m.t === 'dbState') return { ...d, room: m.room, db: { seats: m.seats, game: m.game }, restoring: false, pending: false };
       if (m.t === 'orState') {
@@ -660,6 +660,7 @@ export function useRoom() {
       // ---- Donnerbalken ----
       krFaction: (f: number) => send({ t: 'krFaction', f }),
       krLands: (isles: boolean) => send({ t: 'krLands', isles }),
+      krMode: (conquest: boolean) => send({ t: 'krMode', conquest }),
       krPace: (brisk: boolean) => send({ t: 'krPace', brisk }),
       krAction: (action: krone.Action) => send({ t: 'krAction', action }),
       wkAction: (action: wolkenkurbel.Action) => send({ t: 'wkAction', action }),

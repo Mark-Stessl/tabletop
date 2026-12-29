@@ -478,7 +478,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'krone' && r.room && r.kr && (
-            <KrScreen key={r.room.code} room={r.room} seats={r.kr.seats} game={r.kr.game} lands={r.kr.lands} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLands={r.krLands} onAction={r.krAction} onFaction={r.krFaction} onPace={r.krPace} onLeave={leave} />
+            <KrScreen key={r.room.code} room={r.room} seats={r.kr.seats} game={r.kr.game} lands={r.kr.lands} conquest={r.kr.conquest} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLands={r.krLands} onMode={r.krMode} onAction={r.krAction} onFaction={r.krFaction} onPace={r.krPace} onLeave={leave} />
           )}
           {screen === 'wolkenkurbel' && r.room && r.wk && (
             <WkScreen key={r.room.code} room={r.room} seats={r.wk.seats} game={r.wk.game} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onFigure={r.wkFigure} onAction={r.wkAction} onLeave={leave} />

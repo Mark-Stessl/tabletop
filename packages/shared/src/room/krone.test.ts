@@ -613,3 +613,53 @@ describe('Krone rules', () => {
       }
   });
 });
+
+describe('Krone conquest', () => {
+  const seats = (n: number) => [...colors].slice(0, n).map((color, i) => ({ id: 'p' + i, name: 'p' + i, color }));
+  it('is chosen by the host in the lobby and stays with the match', () => {
+    const e = env(),
+      code = room(e);
+    e.send('b', { t: 'join', code, name: 'Ben' });
+    e.send('b', { t: 'krMode', conquest: true });
+    expect(e.last('b').conquest).toBe(false);
+    e.send('a', { t: 'krMode', conquest: true });
+    expect(e.last('b').conquest).toBe(true);
+    e.send('a', { t: 'start' });
+    expect(e.last('b').game!.conquest).toBe(true);
+    e.send('a', { t: 'krMode', conquest: false });
+    expect(e.last('b').conquest).toBe(true);
+  });
+  it('turns splinters into recruits', () => {
+    const crown = createGame(seats(2), createRng(3)),
+      war = createGame(seats(2), createRng(3), classic, true);
+    for (const s of [crown, war]) s.tiles[0] = { owner: 0, n: 3, fort: false };
+    expect(levy(war, 0) - levy(crown, 0)).toBe(income(war, 0));
+    expect(income(war, 0)).toBeGreaterThan(3);
+  });
+  it('gives the order back to whoever takes a land from another house, and lets great armies hit harder', () => {
+    let taken = 0;
+    for (let seed = 0; seed < 40 && !taken; seed++) {
+      const s = createGame(seats(2), createRng(seed), classic, true),
+        from = s.players[s.current].home,
+        to = adjacent[from][0];
+      s.tiles[from].n = 40;
+      s.tiles[to] = { owner: 1 - s.current, n: 1, fort: false };
+      const next = applyAction(s, s.players[s.current].id, { seq: 0, type: 'march', from, to, n: 39, plan: 0 }, createRng(seed))!;
+      expect(next.battle!.detail!.force).toEqual([8, 1]);
+      if (!next.battle!.taken) continue;
+      taken++;
+      expect(next.ap).toBe(3);
+    }
+    expect(taken).toBe(1);
+  });
+  it('ends only when one house is left, and bots get there', () => {
+    for (const n of [2, 4]) {
+      const rng = createRng(n);
+      let s = createGame(seats(n), rng, classic, true);
+      for (let i = 0; i < 6000 && s.phase === 'play'; i++) s = applyAction(s, s.players[s.current].id, botAction(s), rng)!;
+      expect(s.phase).toBe('gameOver');
+      expect(s.players.filter((p) => !p.out)).toHaveLength(1);
+      expect(s.players.every((p) => p.score === 0)).toBe(true);
+    }
+  });
+});

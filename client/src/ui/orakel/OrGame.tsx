@@ -52,14 +52,14 @@ interface Props {
   onLeave: () => void;
 }
 
-/** seconds between two cards dealt to me, and one card's flight: as in Wolkenkurbel */
-const DEAL = { gap: 0.15, fly: 0.86 };
+/** seconds one card needs from the pile into my hand */
+const FLY = orakel.OR_ANIM.dealFly / 1000;
 type Curve = [number, number, number, number];
 const SOFT: Curve = [0.45, 0.05, 0.25, 1];
 /** off the pile, over the table in an arc, into the hand */
-const flight = (y0: number, y1: number, i: number) => ({
+const flight = (y0: number, y1: number, delay: number) => ({
   animate: { y: [y0, Math.min(y0, y1) - 78, y1] },
-  transition: { default: { duration: DEAL.fly, delay: i * DEAL.gap, ease: SOFT }, y: { duration: DEAL.fly, delay: i * DEAL.gap, times: [0, 0.36, 1], ease: [[0, 0, 0.4, 1], [0.45, 0, 0.2, 1]] as [Curve, Curve] } },
+  transition: { default: { duration: FLY, delay, ease: SOFT }, opacity: { duration: 0.01, delay }, y: { duration: FLY, delay, times: [0, 0.36, 1], ease: [[0, 0, 0.4, 1], [0.45, 0, 0.2, 1]] as [Curve, Curve] } },
 });
 const BANNER_MS = 1500;
 /** pulled straight up out of the fan; from there the card on the 3D table takes over (OrScene handPose) */
@@ -192,16 +192,22 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   /** cards that have arrived in my hand (they don't wait their turn again) */
   const landed = useRef(new Set<string>());
   useEffect(() => landed.current.clear(), [t.dealKey]);
-  // each card is heard when it leaves the pile and when it reaches the hand
+  // one card after another, round the table from the dealer's left: when the `lap`th card of a seat leaves the pile (s)
+  const seats = v.players.length;
+  const leaves = (lap: number, seat: number) => (orakel.OR_ANIM.dealBase + (lap * seats + ((seat - v.dealer - 1 + 2 * seats) % seats)) * orakel.dealGap(seats * v.round)) / 1000;
+  // each card is heard when it leaves the pile, mine also when it reaches the hand
   const [dealt, setDealt] = useState(-1);
   const mineCount = hand.length + hidden;
   useEffect(() => {
     if (holdDeal || dealt === t.dealKey || !mineCount) return;
     setDealt(t.dealKey);
-    for (let i = 0; i < mineCount; i++) {
-      orSound('ziehen', 1, 0.25, i * DEAL.gap);
-      orSound('legen', 0.28, 0, i * DEAL.gap + DEAL.fly - 0.06);
-    }
+    for (let lap = 0; lap < v.round; lap++)
+      for (let seat = 0; seat < seats; seat++) {
+        const at = leaves(lap, seat);
+        const own = seat === meIdx;
+        orSound('ziehen', own ? 0.9 : 0.5, own ? 0 : 0.35 * Math.sin((2 * Math.PI * (meIdx - seat)) / seats), at);
+        if (own) orSound('legen', 0.28, 0, at + FLY - 0.06);
+      }
   }, [holdDeal, dealt, t.dealKey, mineCount]);
   /** where card `i` of `n` starts: on the deck, seen from its place in the hand */
   const fromDeck = (i: number, n: number) => {
@@ -211,7 +217,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     const at = deckAt.current ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.3 };
     const scale = 0.5;
     // cards are scaled around a point below them (transform-origin 50% 120%)
-    return { scale, rotate: -10, x: at.x - (window.innerWidth / 2 + (i - (n - 1) / 2) * step), y: at.y - (window.innerHeight - 14 - h / 2) - 0.7 * h * (1 - scale) };
+    return { opacity: 0, scale, rotate: -10, x: at.x - (window.innerWidth / 2 + (i - (n - 1) / 2) * step), y: at.y - (window.innerHeight - 14 - h / 2) - 0.7 * h * (1 - scale) };
   };
   const playable = new Set(canAct && v.phase === 'play' ? v.playable : []);
   const bidSum = v.players.reduce((a, p) => a + (p.bid ?? 0), 0);
@@ -487,12 +493,12 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   disabled={!ok}
                   aria-label="Verdeckte Karte ausspielen"
                   initial={fromDeck(i, hidden)}
-                  animate={{ x: 0, scale: 1, rotate: 0, ...(landed.current.has('blind') ? { y: 0 } : flight(fromDeck(i, hidden).y, 0, i).animate) }}
+                  animate={{ opacity: 1, x: 0, scale: 1, rotate: 0, ...(landed.current.has('blind') ? { y: 0 } : flight(fromDeck(i, hidden).y, 0, leaves(i, meIdx)).animate) }}
                   onAnimationComplete={() => landed.current.add('blind')}
                   data-orcard="blind"
                   variants={{ gone: PULLED }}
                   exit="gone"
-                  transition={landed.current.has('blind') ? { type: 'spring', duration: 0.5, bounce: 0.18 } : flight(0, 0, i).transition}
+                  transition={landed.current.has('blind') ? { type: 'spring', duration: 0.5, bounce: 0.18 } : flight(0, 0, leaves(i, meIdx)).transition}
                   whileHover={ok ? { y: -18 } : undefined}
                   onClick={() => {
                     if (!ok) return;
@@ -519,12 +525,12 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   aria-label={cardLabel(c)}
                   style={{ zIndex: i }}
                   initial={fromDeck(i, fan.length)}
-                  animate={{ x: 0, scale: 1, rotate: rot, ...(landed.current.has(`${c.id}`) ? { y: lift } : flight(fromDeck(i, fan.length).y, lift, i).animate) }}
+                  animate={{ opacity: 1, x: 0, scale: 1, rotate: rot, ...(landed.current.has(`${c.id}`) ? { y: lift } : flight(fromDeck(i, fan.length).y, lift, leaves(i, meIdx)).animate) }}
                   onAnimationComplete={() => landed.current.add(`${c.id}`)}
                   data-orcard={c.id}
                   variants={{ gone: PULLED }}
                   exit="gone"
-                  transition={landed.current.has(`${c.id}`) ? { type: 'spring', duration: 0.5, bounce: 0.18 } : flight(0, 0, i).transition}
+                  transition={landed.current.has(`${c.id}`) ? { type: 'spring', duration: 0.5, bounce: 0.18 } : flight(0, 0, leaves(i, meIdx)).transition}
                   whileHover={ok ? { y: lift - 36, rotate: 0, scale: 1.16, transition: { type: 'spring', duration: 0.35, bounce: 0.3 } } : undefined}
                   whileTap={ok ? { scale: 1.08 } : undefined}
                   onClick={() => {
@@ -534,7 +540,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   }}
                 >
                   <span className="block w-full h-full [transform:perspective(600px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] [transition:transform_0.12s_ease-out] motion-reduce:![transform:none]">
-                    <motion.span className="relative block w-full h-full [transform-style:preserve-3d]" style={{ transformPerspective: 700 }} initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: i * DEAL.gap + DEAL.fly * 0.14, duration: DEAL.fly * 0.62, ease: [0.45, 0, 0.3, 1] }}>
+                    <motion.span className="relative block w-full h-full [transform-style:preserve-3d]" style={{ transformPerspective: 700 }} initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: leaves(i, meIdx) + FLY * 0.14, duration: FLY * 0.62, ease: [0.45, 0, 0.3, 1] }}>
                       <span className="absolute inset-0 [backface-visibility:hidden]">
                         <OrCard card={c} trump={!!v.trump && c.suit === v.trump} />
                       </span>

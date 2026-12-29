@@ -12,11 +12,29 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Die Leertaste würfelt jetzt überall, wo gewürfelt wird, auch in Zinnenwacht, Eichhörnchen und Wolkenkurbel <sub>v1.71.9</sub>
 - 🔴 Der Würfel im Profil springt beim Anklicken nicht mehr, der Wurf läuft flüssig <sub>v1.71.5</sub>
 - 🟢 Würfel ausprobieren: Im Profil öffnet sich ein Fenster mit Wurfschale, in dem du jeden Würfel mit seinem Effekt werfen kannst <sub>v1.71.4</sub>
 
+<p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
+
+- 🔴 Der Goldanker spricht vom nächsten +1-Kartenfeld, und der Startwürfel hat keine helle Ecke mehr <sub>v1.71.14</sub>
+- 🟡 Karten, die du gerade nicht spielen kannst, sind ausgegraut. Ballon und Sturm wählst du direkt am Feld <sub>v1.71.13</sub>
+
+<p><img src="docs/patch/krone.svg" width="100%" alt="Die zersplitterte Krone"></p>
+
+- 🔴 Wer angegriffen wird, muss nach dem Kampf nicht mehr auf Weiter drücken <sub>v1.71.12</sub>
+- 🟡 Wer ein Land einnimmt, zieht dort seine Flagge am Mast hoch <sub>v1.71.11</sub>
+- 🟢 Neues Ziel in der Lobby: Eroberung. Es gibt keine Splitter, sondern mehr Rekruten, und das letzte Haus mit Land gewinnt <sub>v1.71.10</sub>
+
+<p><img src="docs/patch/zinnenwacht.svg" width="100%" alt="Zinnenwacht"></p>
+
+- 🟢 Hintergrundgeräusche haben einen eigenen Regler und lassen sich ausschalten <sub>v1.71.8</sub>
+- 🟢 Vor der Partie wird gewürfelt, wer beginnt, und du wirfst deinen Würfel selbst auf dem Tisch (mit deinem Skin) <sub>v1.71.7</sub>
+
 <p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
 
+- 🟡 Die Karten werden einzeln reihum ausgeteilt <sub>v1.71.15</sub>
 - 🟢 Kommt jemand in die Lobby, zündet ein leises Streichholz seine Kerze an <sub>v1.71.6</sub>
 - 🟢 Neues Bild im Hauptmenü mit allen vier Elementen <sub>v1.71.3</sub>
 - 🟢 Nach der Auslosung werden die Karten sichtbar neu gemischt, der Ton beim Starten ist weg <sub>v1.71.2</sub>

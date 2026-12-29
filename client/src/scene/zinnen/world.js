@@ -1,6 +1,7 @@
 import {chamber} from './chamber.js'
 import {paintShield} from './arms.js'
 import * as T from 'three'
+import {trayDie} from './die'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {entries,nodes,edges,courts,goal,grove,refuges} from './rules.js'
@@ -441,7 +442,7 @@ function fence(scene){
   cyl(g,0x992d21,0,.078,0,.443,.156)
   return batch(g)
 }
-export function world(canvas,onPick,cue){
+export function world(canvas,onPick,cue,onThrow){
   const renderer=new T.WebGLRenderer({canvas,antialias:true})
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),ortho=new T.PerspectiveCamera(40,1,.1,150)
@@ -475,10 +476,17 @@ export function world(canvas,onPick,cue){
   const men=colors.map((_,i)=>Array.from({length:5},()=>knight(scene,i)))
   const blocks=Array.from({length:11},()=>fence(scene))
   const draw=()=>renderer.render(scene,camera)
+  // the die has its tray on the table, to the right of the board
+  const die=trayDie(renderer,scene,ortho,new T.Vector3(14.4,-.844,1.7),onThrow)
   let zoom=1,angle=0,tilt=.933,pan=new T.Vector3(),targets=[]
   let last=0,frame,dist=30
+  let before=0
   function burn(t){
-    if(t-last>50){tick(t/1000);draw();last=t}
+    const moves=die.tick(Math.min(.05,Math.max(0,(t-before)/1000)));before=t
+    if(moves||t-last>50){
+      if(t-last>50){tick(t/1000);last=t}
+      draw()
+    }
     frame=requestAnimationFrame(burn)
   }
   frame=requestAnimationFrame(burn)
@@ -502,7 +510,7 @@ export function world(canvas,onPick,cue){
     }
     // the board seen from above and in front, still inside the room
     const t=Math.tan(23*pi/180)
-    dist=Math.max(13.8/(t*ratio),27)/zoom
+    dist=Math.max(17.2/(t*ratio),27)/zoom
     // stay inside the room: never behind the board, never up into the ceiling
     angle=T.MathUtils.clamp(angle,-.86,.86)
     tilt=T.MathUtils.clamp(tilt,.6,Math.asin(Math.min(1,15/dist)))
@@ -579,8 +587,12 @@ export function world(canvas,onPick,cue){
     draw()
   }
   const ray=new T.Raycaster()
-  function pick(e){
+  function aim(e){
     ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera)
+    return ray
+  }
+  function pick(e){
+    aim(e)
     let nearest=Infinity,result
     for(const [o,id] of targets){
       const d=ray.intersectObject(o,true)[0]?.distance
@@ -593,14 +605,20 @@ export function world(canvas,onPick,cue){
   canvas.onpointerleave=e=>{if(!drag&&e.pointerType!=='touch')preview()}
   canvas.onpointerdown=e=>{
     if(!e.isPrimary)return
+    if(e.button===0&&die.over(aim(e))){
+      canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing'
+      die.take(ray.ray,e.x,e.y);return
+    }
     drag={x:e.x,y:e.y,a:angle,b:tilt,p:pan.clone(),pan:camera===ortho&&(panMode||e.shiftKey||e.button===2)}
     canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove=e=>{
     if(!e.isPrimary)return
+    if(die.held)return die.move(aim(e).ray,e.x,e.y)
     if(!drag){
+      if(die.over(aim(e))){canvas.style.cursor='grab';preview();return}
       const id=pick(e)
-      canvas.style.cursor=id!==undefined?'pointer':'grab'
+      canvas.style.cursor=id!==undefined?'pointer':''
       if(e.pointerType!=='touch')preview(id)
       return
     }
@@ -618,6 +636,7 @@ export function world(canvas,onPick,cue){
   }
   canvas.onpointerup=e=>{
     if(!e.isPrimary)return
+    if(die.held){canvas.style.cursor='';return die.drop(true)}
     if(drag&&!drag.moved&&e.button===0){
       const id=pick(e)
       if(e.pointerType==='touch'&&routes?.get(id)?.length&&shown!==routes.get(id))preview(id)
@@ -625,7 +644,7 @@ export function world(canvas,onPick,cue){
     }
     drag=null
   }
-  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null}
+  canvas.onpointercancel=canvas.onlostpointercapture=()=>{die.drop(false);drag=null}
   function magnify(step){
     if(camera===perspective){if(step>0)view(false);return}
     zoom=T.MathUtils.clamp(zoom+step,1,3.8);resize()}
@@ -739,7 +758,7 @@ export function world(canvas,onPick,cue){
     attacker.rotation.set(0,heading,0);other.rotation.set(0,0,0)
     if(barrier)other.visible=false
   }
-  return {destroy(){cancelAnimationFrame(frame);removeEventListener('resize',resize);canvas.onwheel=canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;renderer.dispose()},sync,magnify,setPan(v){panMode=v;if(v&&camera===perspective)view(false)},home:()=>view(false),stube:()=>view(true),
+  return {destroy(){cancelAnimationFrame(frame);removeEventListener('resize',resize);canvas.onwheel=canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;die.dispose();renderer.dispose()},die,sync,magnify,setPan(v){panMode=v;if(v&&camera===perspective)view(false)},home:()=>view(false),stube:()=>view(true),
     async place(k){
       const o=blocks.find(b=>!b.visible),end=target(k)
       o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0)

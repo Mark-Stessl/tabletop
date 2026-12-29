@@ -1,5 +1,24 @@
 # Patch notes
 
+- `v1.71.15` · 2026-12-29 · Orakel: 🟡 **Überarbeitung** · Die Karten werden einzeln reihum ausgeteilt
+
+- `v1.71.14` · 2026-12-29 · Wolkenkurbel: 🔴 **Fix** · Der Goldanker spricht vom nächsten +1-Kartenfeld, und der Startwürfel hat keine helle Ecke mehr
+
+- `v1.71.13` · 2026-12-29 · Wolkenkurbel: 🟡 **Überarbeitung** · Karten, die du gerade nicht spielen kannst, sind ausgegraut. Ballon und Sturm wählst du direkt am Feld
+
+- `v1.71.12` · 2026-12-29 · Krone: 🔴 **Fix** · Wer angegriffen wird, muss nach dem Kampf nicht mehr auf Weiter drücken
+
+- `v1.71.11` · 2026-12-29 · Krone: 🟡 **Überarbeitung** · Wer ein Land einnimmt, zieht dort seine Flagge am Mast hoch
+
+- `v1.71.10` · 2026-12-29 · Krone: 🟢 **Neu** · Neues Ziel in der Lobby: Eroberung. Es gibt keine Splitter, sondern mehr Rekruten, und das letzte Haus mit Land gewinnt
+
+- `v1.71.9` · 2026-12-29 · Alle: 🔴 **Fix** · Die Leertaste würfelt jetzt überall, wo gewürfelt wird, auch in Zinnenwacht, Eichhörnchen und Wolkenkurbel
+
+- `v1.71.8` · 2026-12-29 · Zinnenwacht: 🟢 **Neu** · Hintergrundgeräusche haben einen eigenen Regler und lassen sich ausschalten
+
+- `v1.71.7` · 2026-12-29 · Zinnenwacht: 🟢 **Neu** · Vor der Partie wird gewürfelt, wer beginnt, und du wirfst deinen Würfel selbst auf dem Tisch (mit deinem Skin)
+
+
 - `v1.71.6` · 2026-12-29 · Orakel: 🟢 **Neu** · Kommt jemand in die Lobby, zündet ein leises Streichholz seine Kerze an
 
 

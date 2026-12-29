@@ -14,10 +14,13 @@ interface Props {
   lands: krone.Terrain[];
   myId: string | null;
   host: boolean;
+  /** the match, or the next one, is a conquest */
+  conquest: boolean;
   onAdd(): void;
   onRemove(id: string): void;
   onStart(): void;
   onLands(isles: boolean): void;
+  onMode(conquest: boolean): void;
   onAction(a: krone.Action): void;
   onFaction(f: number): void;
   onPace(brisk: boolean): void;
@@ -31,6 +34,7 @@ type KroneWindow = Window & { boot?: (three: unknown, rules: unknown) => void; k
 export function KrScreen(p: Props) {
   const { room, seats, game, myId, host } = p;
   const lands = game?.lands ?? p.lands,
+    conquest = game ? !!game.conquest : p.conquest,
     isles = lands.length > krone.classic.length,
     map = lands.join();
   // A page holds one map. In the lobby both stay, so changing back is instant; building one stops everything for a moment,
@@ -77,6 +81,8 @@ export function KrScreen(p: Props) {
           return v.onRemove(e.data.data);
         case 'lands':
           return v.onLands(e.data.data);
+        case 'mode':
+          return v.onMode(e.data.data);
         case 'action':
           return v.onAction(e.data.data);
         case 'faction':
@@ -106,11 +112,11 @@ export function KrScreen(p: Props) {
       // a page shows the lobby for any map, but only the match that is played on its own
       if (v.booted && (!game || own))
         windows.current.get(v.id)?.contentWindow?.postMessage(
-          { kr: 'sync', seats, game, isles, myId, host, code: room.code, dice: diceOf(room.looks), earned, muted: muted || !own, volume, stage: own ? 'on' : next ? 'away' : 'cover', clock: v.ready ? clock.current : undefined },
+          { kr: 'sync', seats, game, isles, conquest, myId, host, code: room.code, dice: diceOf(room.looks), earned, muted: muted || !own, volume, stage: own ? 'on' : next ? 'away' : 'cover', clock: v.ready ? clock.current : undefined },
           location.origin,
         );
     }
-  }, [room, seats, game, isles, map, myId, host, pages, next, earned, muted, volume]);
+  }, [room, seats, game, isles, conquest, map, myId, host, pages, next, earned, muted, volume]);
   return (
     <>
       {pages.map((v) => (

@@ -14,6 +14,7 @@ import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
+import { useSpace } from '../useSpace';
 import { EcRules } from './EcRules';
 import { Squirrel } from './EcIcons';
 import { RodButton, RollDie, WoodTile } from './EcParts';
@@ -82,6 +83,8 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
     play('click');
     send({ type: 'roll', seq: g.seq });
   };
+  // Space presses the die, so it spins as after a click
+  useSpace(myTurn && g.phase === 'rolling' && !busy && !rules ? () => document.querySelector<HTMLButtonElement>('.ec-die-scene[data-can]')?.click() : null);
   const pick = (rod: number, sign: 1 | -1) => {
     if (!canPick || !legal.includes(rod)) return;
     send({ type: 'take', seq: g.seq, rod, sign });

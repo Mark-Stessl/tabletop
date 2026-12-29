@@ -125,7 +125,7 @@ h1{font:700 4rem/1 Georgia;letter-spacing:0;color:#ffe9ad;text-shadow:0 4px 0 #0
 .wurf{grid-area:1/1;position:relative;width:4.6em;height:4.6em;transform-style:preserve-3d;transform:rotateX(-16deg) rotateY(-20deg)}
 .cube3{position:absolute;inset:0;transform-style:preserve-3d}
 .cube3 i{position:absolute;inset:0;border-radius:.75em;background:radial-gradient(circle at 40% 30%,#fffaf0,#efdcb8);box-shadow:inset 0 0 0 .12em #c9a873,inset 0 -.3em .5em #b98f5640}
-.cube3::before,.cube3::after{content:'';position:absolute;inset:.14em;background:#e6cfa4;border-radius:.6em}.cube3::after{transform:rotateY(90deg)}
+.cube3::before,.cube3::after{content:'';position:absolute;inset:.14em;background:var(--core,#e6cfa4);border-radius:.6em}.cube3::after{transform:rotateY(90deg)}
 .cube3 b{position:absolute;width:17%;height:17%;translate:-50% -50%;border-radius:50%;background:#1a2350}.cube3 .s1 b{width:26%;height:26%;background:#c8352c}
 .s1{transform:translateZ(2.3em)}.s2{transform:rotateY(90deg) translateZ(2.3em)}.s3{transform:rotateX(90deg) translateZ(2.3em)}.s4{transform:rotateX(-90deg) translateZ(2.3em)}.s5{transform:rotateY(-90deg) translateZ(2.3em)}.s6{transform:rotateY(180deg) translateZ(2.3em)}
 /* nothing gives the answer away before the dice do */

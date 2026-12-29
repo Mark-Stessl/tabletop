@@ -97,6 +97,7 @@ const ROOM_ACTIONS = new Set([
   'krFaction',
   'krPace',
   'krLands',
+  'krMode',
   'wkAction',
   'wkFigure',
   'dbAction',

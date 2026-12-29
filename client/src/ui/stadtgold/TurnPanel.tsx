@@ -62,8 +62,8 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      // a focused button already reacts to Space / Enter itself
-      if (t?.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+      // a button reached with Tab reacts to Space / Enter itself; one merely clicked before does not keep Space
+      if (t?.tagName === 'BUTTON' && (e.key === 'Enter' || (e.key === ' ' && t.matches(':focus-visible')))) return;
       const f = e.key === ' ' ? (keys.current.roll ?? keys.current.end) : e.key === 'Enter' ? keys.current.main : undefined;
       if (!f) return;
       e.preventDefault();

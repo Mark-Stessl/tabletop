@@ -120,7 +120,7 @@ footer{bottom:1.6%;align-items:end}
 #ui .leave{padding:0 14px;transition:background-color .35s ease,scale .16s var(--out)!important}
 #ui .leave b{display:block;width:0;opacity:0;overflow:hidden;white-space:nowrap;font-size:17px;text-align:right;transition:width .42s cubic-bezier(.32,.72,0,1),opacity .28s ease}
 #ui .leave.sure{background:#b52d20;color:#fff}#ui .leave.sure:hover{background:#cc3626!important}#ui .leave.sure b{width:72px;opacity:1}
-.wing>.tarot{transition:transform .26s var(--out)!important}
+.wing>.tarot{transition:transform .26s var(--out),filter .3s!important}#hand .wing.aus>.tarot{filter:grayscale(.85) brightness(.56)}#hand .wing.aus:is(:hover,:focus-visible)>.tarot{filter:grayscale(.6) brightness(.8)}
 #hand .wing:is(:hover,:focus-visible)>.tarot{transform:translateY(-34%) scale(1.32)!important}
 #modal{background:var(--wood);border:4px solid #38200f;border-radius:18px;box-shadow:inset 0 1px 0 #e0a86a88,0 18px 50px #000c;opacity:0;transform:translateY(10px) scale(.97);transition:opacity .22s,transform .26s var(--out),display .26s allow-discrete,overlay .26s allow-discrete}
 #modal[open]{opacity:1;transform:none}@starting-style{#modal[open]{opacity:0;transform:translateY(10px) scale(.97)}}

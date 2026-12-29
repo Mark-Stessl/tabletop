@@ -201,9 +201,9 @@ export class ZinnenwachtModule implements GameModule<ZwRoom> {
     if (room.match && room.match.phase !== 'gameOver') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (room.seats.length < ZW_MIN_PLAYERS) throw new RequestError('BAD_REQUEST', `Mindestens ${ZW_MIN_PLAYERS} Spieler nötig.`);
     this.clearTimer(room);
-    const game = createGame(room.seats.map((s) => ({ id: s.id, name: s.name })));
+    const game = createGame(room.seats.map((s) => ({ id: s.id, name: s.name })), room.rng);
     room.busyUntil = 0;
-    this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id) }]);
+    this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id), rounds: game.start?.length }]);
   }
 
   private addBot(room: ZwRoom, playerId: string): void {

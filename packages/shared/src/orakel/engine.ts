@@ -65,8 +65,12 @@ export const BLIND_CARD = -1;
 
 /** How long the table animates events (ms), shared so the host's bots wait for it. */
 export const OR_ANIM = {
-  dealCard: 30,
-  dealBase: 700,
+  /** the table is empty for a moment, then the cards go round one by one */
+  dealBase: 300,
+  dealGap: 120,
+  dealFly: 650,
+  /** a late round deals faster, so that dealing never takes longer than this */
+  dealMax: 4200,
   trump: 900,
   bid: 320,
   play: 680,
@@ -158,7 +162,7 @@ export type Action = { type: 'bid'; seq: number; bid: number } | { type: 'trump'
 export type GameEvent =
   | { type: 'started'; players: string[] }
   /** `hand` only in the viewer's own copy (eventsFor) */
-  | { type: 'dealt'; round: number; dealer: string; count: number; trumpCard: Card | null; trump: Suit | null; sky?: Sky | null; hand?: Card[] }
+  | { type: 'dealt'; round: number; dealer: string; players: number; count: number; trumpCard: Card | null; trump: Suit | null; sky?: Sky | null; hand?: Card[] }
   | { type: 'trumpChosen'; player: string; suit: Suit }
   | { type: 'trumpMoved'; suit: Suit }
   | { type: 'bid'; player: string; bid: number }
@@ -173,10 +177,15 @@ export function isError(r: Result): r is Extract<Result, { error: string }> {
   return 'error' in r;
 }
 
+/** ms between two cards when `cards` are dealt in all */
+export const dealGap = (cards: number) => Math.min(OR_ANIM.dealGap, OR_ANIM.dealMax / Math.max(1, cards));
+/** until the last card lies in its hand */
+export const dealTime = (cards: number) => OR_ANIM.dealBase + (cards - 1) * dealGap(cards) + OR_ANIM.dealFly;
+
 export function animTime(events: GameEvent[]): number {
   let t = 0;
   for (const e of events) {
-    if (e.type === 'dealt') t += OR_ANIM.dealBase + e.count * OR_ANIM.dealCard * 3 + (e.trumpCard ? OR_ANIM.trump : 0) + (e.sky ? OR_ANIM.sky : 0);
+    if (e.type === 'dealt') t += dealTime(e.players * e.count) + (e.trumpCard ? OR_ANIM.trump : 0) + (e.sky ? OR_ANIM.sky : 0);
     else if (e.type === 'trumpChosen' || e.type === 'trumpMoved') t += OR_ANIM.trump;
     else if (e.type === 'bid') t += OR_ANIM.bid;
     else if (e.type === 'played') t += e.card.rank === ORAKEL ? OR_ANIM.oracle : e.card.rank === NARR ? OR_ANIM.fool : OR_ANIM.play;
@@ -236,7 +245,7 @@ function dealRound(prev: State, rng: Rng, events: GameEvent[]): State {
     s.phase = 'bid';
     s.current = left(s, s.dealer);
   }
-  events.push({ type: 'dealt', round: s.round, dealer: s.players[s.dealer]!.id, count, trumpCard: s.trumpCard, trump: s.trump, sky: s.sky });
+  events.push({ type: 'dealt', round: s.round, dealer: s.players[s.dealer]!.id, players: s.players.length, count, trumpCard: s.trumpCard, trump: s.trump, sky: s.sky });
   return s;
 }
 

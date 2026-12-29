@@ -1,4 +1,5 @@
 import type { zinnenwacht } from '@tabletop/shared';
+import type { TrayDie } from './die';
 
 type Man = zinnenwacht.Man;
 
@@ -9,6 +10,7 @@ export interface Shown {
   fast: boolean;
 }
 export interface World {
+  die: TrayDie;
   destroy(): void;
   sync(g: Shown, allowed: Map<number, number[]>, selectable: Man[], chosen: Man | null | undefined): void;
   magnify(step: number): void;
@@ -18,4 +20,4 @@ export interface World {
   place(at: number): Promise<void>;
   walk(g: Shown, man: Man, path: number[]): Promise<void>;
 }
-export function world(canvas: HTMLCanvasElement, onPick: (id: number | Man | undefined) => void, cue: (name: string, house?: number, delay?: number) => void): World;
+export function world(canvas: HTMLCanvasElement, onPick: (id: number | Man | undefined) => void, cue: (name: string, house?: number, delay?: number) => void, onThrow: () => void): World;

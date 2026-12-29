@@ -112,7 +112,7 @@ export function OrScene(props: OrSceneProps) {
         <Deck players={props.players.length} round={props.whole ? 0 : props.round} trumpCard={props.whole ? null : props.trumpCard} dealKey={props.dealKey} mix={!!props.opening} />
         {props.opening && <Opening draw={props.opening} fx={fx} poses={props.opening.cards.map((_, i) => ({ ...flat(seatPos(seatAngle(i, meIdx, n), 0.235), 0), p: seatPos(seatAngle(i, meIdx, n), 0.235).setY(TOP + 0.001) }))} />}
         {props.deckAt && <DeckProbe at={props.deckAt} />}
-        {!props.whole && <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />}
+        {!props.whole && <Hands players={props.players} meIdx={props.meIdx} dealer={props.dealer} round={props.round} dealKey={props.dealKey} />}
         <Trick players={players} meIdx={meIdx} trick={props.trick} trump={props.trump} lowest={!!props.lowest} fx={fx} />
         {sweep && <Sweep key={sweep.key} players={players} meIdx={meIdx} sweep={sweep} trump={props.trump} star={!!props.star} fx={fx} />}
         <SceneReady onReady={props.onReady} />
@@ -743,6 +743,13 @@ function Deck({ players, round, trumpCard, dealKey, mix }: { players: number; ro
   const back = useMemo(() => cardBack(), []);
   // a real pile: slabs of four cards, each a little shifted and turned, with card edges on the sides
   const slabs = Math.ceil(left / PER_SLAB);
+  // what is dealt this round lies on top until it is handed out
+  const dealt = players * round;
+  const extra = Math.ceil(dealt / PER_SLAB);
+  const dealFrom = useRef(0);
+  useEffect(() => {
+    dealFrom.current = dealt ? performance.now() : 0;
+  }, [dealKey, dealt]);
   const sh = h / Math.max(1, slabs);
   // bundles in the card's rounded outline, a touch thinner than their slot (a fine line between them);
   // the caps carry the card back, mapped over the outline, so offset edges show the gold border
@@ -766,6 +773,16 @@ function Deck({ players, round, trumpCard, dealKey, mix }: { players: number; ro
     heard.current = false;
   }, [mix]);
   useFrame(() => {
+    if (dealFrom.current) {
+      const gone = Math.max(0, Math.min(dealt, Math.floor((performance.now() - dealFrom.current - orakel.OR_ANIM.dealBase) / orakel.dealGap(dealt)) + 1));
+      const high = slabs + Math.ceil((dealt - gone) / PER_SLAB);
+      lie.current.forEach((o, i) => o && (o.visible = i < high));
+      if (cap.current) {
+        cap.current.visible = high > 0;
+        cap.current.position.y = sh * high + 0.0002;
+      }
+      if (gone === dealt) dealFrom.current = 0;
+    }
     if (!from.current) return;
     const s = (performance.now() - from.current) / 1000 - OPENING.mix;
     if (s < 0) return;
@@ -786,9 +803,9 @@ function Deck({ players, round, trumpCard, dealKey, mix }: { players: number; ro
   });
   return (
     <group>
-      {left > 0 && (
+      {left + dealt > 0 && (
         <group position={[DECK_AT.x, TOP, DECK_AT.z]} rotation-y={0.12} scale={[TRICK_SCALE, 1, TRICK_SCALE]}>
-          {Array.from({ length: slabs }, (_, i) => {
+          {Array.from({ length: slabs + extra }, (_, i) => {
             const [dx, dz, r] = jitter(i);
             return (
               <group key={i} ref={(o) => void (lie.current[i] = o)} position={[dx, sh * i, dz]} rotation-y={r}>
@@ -804,7 +821,7 @@ function Deck({ players, round, trumpCard, dealKey, mix }: { players: number; ro
       )}
       {trumpCard && (
         // the turned-up card lies face up on top of the stack (no cards are drawn during a round)
-        <Flying key={`${dealKey}:${trumpCard.id}`} from={{ ...flat(DECK_AT.clone().setY(TOP + h + 0.002), 0.12), q: new THREE.Quaternion().setFromAxisAngle(UP, 0.12).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI)) }} to={flat(DECK_AT.clone().setY(TOP + h + 0.0015), -0.2)} ms={560} delay={500} arc={0.14} onStart={() => orSound('ziehen', 0.8, 0.3)} onLand={() => orSound('legen', 0.8, 0.3)}>
+        <Flying key={`${dealKey}:${trumpCard.id}`} from={{ ...flat(DECK_AT.clone().setY(TOP + h + 0.002), 0.12), q: new THREE.Quaternion().setFromAxisAngle(UP, 0.12).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI)) }} to={flat(DECK_AT.clone().setY(TOP + h + 0.0015), -0.2)} ms={560} delay={orakel.dealTime(players * round)} arc={0.14} onStart={() => orSound('ziehen', 0.8, 0.3)} onLand={() => orSound('legen', 0.8, 0.3)}>
           <CardMesh card={trumpCard} />
         </Flying>
       )}
@@ -812,20 +829,24 @@ function Deck({ players, round, trumpCard, dealKey, mix }: { players: number; ro
   );
 }
 
+const DEAL_FLY = orakel.OR_ANIM.dealFly / 1000;
 /** the other players' cards: upright fans of backs at their seats, dealt from the deck; when one is played the rest close up */
-function Hands({ players, meIdx, dealKey }: { players: OrScenePlayer[]; meIdx: number; dealKey: number }) {
+function Hands({ players, meIdx, dealer, round, dealKey }: { players: OrScenePlayer[]; meIdx: number; dealer: number; round: number; dealKey: number }) {
   const n = players.length;
   return (
     <group>
-      {players.map((p, i) => (i === meIdx ? null : <Fan key={`${p.id}:${dealKey}`} angle={seatAngle(i, meIdx, n)} seat={i} seats={n} count={p.count} />))}
+      {players.map((p, i) => (i === meIdx ? null : <Fan key={`${p.id}:${dealKey}`} angle={seatAngle(i, meIdx, n)} seat={(i - dealer - 1 + 2 * n) % n} seats={n} gap={orakel.dealGap(n * round) / 1000} count={p.count} />))}
     </group>
   );
 }
-function Fan({ angle, seat, seats, count }: { angle: number; seat: number; seats: number; count: number }) {
+/** `seat`: the how manieth to get a card, counted from the dealer's left */
+function Fan({ angle, seat, seats, gap, count }: { angle: number; seat: number; seats: number; gap: number; count: number }) {
   const refs = useRef<(THREE.Group | null)[]>([]);
   // how many were dealt: the hand of this round never grows again
   const [full] = useState(count);
   const t = useRef(0);
+  // how many the fan makes room for: it opens while the cards come in
+  const wide = useRef(1);
   const breath = useRef(seat * 1.7);
   const last = useRef(count);
   const slots = useRef(Array.from({ length: full }, (_, k) => k));
@@ -837,13 +858,16 @@ function Fan({ angle, seat, seats, count }: { angle: number; seat: number; seats
     const d = Math.min(dt, 0.05);
     t.current += d;
     breath.current += d;
+    const leaves = (id: number) => orakel.OR_ANIM.dealBase / 1000 + (id * seats + seat) * gap;
+    const here = slots.current.filter((id) => t.current > leaves(id) + DEAL_FLY * 0.4).length;
+    wide.current += (Math.max(1, here) - wide.current) * (1 - Math.exp(-d * 9));
     refs.current.forEach((o, id) => {
       if (!o) return;
       const k = slots.current.indexOf(id);
-      o.visible = k >= 0 && t.current > (id * seats + seat) * 0.03;
+      o.visible = k >= 0 && t.current > leaves(id);
       if (!o.visible) return;
-      const to = fanPose(angle, k, slots.current.length);
-      const u = clamp1((t.current - (id * seats + seat) * 0.03) / 0.42);
+      const to = fanPose(angle, k, wide.current);
+      const u = clamp1((t.current - leaves(id)) / DEAL_FLY);
       const f = 1 - Math.exp(-d * 11);
       if (u < 1) {
         const e = ease(u);

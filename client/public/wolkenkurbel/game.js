@@ -1167,6 +1167,12 @@ let RoundedBox = class extends BoxGeometry {
     };
     addEventListener("pointermove", move, true), addEventListener("pointerup", end, true), addEventListener("pointercancel", end, true), addEventListener("blur", end);
   }
+  // Space throws it too, and takes a card that waits on the pile
+  addEventListener("keydown", (e) => {
+    if (e.key !== " " || e.repeat || e.ctrlKey || e.metaKey || e.altKey || dialog.open || document.activeElement?.matches("button:focus-visible, input")) return;
+    let act = takeNow ?? (mayThrow() && roll);
+    act && !grab && (e.preventDefault(), act());
+  });
   // pressing alone is still a click, only a pull takes the die along
   let pullDie = (i, el) => {
     if (i.button || !mayThrow()) return;
@@ -1227,7 +1233,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!drawn) drawn = true, post("ready");
   }
   var COLORS = K.colors;
-  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Bis zu deinem nächsten Zug treffen dich keine Karten der Gegner."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zur nächsten Versorgungskiste und ziehe eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."], ["🧲", "Goldmagnet", "Ziehe einen Gegner 3 Felder zurück. Das Feld dort wirkt sofort auf ihn."], ["🔁", "Goldtausch", "Tausche den Platz mit einem Gegner, der höchstens 10 Felder entfernt ist."], ["🌪", "Goldwirbel", "Alle Gegner werden 2 Felder zurückgeweht. Kein Feld löst dabei aus."], ["🎲", "Goldpropeller", "Würfle zweimal und ziehe beide Zahlen zusammen."], ["🎈", "Goldballon", "Fliege zum nächsten Ballonfeld vor dir und steig sofort ein, auch wenn der Ballon gesperrt ist. Danach würfelst du."]];
+  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Bis zu deinem nächsten Zug treffen dich keine Karten der Gegner."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zum nächsten +1-Kartenfeld und ziehe eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."], ["🧲", "Goldmagnet", "Ziehe einen Gegner 3 Felder zurück. Das Feld dort wirkt sofort auf ihn."], ["🔁", "Goldtausch", "Tausche den Platz mit einem Gegner, der höchstens 10 Felder entfernt ist."], ["🌪", "Goldwirbel", "Alle Gegner werden 2 Felder zurückgeweht. Kein Feld löst dabei aus."], ["🎲", "Goldpropeller", "Würfle zweimal und ziehe beide Zahlen zusammen."], ["🎈", "Goldballon", "Fliege zum nächsten Ballonfeld vor dir und steig sofort ein, auch wenn der Ballon gesperrt ist. Danach würfelst du."]];
   var dialog = $("#modal");
   var held = null;
   function openDialog(i, e, t, n = false) {
@@ -1540,7 +1546,13 @@ let RoundedBox = class extends BoxGeometry {
   }
   var nextGesture = 0;
   function refresh() {
-    world.updateTiles(), drawHand(), window.wkUi?.();
+    world.updateTiles(), drawHand(), dimHand(), window.wkUi?.();
+  }
+
+  var usable = (card) => !used && K.choices({ current, locks, turn: turnNo, players }, card).length > 0;
+  /** while it is my turn, the cards I cannot play now are grey */
+  function dimHand() {
+    [...handBox.children].forEach((w) => w.classList.toggle("aus", mine() && !over && !usable(+w.dataset.card)));
   }
 
   // ---- what I do goes to the host; its answer is what the table then shows
@@ -1557,22 +1569,21 @@ let RoundedBox = class extends BoxGeometry {
   }
   function ownCard(n) {
     let card = hand[n], html = cardHtml(card), ways = used ? [] : K.choices({ current, locks, turn: turnNo, players }, card), buttons = [];
-    let kind = ways[0] && Object.keys(ways[0])[0], onBoard = ways.length > 0 && [CARD.crane, CARD.magnet, CARD.trade, CARD.reverse].includes(card);
+    let kind = ways[0] && Object.keys(ways[0])[0], onBoard = ways.length > 0 && [CARD.crane, CARD.magnet, CARD.trade, CARD.reverse, CARD.thunder, CARD.shift].includes(card);
     dropAim();
     if (onBoard) buttons.push(["Spielen", () => takeAim(n, ways)]);
-    else for (let w of ways) buttons.push([w === null ? "Spielen" : "target" in w ? "p" + w.target : "f" + w.field, () => useCard(n, { type: "play", ...w })]);
+    else for (let w of ways) buttons.push([w === null ? "Spielen" : "p" + w.target, () => useCard(n, { type: "play", ...w })]);
     if (used) html += "<p>Du hast schon eine Karte gespielt.</p>";
     else if (!ways.length && card !== CARD.chute) html += card === CARD.slipstream ? "<p>Du liegst schon vorn.</p>" : "<p>Gerade gibt es dafür kein Ziel.</p>";
     if (!used && card !== CARD.chute) buttons.push(["Abwerfen", () => useCard(n, { type: "discard" })]);
     openDialog(CARDS[card][1], html, [...buttons, ["Zurück"]]);
-    cardView(handBox.children[n], used ? "Schon gespielt" : card === CARD.chute ? "Öffnet sich im Sturm" : !ways.length ? "Gerade nicht spielbar" : onBoard ? kind === "steps" ? "Danach wählst du das Feld" : "Danach wählst du den Gegner" : kind === "target" ? "Wen willst du treffen?" : kind === "field" ? card === CARD.thunder ? "Welcher Ballon?" : "Welcher Sturm?" : "");
+    cardView(handBox.children[n], used ? "Schon gespielt" : card === CARD.chute ? "Öffnet sich im Sturm" : !ways.length ? "Gerade nicht spielbar" : onBoard ? kind === "field" ? card === CARD.thunder ? "Danach wählst du den Ballon" : "Danach wählst du den Sturm" : kind === "steps" ? "Danach wählst du das Feld" : "Danach wählst du den Gegner" : kind === "target" ? "Wen willst du treffen?" : "");
     dialog.dataset.own = "1";
     for (let b of dialog.querySelectorAll(".actions button")) {
       let t = b.textContent;
       if (t === "Zurück" || t === "Abwerfen") b.classList.add("minor");
       else if (t === "Spielen") b.className = "los", b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Karte spielen';
       else if (kind === "target") { let p = players[+t.slice(1)]; b.className = "target", b.innerHTML = airship(p.color) + "<b>" + esc(p.name) + "</b><i>" + (p.pos ? "Feld " + p.pos : "Start") + "</i>"; }
-      else if (kind === "field") { let f = +t.slice(1); b.className = "target feld", b.innerHTML = "<b>Feld " + f + "</b><i>" + (rides[f] > f ? "+" : "−") + Math.abs(rides[f] - f) + "</i>"; }
     }
   }
   // ---- a decision that is open: draw, pick one of two, choose the steps, open the parachute
@@ -1624,8 +1635,8 @@ let RoundedBox = class extends BoxGeometry {
   }
   /** rings on the board: `f` the field, `tag` on its bubble, `end` where a ride goes on to, `foe` whom it is about */
   function lightUp(list) {
-    goals.replaceChildren(...list.map(({ f, tag, go, foe, quiet }, i) => {
-      let b = document.createElement("button"), good = quiet ? 0 : mood(f) * (foe ? -1 : 1), same = list.filter((o) => o.f === f), text = quiet ? "Feld " + f + " · ohne Wirkung" : f ? "Feld " + f + " · " + fieldName(f) : "Stehen bleiben";
+    goals.replaceChildren(...list.map(({ f, tag, go, foe, quiet, note, glad }, i) => {
+      let b = document.createElement("button"), good = note ? +!!glad : quiet ? 0 : mood(f) * (foe ? -1 : 1), same = list.filter((o) => o.f === f), text = note ? "Feld " + f + " · " + note : quiet ? "Feld " + f + " · ohne Wirkung" : f ? "Feld " + f + " · " + fieldName(f) : "Stehen bleiben";
       b.className = (good < 0 ? "schlecht" : good > 0 ? "gut" : "") + (foe ? " foe" : ""), b.style.setProperty("--i", i), b.field = f, b.style.setProperty("--up", foe ? same.findIndex((o) => o.foe === foe) : 0);
       b.innerHTML = "<b>" + (foe ? '<i style="background:' + foe.color + '"></i>' : "") + tag + "</b><span>" + text + "</span>", foe && b.setAttribute("aria-label", foe.name + ": " + text);
       b.onclick = () => go(b);
@@ -1640,11 +1651,12 @@ let RoundedBox = class extends BoxGeometry {
   async function takeAim(n, ways) {
     if (!canAct()) return;
     let card = hand[n], pos = players[me].pos, mine = aim = {};
-    held = null, says = [card === CARD.reverse ? "Klick auf das Feld, auf das du zurück willst." : card === CARD.trade ? "Klick auf den Gegner, mit dem du tauschst." : "Klick auf den Gegner, den du zurückziehst."], refresh();
+    held = null, says = [card === CARD.thunder ? "Klick auf den Ballon, den du sperren willst." : card === CARD.shift ? "Klick auf den Sturm, der nach oben tragen soll." : card === CARD.reverse ? "Klick auf das Feld, auf das du zurück willst." : card === CARD.trade ? "Klick auf den Gegner, mit dem du tauschst." : "Klick auf den Gegner, den du zurückziehst."], refresh();
     if (strayed() && (cameraHome(), await pause(500), aim !== mine)) return;
     giveUp.hidden = false;
     let play = (w) => (b) => { if (aim !== mine || !canAct()) return; aim = null, giveUp.hidden = true, clearFields(b), useCard(n, { type: "play", ...w }); };
     lightUp(ways.map((w) => {
+      if ("field" in w) return { f: w.field, tag: "+" + (card === CARD.shift ? liftFrom(w.field) - w.field : rides[w.field] - w.field), note: card === CARD.shift ? "Sturm nach oben" : "Ballon sperren", glad: card === CARD.shift, go: play(w) };
       if ("steps" in w) return { f: pos - w.steps, tag: "−" + w.steps, go: play(w) };
       let foe = players[w.target], f = card === CARD.trade ? foe.pos : K.pulledTo(foe.pos), end = card === CARD.magnet ? K.restFrom({ locks, turn: turnNo }, f) : f;
       return { f, foe, quiet: card !== CARD.magnet, tag: esc(foe.name.replace(/^Bot /, "")) + (end === f ? "" : " → " + end), go: play(w) };
