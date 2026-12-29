@@ -4,8 +4,8 @@ import { audioOut, getVolumes } from './sound';
 import { load } from './track';
 
 export type OrSoundName = Baked | Small;
-type Baked = 'ziehen' | 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr' | 'stich';
-type Small = 'legen' | 'dran' | 'punkte';
+type Baked = 'ziehen' | 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr' | 'stich' | 'ansage' | 'stein' | 'treffer' | 'daneben' | 'himmel' | 'schnuppe';
+type Small = 'legen' | 'dran';
 
 const FILES = import.meta.glob<string>('./orakel/*[0-9].mp3', { query: '?url', import: 'default', eager: true });
 const urlsOf = (n: string) => Object.keys(FILES).filter((k) => k.startsWith(`./orakel/${n}`)).map((k) => FILES[k]!);
@@ -18,6 +18,16 @@ const BAKED: Record<Baked, { urls: string[]; gain: number }> = {
   orakel: { urls: urlsOf('orakel'), gain: 0.85 },
   narr: { urls: urlsOf('narr'), gain: 0.85 },
   stich: { urls: urlsOf('stich'), gain: 1 },
+  ansage: { urls: urlsOf('ansageA'), gain: 1 },
+  stein: { urls: urlsOf('stein'), gain: 1 },
+  treffer: { urls: urlsOf('trefferA'), gain: 1 },
+  daneben: { urls: urlsOf('danebenA'), gain: 1 },
+  himmel: { urls: urlsOf('himmel'), gain: 1 },
+  schnuppe: { urls: urlsOf('schnuppe'), gain: 1 },
+};
+/** preview only: another version of a sound */
+export const tryOrSound = (name: 'ansage' | 'treffer' | 'daneben', version: string) => {
+  BAKED[name].urls = urlsOf(name + version);
 };
 const ready = new Map<string, AudioBuffer>();
 
@@ -74,24 +84,6 @@ function knock(d: Buf, sr: number, at: number, loud: number, { clap = 1, body = 
     d[o + i]! += s * loud;
   }
 }
-/** a big skin drum: the pitch falls while the skin settles, the stick is only felt */
-function drum(d: Buf, sr: number, at: number, loud: number, hz: number, len: number) {
-  const o = Math.floor(at * sr);
-  const f = svf(sr);
-  const r = svf(sr);
-  let p = 0;
-  let q = 0;
-  for (let i = 0; i < len * 5 * sr && o + i < d.length; i++) {
-    const t = i / sr;
-    const h = hz * (1 + 0.55 * Math.exp(-t / 0.028));
-    p += (TAU * h) / sr;
-    q += (TAU * h * 1.593) / sr;
-    const w = noise();
-    const skin = Math.sin(p) * Math.exp(-t / len) + 0.42 * Math.sin(q) * Math.exp(-t / (len * 0.45)) + 0.5 * r(w, hz * 2.4, 0.8)[1] * Math.exp(-t / (len * 0.35));
-    d[o + i]! += loud * Math.min(1, t / 0.003) * (skin + f(w, 1500, 0.6)[1] * 0.6 * Math.exp(-t / 0.008));
-  }
-}
-
 type Kind = [len: number, top: number, room: number, fill: (d: Buf, sr: number) => void];
 const land = (d: Buf, sr: number, at: number, loud = 1) => {
   sweep(d, sr, at - 0.09, 0.12, 0.32 * loud, 4200, 5600, 0.75);
@@ -104,11 +96,6 @@ const KINDS: Record<Small, Kind> = {
   dran: [0.6, 0.17, 0.5, (d, sr) => {
     knock(d, sr, 0, 0.8, { clap: 0.1, body: 1.2, hz: 1300, deep: 1.35 });
     knock(d, sr, 0.14, 1, { clap: 0.1, body: 1.2, hz: 1300, deep: 1.5 });
-  }],
-  punkte: [1.7, 0.36, 0.6, (d, sr) => {
-    for (let k = 0; k < 10; k++) knock(d, sr, 0.04 * k + k * k * 0.0018, 0.14 + k * 0.02, { clap: 1, body: 0.25 });
-    drum(d, sr, 0.62, 0.9, 66, 0.22);
-    drum(d, sr, 0.84, 1.15, 58, 0.3);
   }],
 };
 
@@ -157,7 +144,7 @@ export function prepareOrSounds() {
   const jobs = (Object.keys(KINDS) as Small[]).flatMap((n) => Array.from({ length: TAKES }, (_, k) => [n, k] as const));
   let dead = false;
   const out = audioOut();
-  if (out) for (const b of Object.values(BAKED)) for (const u of b.urls) void load(out.ctx, u).then((x) => ready.set(u, x), () => undefined);
+  if (out) for (const u of Object.values(FILES)) void load(out.ctx, u).then((x) => ready.set(u, x), () => undefined);
   const next = () => {
     const a = audioOut();
     const j = jobs.shift();

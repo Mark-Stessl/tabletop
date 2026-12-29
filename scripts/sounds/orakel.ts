@@ -53,7 +53,136 @@ function add(out: Stereo, src: ArrayLike<number>, t: number, v: number, { rate =
   }
 }
 
+type Kit = ReturnType<typeof kit>;
+/** a cut stone touches something hard: high tones that die within a few thousandths of a second, so it clicks and never rings */
+const gem = (k: Kit, t: number, v: number, pan = 0, f = 1) => k.knock(t, [[1240 * f, 9, 0.5], [2380 * f, 17, 0.42], [3870 * f, 20, 0.2], [5600 * f, 18, 0.07]], v, 0.32, pan, 0.14);
+/** weight on velvet: no edge at all */
+const velvet = (k: Kit, t: number, v: number, pan = 0) => k.knock(t, [[104, 1.9, 0.9], [188, 1.7, 0.6], [330, 1.5, 0.26], [610, 1.3, 0.1]], v, 2.6, pan, 0.1);
+/** every take equally loud */
+const even = (s: Stereo, peak: number): Stereo => {
+  const top = s.reduce((a, c) => c.reduce((m, x) => Math.max(m, Math.abs(x)), a), 1e-6);
+  return s.map((c) => c.map((x) => (x * peak) / top)) as Stereo;
+};
+const blank = (s: number): Stereo => [new Float32Array(s * SR), new Float32Array(s * SR)];
+
 const MAKE: Record<string, (take: number) => Stereo> = {
+  // ---- I announce my tricks
+  /** A: a stone is pressed into its setting and lies down on the velvet */
+  ansageA(take) {
+    const k = kit(0.8, 151 + take);
+    velvet(k, 0.012, 0.13);
+    gem(k, 0.004, 0.7, 0, k.R(0.94, 1.04));
+    gem(k, 0.062 + k.R(0, 0.012), 0.36, 0.1, k.R(1.1, 1.2));
+    velvet(k, 0.074, 0.07, 0.1);
+    return even(k.mix({ T: 0, gap: 0, hall: 0.35, lift: 0.95, loud: 0.5 }), 0.2);
+  },
+  /** B: a seal goes into warm wax: a soft heavy press, then it comes off */
+  ansageB(take) {
+    const k = kit(0.9, 161 + take);
+    k.knock(0.006, [[76, 2.4, 1], [138, 2.1, 0.7], [246, 1.8, 0.35], [430, 1.7, 0.3], [790, 1.5, 0.2]], 0.7, 1.5, 0, 0.14);
+    k.wind(0.02, 0.2, (u) => 0.16 * Math.sin(Math.PI * u ** 0.6), (u) => 700 - 350 * u);
+    k.knock(0.27 + k.R(0, 0.02), [[420, 2.2, 0.6], [860, 2.4, 0.4], [1500, 2, 0.14]], 0.16, 1.1, 0, 0.14);
+    return even(k.mix({ T: 0, gap: 0, hall: 0.4, lift: 0.95, loud: 0.5 }), 0.24);
+  },
+  /** C: the crystal ball breathes in and answers with two heartbeats */
+  ansageC(take) {
+    const k = kit(1.3, 171 + take);
+    k.wind(0, 0.75, (u) => 0.5 * Math.sin(Math.PI * u ** 0.6) ** 1.6, (u) => 260 + 520 * Math.sin(Math.PI * u ** 0.7));
+    k.drum(0.05, 58, 0.34, 0, 0.35);
+    k.drum(0.25, 52, 0.24, 0, 0.35);
+    return even(k.mix({ T: 0, gap: 0, hall: 0.8, lift: 0.95, loud: 0.5 }), 0.24);
+  },
+  /** one stone set down on the cloth */
+  stein(take) {
+    const k = kit(0.4, 181 + take);
+    velvet(k, 0.006, 0.12);
+    gem(k, 0.002, 0.55, 0, k.R(0.92, 1.12));
+    return even(k.mix({ T: 0, gap: 0, hall: 0.3, lift: 0.95, loud: 0.5 }), 0.15);
+  },
+  // ---- the round is counted: the bid was met
+  /** A: a hand full of stones is poured out for me, thinning towards the end */
+  trefferA(take) {
+    const k = kit(1.5, 201 + take);
+    velvet(k, 0.01, 0.2);
+    for (let i = 0; i < 22; i++) {
+      const u = i / 22;
+      const t = 0.02 + 0.82 * u ** 1.45 + k.R(0, 0.018);
+      const v = 0.42 * (1 - u * 0.7) * k.R(0.55, 1);
+      gem(k, t, v, k.R(-0.55, 0.55), k.R(0.8, 1.22));
+      if (i % 3 === 0) velvet(k, t + 0.006, v * 0.7, k.R(-0.3, 0.3));
+    }
+    return even(k.mix({ T: 0, gap: 0, hall: 0.6, lift: 0.95, loud: 0.6 }), 0.27);
+  },
+  /** B: a short run-up on the skins and one round blow */
+  trefferB(take) {
+    const k = kit(1.8, 211 + take);
+    k.drum(0.0, 104, 0.2, -0.3, 0.4);
+    k.drum(0.085, 104, 0.28, 0.3, 0.4);
+    k.drum(0.17, 92, 0.4, 0, 0.4);
+    k.group(0.27, 0.75, 4, 54);
+    k.wind(0.27, 1, (u) => 0.22 * (1 - u) ** 2, (u) => 900 - 500 * u);
+    return even(k.mix({ T: 0, gap: 0, hall: 1, lift: 0.95, loud: 0.6 }), 0.34);
+  },
+  /** C: the cards run through the fingers and are set down with a flat hand */
+  trefferC(take) {
+    const k = kit(1.3, 221 + take);
+    const under = blank(1.3);
+    for (let i = 0; i < 11; i++) add(under, wurf.draw('zupfen', SR), 0.5 * (i / 11) ** 0.82 + k.R(0, 0.008), 0.2 + 0.26 * (i / 11), { rate: 1.05 + i * 0.035, high: 6000, pan: (i / 11 - 0.5) * 0.9 });
+    k.knock(0.7, [[98, 2.4, 1], [176, 2.1, 0.7], [310, 1.8, 0.4], [640, 1.6, 0.16]], 0.24, 1.7, 0, 0.2);
+    add(under, wurf.draw('zupfen', SR), 0.7 - 0.125 / 0.86, 0.6, { rate: 0.86, high: 5200 });
+    return even(k.mix({ T: 0, gap: 0, hall: 0.5, lift: 0.95, loud: 0.5, under }), 0.28);
+  },
+  // ---- and it was missed
+  /** A: a stone falls out of its setting, hops shorter and shorter and lies still */
+  danebenA(take) {
+    const k = kit(1.3, 231 + take);
+    let t = 0.01;
+    let d = 0.19 + take * 0.015;
+    for (let i = 0; i < 9; i++) {
+      const v = 0.5 * 0.72 ** i;
+      gem(k, t, v * 0.6, -0.3 + i * 0.07, 0.72 + i * 0.012);
+      k.knock(t, [[210, 2.6, 0.8], [395, 2.6, 0.5], [720, 2.2, 0.22]], v, 0.9, -0.3 + i * 0.07, 0.15);
+      t += d;
+      d *= 0.7;
+    }
+    return even(k.mix({ T: 0, gap: 0, hall: 0.5, lift: 0.95, loud: 0.5 }), 0.22);
+  },
+  /** B: a slack skin and the air goes out */
+  danebenB(take) {
+    const k = kit(1.5, 241 + take);
+    k.drum(0.005, 47, 0.42, 0, 0.3);
+    k.knock(0.004, [[132, 1.4, 0.6], [240, 1.3, 0.3]], 0.4, 3, 0, 0.1);
+    k.wind(0.06, 0.95, (u) => 0.42 * Math.sin(Math.PI * u ** 0.4) * (1 - u), (u) => 640 * (1 - u) ** 1.2 + 130);
+    return even(k.mix({ T: 0, gap: 0, hall: 0.6, lift: 0.95, loud: 0.5 }), 0.26);
+  },
+  /** C: the cards slip out of the hand and fall flat */
+  danebenC(take) {
+    const k = kit(1.2, 251 + take);
+    const under = blank(1.2);
+    for (let i = 0; i < 4; i++) add(under, wurf.draw('zupfen', SR), 0.02 + i * 0.12 + k.R(0, 0.02), 0.42 - i * 0.05, { rate: 0.82 - i * 0.07, high: 3600, pan: 0.3 - i * 0.2 });
+    velvet(k, 0.56, 0.2);
+    velvet(k, 0.63, 0.1, -0.2);
+    return even(k.mix({ T: 0, gap: 0, hall: 0.4, lift: 0.95, loud: 0.5, under }), 0.22);
+  },
+  // ---- a sign appears in the sky
+  /** the air of the whole tower is drawn up, then it is there: one deep soft blow (at 0.95), and stillness settles */
+  himmel(take) {
+    const k = kit(3, 261 + take);
+    k.wind(0, 0.98, (u) => 0.75 * u ** 2, (u) => 170 + 900 * u ** 1.5);
+    k.drum(0.95, 41, 0.6, 0, 0.6);
+    k.drum(0.957, 62, 0.25, 0, 0.6);
+    k.wind(0.95, 1.7, (u) => 0.45 * (1 - u) ** 2, (u) => 1000 - 780 * u ** 0.6);
+    k.wind(1.0, 1.4, (u) => 0.07 * Math.sin(Math.PI * u ** 0.6) ** 2, () => 3000);
+    return even(k.mix({ T: 0, gap: 0, hall: 1.8, lift: 0.95, loud: 0.6 }), 0.34);
+  },
+  /** a star comes down across the room and lands on the pile (at 0.72) */
+  schnuppe(take) {
+    const k = kit(1.9, 271 + take);
+    k.wind(0, 0.8, (u) => 0.55 * u ** 1.3 * (1 - u ** 7), (u) => 2600 * (1 - u) ** 0.9 + 420);
+    k.drum(0.72, 60, 0.42, 0, 0.5);
+    for (let i = 0; i < 9; i++) gem(k, 0.73 + 0.5 * (i / 9) ** 1.3 + k.R(0, 0.02), 0.13 * (1 - i / 11), k.R(-0.6, 0.6), k.R(0.95, 1.35));
+    return even(k.mix({ T: 0, gap: 0, hall: 1.1, lift: 0.95, loud: 0.6 }), 0.3);
+  },
   /** it catches with a thump of air, roars up, then only crackles */
   feuer(take) {
     const k = kit(2.1, 11 + take);
@@ -142,7 +271,7 @@ const MAKE: Record<string, (take: number) => Stereo> = {
     return out.map((c) => c.map((x) => (x * 0.2) / top)) as Stereo;
   },
 };
-const TAKES: Record<string, number> = { ziehen: 5, stich: 3 };
+const TAKES: Record<string, number> = { ziehen: 5, stich: 3, stein: 3 };
 const only = process.argv.slice(2);
 const dir = new URL('../../client/src/audio/orakel/', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 mkdirSync(dir, { recursive: true });

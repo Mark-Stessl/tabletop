@@ -72,7 +72,9 @@ export const OR_ANIM = {
   /** a Narr ducks away first */
   fool: 760,
   trick: 1350,
-  scored: 3600,
+  scored: 4200,
+  /** the sign over a round shows itself before the cards are dealt */
+  sky: 3900,
   /** everyone draws a card: the highest one begins */
   opening: 5000,
 };
@@ -171,7 +173,7 @@ export function isError(r: Result): r is Extract<Result, { error: string }> {
 export function animTime(events: GameEvent[]): number {
   let t = 0;
   for (const e of events) {
-    if (e.type === 'dealt') t += OR_ANIM.dealBase + e.count * OR_ANIM.dealCard * 3 + (e.trumpCard ? OR_ANIM.trump : 0);
+    if (e.type === 'dealt') t += OR_ANIM.dealBase + e.count * OR_ANIM.dealCard * 3 + (e.trumpCard ? OR_ANIM.trump : 0) + (e.sky ? OR_ANIM.sky : 0);
     else if (e.type === 'trumpChosen' || e.type === 'trumpMoved') t += OR_ANIM.trump;
     else if (e.type === 'bid') t += OR_ANIM.bid;
     else if (e.type === 'played') t += e.card.rank === ORAKEL ? OR_ANIM.oracle : e.card.rank === NARR ? OR_ANIM.fool : OR_ANIM.play;
@@ -220,7 +222,8 @@ function dealRound(prev: State, rng: Rng, events: GameEvent[]): State {
   s.deck = deck.slice(s.players.length * count);
   s.trumpCard = s.deck.length ? s.deck[0]! : null;
   s.trump = s.trumpCard && s.trumpCard.suit ? s.trumpCard.suit : null;
-  const others = SKIES.filter((k) => k !== s.lastSky);
+  // without a trump there is nothing that could wander
+  const others = SKIES.filter((k) => k !== s.lastSky && (k !== 'wandelstern' || s.trump || (s.trumpCard && isOrakel(s.trumpCard))));
   s.sky = s.skies && s.round % 2 === 0 ? others[rng.int(0, others.length - 1)]! : null;
   if (s.sky) s.lastSky = s.sky;
   if (s.trumpCard && isOrakel(s.trumpCard)) {

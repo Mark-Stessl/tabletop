@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { orSound } from '../../audio/orakelSound';
 import { SIGN_COLOR } from '../../ui/orakel/OrIcons';
 import { medallion } from './cardArt';
 
@@ -97,7 +98,7 @@ const LOOK = [
 ] as const;
 
 /** 0 announced, 1 taken, 2 one too many */
-function Stone({ at, turn, state, wait }: { at: [number, number, number]; turn: number; state: 0 | 1 | 2; wait: number }) {
+function Stone({ at, turn, state, wait, loud }: { loud: number; at: [number, number, number]; turn: number; state: 0 | 1 | 2; wait: number }) {
   const { gl } = useThree();
   const g = useRef<THREE.Group>(null);
   const halo = useRef<THREE.MeshBasicMaterial>(null);
@@ -105,6 +106,7 @@ function Stone({ at, turn, state, wait }: { at: [number, number, number]; turn: 
   const gem = useMemo(() => new THREE.ShaderMaterial({ uniforms: { deep: { value: new THREE.Color(LOOK[state].deep) }, col: { value: new THREE.Color(LOOK[state].col) }, fire: { value: new THREE.Color(LOOK[state].fire) }, on: { value: 0 }, flash: { value: 0 }, t: { value: 0 }, seed: { value: seed } }, vertexShader: GEM_V, fragmentShader: GEM_F }), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => gem.dispose(), [gem]);
   const born = useRef(-wait);
+  const lies = useRef(false);
   const hop = useRef(9);
   const was = useRef(state);
   const want = useMemo(() => new THREE.Color(), []);
@@ -122,6 +124,10 @@ function Stone({ at, turn, state, wait }: { at: [number, number, number]; turn: 
     const b = Math.min(1, Math.max(0, born.current / 0.42));
     const j = Math.min(1, hop.current / 0.62);
     o.visible = b > 0;
+    if (b > 0.8 && !lies.current) {
+      lies.current = true;
+      orSound('stein', loud, at[0]);
+    }
     o.position.set(at[0], at[1] + (1 - b) ** 2 * 0.07 + Math.sin(Math.PI * j) * 0.03, at[2]);
     o.rotation.y = turn + seed * 0.8 + (1 - (1 - j) ** 3) * Math.PI;
     o.scale.setScalar(0.6 + 0.4 * (1 - (1 - b) ** 3));
@@ -176,7 +182,7 @@ export function BidStones({ angle, mine, bid, won, top, clear }: { angle: number
         const line = Math.floor(k / wide);
         const x = ((k % wide) - (Math.min(row, n - line * wide) - 1) / 2) * 0.045 - (mine ? 0.355 : 0) + aside;
         const q = r + line * (mine ? 0.042 : -0.042);
-        return <Stone key={k} at={spot(x, q)} turn={-angle} state={k < won ? (k >= bid! ? 2 : 1) : 0} wait={k * 0.08} />;
+        return <Stone key={k} at={spot(x, q)} turn={-angle} state={k < won ? (k >= bid! ? 2 : 1) : 0} wait={k * 0.08} loud={mine ? 0.9 : 0.35} />;
       })}
     </group>
   );

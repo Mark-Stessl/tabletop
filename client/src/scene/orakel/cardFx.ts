@@ -458,6 +458,11 @@ export class CardFx {
     this.elements.clear();
     this.glow.to = 0;
   }
+  /** the shooting star is here right now */
+  falling(p: THREE.Vector3) {
+    this.spark({ p: p.clone(), pic: 1, size: 0.075, life: 0.12, col: '#ffffff', to: '#ff9be0' });
+    for (let i = 0; i < 5; i++) this.spark({ p: p.clone().add(new THREE.Vector3(rnd(-0.012, 0.012), rnd(-0.012, 0.012), rnd(-0.012, 0.012))), v: new THREE.Vector3(rnd(-0.03, 0.03), rnd(0, 0.06), rnd(-0.03, 0.03)), pic: i ? 2 : 1, size: rnd(0.008, 0.026), life: rnd(0.3, 0.9), col: '#fff0fb', to: '#ff7fd4' });
+  }
   /** gold dust behind the trick on its way to its new owner */
   comet(p: THREE.Vector3) {
     for (let i = 0; i < 2; i++) this.spark({ p: p.clone().add(new THREE.Vector3(rnd(-0.04, 0.04), rnd(-0.005, 0.02), rnd(-0.05, 0.05))), v: new THREE.Vector3(0, rnd(0, 0.08), 0), pic: Math.random() < 0.25 ? 1 : 2, size: rnd(0.006, 0.018), life: rnd(0.4, 0.9), col: '#fff2c8', to: '#e0a93c' });

@@ -4904,6 +4904,11 @@ html:has(.sgl) {
   filter: brightness(0.5) saturate(0.6);
 }
 
+/* it is on its way to the table */
+.or-hand__card[data-away] {
+  visibility: hidden !important;
+}
+
 /* placeholder card face */
 .orc__corner b {
   font: 800 15px/1 var(--font-display);

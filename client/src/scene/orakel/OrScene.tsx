@@ -51,6 +51,8 @@ export interface OrSceneProps {
   round: number;
   /** the sun stands low: the lowest card takes the trick */
   lowest?: boolean;
+  /** a shooting star comes down on the trick being swept */
+  star?: boolean;
   /** before the first round: everyone draws a card, the highest one begins */
   opening?: OpeningDraw | null;
   onReady?: () => void;
@@ -109,7 +111,7 @@ export function OrScene(props: OrSceneProps) {
         {props.deckAt && <DeckProbe at={props.deckAt} />}
         {!props.opening && <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />}
         <Trick players={players} meIdx={meIdx} trick={props.trick} trump={props.trump} lowest={!!props.lowest} fx={fx} />
-        {sweep && <Sweep key={sweep.key} players={players} meIdx={meIdx} sweep={sweep} trump={props.trump} fx={fx} />}
+        {sweep && <Sweep key={sweep.key} players={players} meIdx={meIdx} sweep={sweep} trump={props.trump} star={!!props.star} fx={fx} />}
         <SceneReady onReady={props.onReady} />
       </Suspense>
     </Canvas>
@@ -552,7 +554,8 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
           if (!el) return { ...fanPose(a, 0, 1), s: TRICK_SCALE };
           const pose = handPose(camera, inHand(el), gl.domElement.getBoundingClientRect(), el.dataset.orcard === 'blind');
           veils.current.set(p.card.id, new Veil(el));
-          el.style.visibility = 'hidden';
+          // not by its style: Motion writes that anew when the other cards close the gap, and the card stood in the hand again
+          el.dataset.away = '';
           return pose;
         };
         return (
@@ -602,7 +605,7 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
 }
 
 /** the winning card rises, the others slide under it, and the trick goes face down onto its new owner's pile */
-function Sweep({ players, meIdx, sweep, trump, fx }: { players: OrScenePlayer[]; meIdx: number; sweep: NonNullable<OrSceneProps['sweep']>; trump: orakel.Suit | null; fx: CardFx }) {
+function Sweep({ players, meIdx, sweep, trump, star, fx }: { players: OrScenePlayer[]; meIdx: number; sweep: NonNullable<OrSceneProps['sweep']>; trump: orakel.Suit | null; star: boolean; fx: CardFx }) {
   void trump;
   const n = players.length;
   const wa = seatAngle(players.findIndex((x) => x.id === sweep.winner), meIdx, n);
@@ -612,6 +615,7 @@ function Sweep({ players, meIdx, sweep, trump, fx }: { players: OrScenePlayer[];
   const t = useRef(0);
   const said = useRef(0);
   const lifted = useRef(false);
+  const fell = useRef(0);
   const at = sweep.plays.map((p, k) => trickPose(seatAngle(players.findIndex((x) => x.id === p.player), meIdx, n), k, p.card));
   const w = sweep.plays.findIndex((p) => p.player === sweep.winner);
   const top = at[w]!;
@@ -633,6 +637,17 @@ function Sweep({ players, meIdx, sweep, trump, fx }: { players: OrScenePlayer[];
     if (s > 0.58 && said.current === 1) {
       said.current = 2;
       orSound('stich', 1, top.p.x);
+    }
+    // it is seen from high up and meets the trick on its pile
+    if (star && fell.current < 2) {
+      if (!fell.current) orSound('schnuppe', 1, pile.p.x, 0.58);
+      fell.current = 1;
+      const u = clamp1((s - 0.7) / 0.6);
+      if (u > 0) fx.falling(new THREE.Vector3(pile.p.x - 0.75, pile.p.y + 0.95, pile.p.z - 0.8).lerp(pile.p, u ** 1.25));
+      if (u >= 1) {
+        fell.current = 2;
+        fx.begins(pile.p);
+      }
     }
     const lift = inOut(clamp1((s - 0.5) / 0.26)) * 0.05;
     const go = inOut(clamp1((s - 0.92) / 0.46));
