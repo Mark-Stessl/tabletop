@@ -68,7 +68,7 @@ export const OR_ANIM = {
   /** the table is empty for a moment, then the cards go round one by one */
   dealBase: 300,
   dealGap: 120,
-  dealFly: 650,
+  dealFly: 920,
   /** a late round deals faster, so that dealing never takes longer than this */
   dealMax: 4200,
   trump: 900,

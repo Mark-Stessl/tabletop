@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAccount } from './net/account';
 import { wearDice } from './ui/profile/dice';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
 import { Holding, useAnyTableUp } from './net/loading';
+import { Curtain, useCurtain, warmCurtain } from './ui/curtain/Curtain';
+import { Veiled } from './ui/curtain/veiled';
 import { Waiting } from './ui/Waiting';
 import { MatchCoins } from './ui/MatchCoins';
 import { getUrlRoom, setUrlRoom } from './net/session';
@@ -12,7 +14,7 @@ import { Landing, loadGame } from './ui/Landing';
 import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
 import { LazyBackdrop, type BackdropKind } from './ui/LazyScene';
-import { BackdropBoard, useIdleMount } from './ui/BackdropBoard';
+import { BackdropBoard, useIdleMount, warmStills } from './ui/BackdropBoard';
 import type { GameId } from '@tabletop/shared';
 import { ConnectionBanner } from './ui/ConnectionBanner';
 import { SgLobby } from './ui/stadtgold/SgLobby';
@@ -98,6 +100,9 @@ const roomMotion = {
   exit: { opacity: 0, scale: 0.98, transition: { duration: 0.16 } },
 } as const;
 
+/** behind the closed curtain */
+const CUT = { initial: false, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, transition: { duration: 0 } } } as const;
+
 /** 3D backdrops kept alive at once (each is a WebGL context): fewer on phones */
 const MAX_BACKDROPS = typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches ? 2 : 4;
 
@@ -148,6 +153,8 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r.error]);
 
+  // from the menu into a room and back: the game's curtain closes, the screens change behind it
+  const { state: curtain, begin, step } = useCurtain();
   const inRoom = !!r.room && hasState;
   // music and effects are set per game: what you change in Seeschlacht stays in Seeschlacht
   const sgRoom = r.game === 'stadtgold' && !!r.sg;
@@ -159,7 +166,7 @@ export function App() {
   const ecRoom = r.game === 'eichhoernchen' && !!r.ec;
   const zwRoom = r.game === 'zinnenwacht' && !!r.zw;
   const dhRoom = r.game === 'drachenhort' && !!r.dh;
-  const screen =
+  const real =
     r.restoring && !inRoom
       ? 'restoring'
       : !inRoom
@@ -199,6 +206,20 @@ export function App() {
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
+  // joined by a code or a link: only now it is known which game it is
+  const was = useRef(real);
+  useLayoutEffect(() => {
+    if (was.current === 'landing' && real !== 'landing' && real !== 'restoring' && r.game) begin(r.game, true);
+    was.current = real;
+  }, [real, r.game, begin]);
+  // the menu stays until the curtain is closed
+  const screen = curtain?.into && curtain.phase === 'closing' && real !== 'landing' ? 'landing' : real;
+  // behind it nothing needs to fade; the pages in a frame say themselves when they are drawn
+  const veiled = !!curtain;
+  const desk = veiled ? CUT : deskMotion;
+  const room = veiled ? CUT : roomMotion;
+  const failed = !r.pending && real === 'landing';
+  const there = curtain?.into ? failed || (real !== 'landing' && (real !== 'krone' && real !== 'wolkenkurbel' ? true : tableUp)) : real === 'landing';
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
   const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'krone' && screen !== 'wolkenkurbel' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';
@@ -219,24 +240,40 @@ export function App() {
       }
       return;
     }
-    if (mounted.includes(kind)) return;
+    // building it would stop the opening curtain for a moment
+    if (veiled || mounted.includes(kind)) return;
     const id = setTimeout(() => {
       const next = mounted.slice(-(MAX_BACKDROPS - 1)).concat(kind);
       setMounted(next);
       setReady3d((rs) => rs.filter((k) => next.includes(k)));
     }, 750);
     return () => clearTimeout(id);
-  }, [kind, showBackdrop, mounted]);
+  }, [kind, showBackdrop, mounted, veiled]);
   const board3d = mounted.includes(kind) && ready3d.includes(kind);
   const leave = () => {
-    r.leave();
-    setInvite(null);
+    const go = () => {
+      r.leave();
+      setInvite(null);
+    };
+    if (r.game) begin(r.game, false, go);
+    else go();
   };
+  // the curtain is painted while you look at the game's page, not when you click
+  const next = r.game ?? landingGame;
+  useEffect(() => {
+    if (veiled) return;
+    const id = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => {
+      warmStills(next);
+      warmCurtain(next);
+    }), 500);
+    return () => clearTimeout(id);
+  }, [next, veiled]);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <Veiled.Provider value={veiled}>
+    <MotionConfig reducedMotion={veiled ? 'always' : 'user'}>
       <div className={`app relative min-h-[100dvh] [isolation:isolate] ${ACCENT[screen.slice(0, 2)] ?? ACCENT.me}`} data-screen={screen}>
-        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
+        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} style={veiled ? { transition: 'none' } : undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board absolute [inset:-4%] [filter:brightness(0.72)] [transform:scale(1.04)]">
             {showBackdrop && <BackdropBoard kind={kind} animal={r.cr?.animal} map={kind === 'mensch' ? (r.state?.harbour ? 'harbour' : 'sea') : r.hp?.map} />}
             {showBackdrop &&
@@ -273,7 +310,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'landing' && (
-            <motion.div key="landing" className="screen" {...deskMotion}>
+            <motion.div key="landing" className="screen" {...desk}>
               <Landing
                 connection={r.connection}
                 pending={r.pending}
@@ -282,7 +319,10 @@ export function App() {
                 resumeCode={r.lastSession && (!invite || invite === r.lastSession.code) ? r.lastSession.code : null}
                 onResume={r.resume}
                 onDismissResume={r.dismissResume}
-                onCreate={r.create}
+                onCreate={(name, game) => {
+                  begin(game, true);
+                  r.create(name, game);
+                }}
                 onJoin={r.join}
                 onDismissInvite={() => setInvite(null)}
                 onGameChange={setLandingGame}
@@ -290,7 +330,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'lobby' && r.room && r.state && (
-            <motion.div key="lobby" className="screen" {...roomMotion}>
+            <motion.div key="lobby" className="screen" {...room}>
               <Lobby
                 room={r.room}
                 state={r.state}
@@ -303,10 +343,7 @@ export function App() {
                 onQuick={r.menschQuick}
                 onRemove={r.removePlayer}
                 onStart={r.start}
-                onLeave={() => {
-                  r.leave();
-                  setInvite(null);
-                }}
+                onLeave={leave}
               />
             </motion.div>
           )}
@@ -322,15 +359,12 @@ export function App() {
                 hostTab={r.hostTab}
                 onRoll={r.roll}
                 onMove={r.move}
-                onLeave={() => {
-                  r.leave();
-                  setInvite(null);
-                }}
+                onLeave={leave}
               />
             </motion.div>
           )}
           {screen === 'sgLobby' && r.room && r.sg && (
-            <motion.div key="sg-lobby" className="screen" {...roomMotion}>
+            <motion.div key="sg-lobby" className="screen" {...room}>
               <SgLobby
                 room={r.room}
                 seats={r.sg.seats}
@@ -362,7 +396,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'fbLobby' && r.room && r.fb && (
-            <motion.div key="fb-lobby" className="screen" {...roomMotion}>
+            <motion.div key="fb-lobby" className="screen" {...room}>
               <FbLobby
                 room={r.room}
                 seats={r.fb.seats}
@@ -394,7 +428,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'hpLobby' && r.room && r.hp && (
-            <motion.div key="hp-lobby" className="screen" {...roomMotion}>
+            <motion.div key="hp-lobby" className="screen" {...room}>
               <HpLobby
                 room={r.room}
                 seats={r.hp.seats}
@@ -426,7 +460,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'crLobby' && r.room && r.cr && (
-            <motion.div key="cr-lobby" className="screen" {...roomMotion}>
+            <motion.div key="cr-lobby" className="screen" {...room}>
               <CrLobby room={r.room} seats={r.cr.seats} animal={r.cr.animal} onAnimal={r.crAnimal} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
             </motion.div>
           )}
@@ -436,7 +470,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'zwLobby' && r.room && r.zw && (
-            <motion.div key="zw-lobby" className="screen" {...roomMotion}>
+            <motion.div key="zw-lobby" className="screen" {...room}>
               <ZwLobby room={r.room} seats={r.zw.seats} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
             </motion.div>
           )}
@@ -446,7 +480,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'dhLobby' && r.room && r.dh && (
-            <motion.div key="dh-lobby" className="screen" {...roomMotion}>
+            <motion.div key="dh-lobby" className="screen" {...room}>
               <DhLobby room={r.room} seats={r.dh.seats} mode={r.dh.mode} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onMode={r.dhMode} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
             </motion.div>
           )}
@@ -456,7 +490,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'ecLobby' && r.room && r.ec && (
-            <motion.div key="ec-lobby" className="screen" {...roomMotion}>
+            <motion.div key="ec-lobby" className="screen" {...room}>
               <EcLobby room={r.room} seats={r.ec.seats} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
             </motion.div>
           )}
@@ -466,7 +500,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'seLobby' && r.room && r.se && (
-            <motion.div key="se-lobby" className="screen" {...roomMotion}>
+            <motion.div key="se-lobby" className="screen" {...room}>
               <SeLobby room={r.room} seats={r.se.seats} level={r.se.level} onLevel={r.seLevel} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
             </motion.div>
           )}
@@ -483,12 +517,12 @@ export function App() {
           )}
           {screen === 'donnerbalken' && r.room && r.db && (
             // no blur or scale: the table's frame fills the window
-            <motion.div key="donnerbalken" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: roomMotion.animate.transition }} exit={{ opacity: 0 }}>
+            <motion.div key="donnerbalken" initial={veiled ? false : { opacity: 0 }} animate={{ opacity: 1, transition: roomMotion.animate.transition }} exit={{ opacity: 0 }}>
               <DbScreen room={r.room} seats={r.db.seats} game={r.db.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.dbAction} onPoint={r.dbPoint} onLeave={leave} />
             </motion.div>
           )}
           {screen === 'orLobby' && r.room && r.or && (
-            <motion.div key="or-lobby" className="screen screen--or" {...roomMotion}>
+            <motion.div key="or-lobby" className="screen screen--or" {...room}>
               <OrLobby
                 room={r.room}
                 seats={r.or.seats}
@@ -522,6 +556,7 @@ export function App() {
         </Holding.Provider>
 
         <AnimatePresence>{waitingFor.length > 0 && <Waiting key="waiting" names={waitingFor} />}</AnimatePresence>
+        {curtain && <Curtain state={curtain} there={there} step={step} />}
         <ConnectionBanner visible={r.connection === 'reconnecting' && (inRoom || r.restoring)} />
         <MatchCoins room={r} />
         <Toaster
@@ -535,5 +570,6 @@ export function App() {
         />
       </div>
     </MotionConfig>
+    </Veiled.Provider>
   );
 }

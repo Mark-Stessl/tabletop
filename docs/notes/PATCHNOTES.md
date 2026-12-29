@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.71.25` · 2026-12-29 · Wolkenkurbel: 🔴 **Fix** · Beim Ziehen verzerrt sich die Karte nicht mehr zur Seite
+
+- `v1.71.24` · 2026-12-29 · Orakel: 🟡 **Überarbeitung** · Karten werden beim Austeilen wirklich vom Stapel genommen und landen genau in deiner Hand
+
+- `v1.71.23` · 2026-12-29 · Alle: 🟢 **Neu** · Jedes Spiel hat seinen eigenen Vorhang, wenn du einen Raum betrittst oder verlässt: Burgtor, Welle, Wolken, Karten, Feuer und mehr
+
+
 - `v1.71.22` · 2026-12-29 · Die zersplitterte Krone: 🟡 **Überarbeitung** · Wellen laufen zum Land, Schiffe ziehen Schaum hinter sich her, Karte und Ziel sind besser zu unterscheiden
 
 - `v1.71.21` · 2026-12-29 · Wolkenkurbel: 🔴 **Fix** · Graue Karten gehen ohne Ruck zurück in die Hand, Goldanker ist klarer erklärt, in der Lobby läuft nur Musik

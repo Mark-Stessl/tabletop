@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Jedes Spiel hat seinen eigenen Vorhang, wenn du einen Raum betrittst oder verlässt: Burgtor, Welle, Wolken, Karten, Feuer und mehr <sub>v1.71.23</sub>
 - 🔴 Lautstärkeregler sehen auch in Firefox richtig aus, und die Musik ist überall ähnlich laut <sub>v1.71.19</sub>
 - 🟢 Lautstärke gilt jetzt für alle Spiele zusammen, und Musik, Effekte oder Umgebung lassen sich per Klick kurz ausschalten <sub>v1.71.18</sub>
 - 🔴 Die Leertaste würfelt jetzt überall, wo gewürfelt wird, auch in Zinnenwacht, Eichhörnchen und Wolkenkurbel <sub>v1.71.9</sub>
@@ -20,6 +21,7 @@
 
 <p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
 
+- 🔴 Beim Ziehen verzerrt sich die Karte nicht mehr zur Seite <sub>v1.71.25</sub>
 - 🔴 Graue Karten gehen ohne Ruck zurück in die Hand, Goldanker ist klarer erklärt, in der Lobby läuft nur Musik <sub>v1.71.21</sub>
 - 🟡 Karten werden wirklich vom Stapel genommen und drehen sich auf dem Weg in die Hand um <sub>v1.71.20</sub>
 - 🔴 Der Goldanker spricht vom nächsten +1-Kartenfeld, und der Startwürfel hat keine helle Ecke mehr <sub>v1.71.14</sub>
@@ -41,6 +43,7 @@
 
 <p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
 
+- 🟡 Karten werden beim Austeilen wirklich vom Stapel genommen und landen genau in deiner Hand <sub>v1.71.24</sub>
 - 🟡 Die Karten werden einzeln reihum ausgeteilt <sub>v1.71.15</sub>
 - 🟢 Kommt jemand in die Lobby, zündet ein leises Streichholz seine Kerze an <sub>v1.71.6</sub>
 - 🟢 Neues Bild im Hauptmenü mit allen vier Elementen <sub>v1.71.3</sub>

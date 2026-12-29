@@ -1419,31 +1419,38 @@ let RoundedBox = class extends BoxGeometry {
     return lean(e) ? { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h } : r;
   }
   /** the top card of the pile is really picked up: it lies there face down, comes off towards me, turns over in the room and
-      ends in the hand. Every frame is a card in space seen by the camera, so it fits the pile at the start and the hand at the end. */
+      ends in the hand. Every frame is a card in space seen by the camera, so it fits the pile at the start and the hand at the end.
+      It is worked out frame by frame: between two matrices of a browser animation the card is torn sideways while it stands on edge. */
   function drawFrom(box, tilt, html, { delay = 0, small = false } = {}) {
     world.top.updateWorldMatrix(true, false), camera.updateMatrixWorld();
     let g = document.createElement("div"), a = world.top.getWorldPosition(vec()), lying = world.top.getWorldQuaternion(new Quaternion()), half = innerHeight * camera.projectionMatrix.elements[5] / 2;
-    let far = 1.26 * half / box.width, b = vec(box.x / innerWidth * 2 - 1, 1 - box.y / innerHeight * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse);
-    b.multiplyScalar(-far / b.z).applyMatrix4(camera.matrixWorld);
-    let facing = camera.getWorldQuaternion(new Quaternion()).multiply(new Quaternion().setFromAxisAngle(vec(0, 0, 1), -tilt * PI / 180)), over = new Quaternion(), q = new Quaternion(), tall = 1.26 * box.height / box.width / 2;
+    let far = 1.26 * half / box.width, b = vec(), facing = new Quaternion(), lean = new Quaternion().setFromAxisAngle(vec(0, 0, 1), -tilt * PI / 180), over = new Quaternion(), q = new Quaternion(), tall = 1.26 * box.height / box.width / 2;
     // off the pile first, a hand's breadth towards me, then up to the hand
-    let near = vec().setFromMatrixColumn(camera.matrixWorld, 2).setY(0).normalize(), c1 = a.clone().addScaledVector(near, 1.5).add(vec(0, 0.35, 0)), c2 = b.clone().lerp(a, 0.42).add(vec(0, small ? 3 : 1.6, 0));
+    let near = vec().setFromMatrixColumn(camera.matrixWorld, 2).setY(0).normalize(), c1 = a.clone().addScaledVector(near, 1.5).add(vec(0, 0.35, 0)), c2 = vec();
     g.className = "aircard heim zug", g.innerHTML = '<div class="back"></div>' + html, Object.assign(g.style, { left: 0, top: 0, width: box.width + "px", height: box.height + "px", transformOrigin: "0 0" }), document.body.append(g);
-    let frames = [], front = [], back = [], p = vec(), part = (t, from, to) => { let x = Math.min(1, Math.max(0, (t - from) / (to - from))); return x * x * (3 - 2 * x); };
-    for (let k = 0; k <= 72; k++) {
-      let t = k / 72, u = t < 0.5 ? 2 ** 1.4 * t ** 2.4 : 1 - 2 ** 1.4 * (1 - t) ** 2.4, v = 1 - u, h = 0.899 + (tall - 0.899) * u;
+    let p = vec(), part = (t, from, to) => { let x = Math.min(1, Math.max(0, (t - from) / (to - from))); return x * x * (3 - 2 * x); };
+    let show = (t) => {
+      // the camera may move meanwhile: the end stays in the hand
+      b.set(box.x / innerWidth * 2 - 1, 1 - box.y / innerHeight * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse), b.multiplyScalar(-far / b.z).applyMatrix4(camera.matrixWorld);
+      camera.getWorldQuaternion(facing).multiply(lean), c2.copy(b).lerp(a, 0.42).y += small ? 3 : 1.6;
+      let u = t < 0.5 ? 2 ** 1.4 * t ** 2.4 : 1 - 2 ** 1.4 * (1 - t) ** 2.4, v = 1 - u, h = 0.899 + (tall - 0.899) * u;
       p.set(0, 0, 0).addScaledVector(a, v * v * v).addScaledVector(c1, 3 * v * v * u).addScaledVector(c2, 3 * v * u * u).addScaledVector(b, u * u * u);
       q.slerpQuaternions(lying, facing, part(t, 0.12, 0.95)).multiply(over.setFromAxisAngle(vec(0, 1, 0), small ? PI : PI * (1 - part(t, 0.24, 0.82))));
       let seen = (x, y) => { let s = vec(x * 0.63, y * h, 0).applyQuaternion(q).add(p).project(camera); return [innerWidth * (1 + s.x) / 2, innerHeight * (1 - s.y) / 2]; };
       let four = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => seen(x, y)), ax = four[1][0] - four[0][0], ay = four[1][1] - four[0][1], bx = four[3][0] - four[0][0], by = four[3][1] - four[0][1], up = ax * by - ay * bx > 0;
       // edge-on for a moment it has no area
       if (Math.abs(ax * by - ay * bx) < 60) four = four.map(([x, y], i) => [x + (i === 1 || i === 2 ? 0.8 : -0.8), y]);
-      frames.push({ transform: quadMatrix(box.width, box.height, up ? four : [four[1], four[0], four[3], four[2]]) }), front.push({ opacity: up ? 1 : 0 }), back.push({ opacity: up ? 0 : 1 });
-    }
-    let o = { duration: calm ? 30 : small ? 900 : 1080, delay: calm ? 0 : delay, fill: "both" };
-    g.children[1]?.animate(front, { ...o, easing: "steps(72,end)" }), g.firstChild.animate(back, { ...o, easing: "steps(72,end)" });
+      g.style.transform = quadMatrix(box.width, box.height, up ? four : [four[1], four[0], four[3], four[2]]), g.firstChild.style.opacity = up ? 0 : 1;
+      if (g.children[1]) g.children[1].style.opacity = up ? 1 : 0;
+    };
     setTimeout(() => window.wkSound?.("zieh", small ? 0.6 : undefined), calm ? 0 : delay);
-    return g.animate(frames, o).finished.then(() => g);
+    let wait = calm ? 0 : delay, ms = calm ? 30 : small ? 900 : 1080;
+    show(0);
+    return new Promise((done) => {
+      let from = performance.now() + wait, end = () => { cancelAnimationFrame(id), clearTimeout(late), show(1), done(g); }, late = setTimeout(end, wait + ms + 400), id;
+      let step = () => { let t = (performance.now() - from) / ms; if (t >= 1) return end(); t > 0 && show(t), id = requestAnimationFrame(step); };
+      id = requestAnimationFrame(step);
+    });
   }
   /** somebody else draws: the card goes to their airship at the side */
   function drawAway(k) {
