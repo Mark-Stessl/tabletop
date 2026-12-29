@@ -9,19 +9,23 @@ import { roundRect } from '../canvasPath';
 
 const cache = new Map<string, THREE.CanvasTexture>();
 const W = 256;
-const H = 358;
+const H = 384;
+/** drawn at this multiple: the pictures keep their 400 x 600 dots */
+const FINE = 1.5625;
 
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return [c, c.getContext('2d')!] as const;
+  c.width = w * FINE;
+  c.height = h * FINE;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(FINE, FINE);
+  return [c, ctx] as const;
 }
 
 function finish(key: string, c: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   cache.set(key, t);
   return t;
 }
@@ -215,20 +219,74 @@ export function cardBack(): THREE.CanvasTexture {
   return t;
 }
 
-/** round medallion with a sky sign, set into the table rim at each seat */
-export function medallion(sign: string): THREE.CanvasTexture {
-  const key = `med:${sign}`;
+/** the enamel of a seat's medal with its sky sign; `relief`: how high everything stands (white is up) */
+export function medallion(sign: string, relief = false): THREE.CanvasTexture {
+  const key = `med:${sign}${relief}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const [cv, ctx] = canvas(128, 128);
-  ctx.fillStyle = '#0d1530';
-  ctx.beginPath();
-  ctx.arc(64, 64, 60, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = '#d6b169';
-  ctx.stroke();
-  drawGlyph(ctx, sign, 64, 64, 70, SIGN_COLOR[sign] ?? '#fff');
-  return finish(key, cv);
+  const [cv, ctx] = canvas(512, 512);
+  const color = SIGN_COLOR[sign] ?? '#fff';
+  const gold = relief ? '#bbb' : '#c79a50';
+  if (relief) ctx.fillStyle = '#444';
+  else {
+    // deep blue that takes on a breath of the sign's own colour in the middle
+    const g = ctx.createRadialGradient(256, 236, 20, 256, 256, 256);
+    g.addColorStop(0, '#1c2660');
+    g.addColorStop(0.6, '#101841');
+    g.addColorStop(1, '#070b22');
+    ctx.fillStyle = g;
+  }
+  ctx.fillRect(0, 0, 512, 512);
+  if (!relief) {
+    ctx.globalAlpha = 0.2;
+    const h = ctx.createRadialGradient(256, 256, 0, 256, 256, 190);
+    h.addColorStop(0, color);
+    h.addColorStop(1, 'transparent');
+    ctx.fillStyle = h;
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.globalAlpha = 1;
+  }
+  ctx.translate(256, 256);
+  ctx.strokeStyle = ctx.fillStyle = gold;
+  // engine-turned rays, a fine double ring, twelve marks for the twelve signs
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = relief ? 0.25 : 0.2;
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 150, Math.sin(a) * 150);
+    ctx.lineTo(Math.cos(a) * 196, Math.sin(a) * 196);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  for (const [r, w] of [[204, 4], [216, 2]] as const) {
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 12; i++) {
+    ctx.save();
+    ctx.rotate((i / 12) * Math.PI * 2);
+    const l = i % 3 ? 8 : 15;
+    ctx.beginPath();
+    ctx.moveTo(0, -232 - l);
+    ctx.lineTo(l * 0.45, -232);
+    ctx.lineTo(0, -232 + l);
+    ctx.lineTo(-l * 0.45, -232);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.translate(-256, -256);
+  if (relief) drawGlyph(ctx, sign, 256, 256, 250, '#fff');
+  else {
+    // the sign stands in a dark bed with a golden edge
+    drawGlyph(ctx, sign, 256, 262, 256, '#04071a');
+    drawGlyph(ctx, sign, 256, 253, 252, '#e8c47c');
+    drawGlyph(ctx, sign, 256, 256, 246, color);
+  }
+  const t = finish(key, cv);
+  if (relief) t.colorSpace = THREE.NoColorSpace;
+  return t;
 }
 

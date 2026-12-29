@@ -12,6 +12,7 @@
 - ✅ New Z and Narr art (2026-12-09), no coloured rim over it; the trump mark on hand cards is a gold tab at the top. Checked on the deployed site: illustrated cards in the hand, in the trick, the trump card on the deck and the rules row all show the new art.
 - ✅ Orakel look (v1.50): brass-and-stars plates and lobby, one score plate, cards dealt from the deck, the oracle's verdict after each round. Mistakes fixed: two turn displays at once (only the hanging plaque now), rules button misplaced twice (ask when a position is unclear), mixed star rules for bids.
 - ✅ Orakel: a star wheel shows who deals first; bigger hand cards that lean towards the mouse.
+- ✅ Orakel, elements and sky signs (2026-12-29): every card acts like its element on the table, every second round has a sign that changes one rule, 10 rounds in a room, an opening draw instead of the star wheel, a rule book with five pages. Mistake fixed: the copy of a hand card that melts into the 3D card could be made twice and then hung over the table for good; it now goes with its card.
 
 **What it taught us**
 

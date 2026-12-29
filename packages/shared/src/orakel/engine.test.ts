@@ -177,3 +177,53 @@ describe('a whole game of bots', () => {
     });
   }
 });
+
+describe('sky signs', () => {
+  const play = (seed: number) => {
+    const rng = createRng(seed);
+    let { state } = createGame(seats(4), rng, { rounds: 10, skies: true });
+    const seen: { round: number; sky: unknown; trump: unknown }[] = [];
+    const scored: { before: State; results: { player: string; bid: number; tricks: number; delta: number }[] }[] = [];
+    for (let i = 0; i < 2000 && state.phase !== 'gameOver'; i++) {
+      const before = state;
+      const r = applyAction(state, state.players[state.current]!.id, botAction(state)!, rng);
+      if (isError(r)) throw new Error(r.message);
+      state = r.state;
+      for (const e of r.events) {
+        if (e.type === 'dealt') seen.push({ round: e.round, sky: e.sky, trump: e.trumpCard });
+        if (e.type === 'scored') scored.push({ before, results: e.results });
+      }
+    }
+    return { state, seen, scored };
+  };
+  it('a game in a room has 10 rounds, every second one under a sign, never the same twice in a row', () => {
+    for (let seed = 1; seed < 12; seed++) {
+      const { state, seen } = play(seed);
+      expect(state.phase).toBe('gameOver');
+      expect(state.round).toBe(10);
+      expect(seen.every((x) => !!x.sky === (x.round % 2 === 0))).toBe(true);
+      const signs = seen.filter((x) => x.sky).map((x) => x.sky);
+      expect(signs.every((x, i) => x !== signs[i - 1])).toBe(true);
+      // nothing can wander without a trump
+      expect(seen.some((x) => x.sky === 'wandelstern' && (x.trump as Card | null)?.rank === NARR)).toBe(false);
+    }
+  });
+  it('Doppelmond doubles the points, Sternschnuppe gives 20 for the last trick', () => {
+    let moons = 0;
+    let stars = 0;
+    for (let seed = 1; seed < 12; seed++)
+      for (const { before, results } of play(seed).scored) {
+        const extra = results.map((r) => r.delta - scoreFor(r.bid, r.tricks));
+        if (before.sky === 'doppelmond') {
+          moons++;
+          expect(results.every((r) => r.delta === 2 * scoreFor(r.bid, r.tricks))).toBe(true);
+        } else if (before.sky === 'sternschnuppe') {
+          stars++;
+          expect(extra.filter((x) => x === 20)).toHaveLength(1);
+          expect(extra.filter((x) => x === 0)).toHaveLength(results.length - 1);
+        } else expect(extra.every((x) => x === 0)).toBe(true);
+      }
+    expect(moons).toBeGreaterThan(0);
+    expect(stars).toBeGreaterThan(0);
+  });
+});

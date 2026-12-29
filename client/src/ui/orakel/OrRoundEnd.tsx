@@ -4,7 +4,9 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
+import { orSound } from '../../audio/orakelSound';
 import type { Scored } from './useOrTable';
+import { SKY } from './OrSky';
 import { CornerStars } from './brass';
 import { SIGN_COLOR, SignIcon } from './OrIcons';
 
@@ -23,24 +25,34 @@ export function OrRoundEnd({ scored, players, myId }: { scored: Scored; players:
       <motion.div className="grid justify-items-center gap-[4px] text-center" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', duration: 0.6, bounce: 0.35 }}>
         <span className="[font:700_12px/1_var(--font-sans)] [letter-spacing:0.3em] uppercase [color:rgba(246,220,152,0.75)]">Runde {scored.round}</span>
         <h2 className="m-[0] [color:#f6e7c1] [font:800_clamp(28px,_5vw,_46px)/1.1_var(--font-display)] [text-shadow:0_0_28px_rgba(233,199,123,0.55)]">✦ Der Orakelspruch ✦</h2>
+        {scored.sky === 'doppelmond' && (
+          <motion.b className="mt-[8px] rounded-[999px] p-[7px_16px] [font:800_16px/1_var(--font-sans)] [color:#141034]" style={{ background: SKY.doppelmond.color, boxShadow: `0 0 34px -4px ${SKY.doppelmond.color}` }} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3, type: 'spring', duration: 0.5, bounce: 0.45 }}>
+            Doppelmond: alle Punkte × 2
+          </motion.b>
+        )}
       </motion.div>
       <ul className="[list-style:none] m-[0] p-[0] flex flex-wrap justify-center gap-[clamp(8px,_1.6vw,_20px)] max-w-[1500px]">
         {scored.results.map((r, i) => {
           const p = players.find((x) => x.id === r.player);
-          return p ? <Verdict key={r.player} i={i} name={r.player === myId ? 'Du' : p.name} sign={p.sign} r={r} /> : null;
+          return p ? <Verdict key={r.player} i={i} name={r.player === myId ? 'Du' : p.name} sign={p.sign} r={r} mine={r.player === myId} star={scored.sky === 'sternschnuppe' && scored.last === r.player} /> : null;
         })}
       </ul>
     </motion.div>
   );
 }
 
-function Verdict({ i, name, sign, r }: { i: number; name: string; sign: string; r: Scored['results'][number] }) {
+function Verdict({ i, name, sign, r, mine, star }: { i: number; name: string; sign: string; r: Scored['results'][number]; mine: boolean; star: boolean }) {
   const hit = r.tricks === r.bid;
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const id = setTimeout(() => setOpen(true), flipAt(i) * 1000 + 450);
-    return () => clearTimeout(id);
-  }, [i]);
+    // a card is turned, then the verdict falls: mine is the loud one
+    const turn = setTimeout(() => orSound('ziehen', mine ? 0.7 : 0.4), flipAt(i) * 1000);
+    const id = setTimeout(() => {
+      setOpen(true);
+      orSound(hit ? 'treffer' : 'daneben', mine ? 1.15 : 0.4, (i - 2) * 0.2);
+    }, flipAt(i) * 1000 + 450);
+    return () => (clearTimeout(turn), clearTimeout(id));
+  }, [i, hit, mine]);
   const face = 'absolute inset-0 rounded-[16px] [backface-visibility:hidden] [border:1px_solid_#e9c77b]';
   return (
     <motion.li className="relative w-[clamp(100px,_15vw,_230px)] h-[clamp(176px,_25vw,_360px)]" initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.08, type: 'spring', duration: 0.6, bounce: 0.3 }} style={{ ['--sc' as string]: SIGN_COLOR[sign] ?? '#e9c77b' }}>
@@ -69,6 +81,11 @@ function Verdict({ i, name, sign, r }: { i: number; name: string; sign: string; 
           </span>
         </div>
       </motion.div>
+      {open && star && (
+        <motion.span className="absolute left-[50%] bottom-[-38px] whitespace-nowrap p-[7px_13px] rounded-[999px] [font:800_15px/1_var(--font-sans)] [color:#2c0a26]" style={{ background: SKY.sternschnuppe.color, boxShadow: `0 0 30px -4px ${SKY.sternschnuppe.color}` }} initial={{ x: 60, y: -90, opacity: 0 }} animate={{ x: '-50%', y: 0, opacity: 1 }} transition={{ delay: 0.25, duration: 0.5, ease: [0.4, 0, 0.2, 1] }}>
+          Sternschnuppe +20
+        </motion.span>
+      )}
       {open && (
         <motion.span
           className={`absolute left-[50%] top-[-10px] whitespace-nowrap p-[4px_10px] rounded-[999px] [font:800_clamp(9px,_1.1vw,_16px)/1.2_var(--font-sans)] [letter-spacing:0.12em] uppercase ${hit ? '[color:#241703] [background:linear-gradient(180deg,_#fbe7a6,_#d9a94a)]' : '[color:#fff] [background:linear-gradient(180deg,_#e0604e,_#9c2b22)]'} [box-shadow:0_6px_14px_-6px_#000]`}

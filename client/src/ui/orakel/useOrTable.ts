@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { orakel } from '@tabletop/shared';
-import { play } from '../../audio/sound';
+import { orSound } from '../../audio/orakelSound';
 
 type View = orakel.View;
 type GameEvent = orakel.GameEvent;
@@ -13,6 +13,10 @@ type Play = orakel.Play;
 export interface Scored {
   round: number;
   results: Extract<GameEvent, { type: 'scored' }>['results'];
+  /** the sign the round stood under */
+  sky: orakel.Sky | null;
+  /** who took the last trick */
+  last: string | null;
 }
 
 export interface OrTable {
@@ -24,6 +28,10 @@ export interface OrTable {
   sweep: { winner: string; plays: Play[]; key: number } | null;
   /** the round result on screen */
   scored: Scored | null;
+  /** a sign rises over the table before its round is dealt */
+  sky: { sky: orakel.Sky; round: number } | null;
+  /** tricks taken this round, as shown on the table */
+  won: Record<string, number>;
   /** bumps with every new deal (the table deals the cards out) */
   dealKey: number;
   /** the queue is still playing */
@@ -33,8 +41,7 @@ export interface OrTable {
   lastKey: number;
 }
 
-/** extra pause after a trick is swept / a round scored, so people can read it */
-const HOLD = { trickWon: 300, scored: 600 };
+const wonOf = (v: View) => Object.fromEntries(v.players.map((p) => [p.id, p.tricks]));
 
 export function useOrTable(game: View, events: GameEvent[], eventsSeq: number): OrTable {
   const [t, setT] = useState<OrTable>(() => ({
@@ -42,12 +49,15 @@ export function useOrTable(game: View, events: GameEvent[], eventsSeq: number): 
     trick: game.trick,
     sweep: null,
     scored: null,
+    sky: null,
+    won: wonOf(game),
     dealKey: 0,
     busy: false,
     last: null,
     lastKey: 0,
   }));
-  const queue = useRef<{ e: GameEvent | null; view: View }[]>([]);
+  const queue = useRef<{ e: GameEvent | null; view: View; risen?: boolean }[]>([]);
+  const lastWinner = useRef<string | null>(null);
   const running = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // what was already there when the screen opened counts as shown
@@ -75,12 +85,24 @@ export function useOrTable(game: View, events: GameEvent[], eventsSeq: number): 
     }
     running.current = true;
     const { e, view } = next;
-    let ms = e ? orakel.animTime([e]) : 0;
+    if (e?.type === 'dealt' && e.sky && !next.risen) {
+      const sky = e.sky;
+      queue.current.unshift({ ...next, risen: true });
+      setT((s) => ({ ...s, busy: true, scored: null, sweep: null, sky: { sky, round: e.round } }));
+      orSound('himmel');
+      timer.current = setTimeout(step, orakel.OR_ANIM.sky);
+      return;
+    }
+    if (e?.type === 'trickWon') lastWinner.current = e.player;
+    const ms = e ? orakel.animTime([e]) - (next.risen ? orakel.OR_ANIM.sky : 0) : 0;
     setT((s) => {
       const n: OrTable = { ...s, busy: true, last: e ?? s.last, lastKey: e ? s.lastKey + 1 : s.lastKey };
       if (view) n.view = view;
       if (!e) {
-        if (view) n.trick = view.trick;
+        if (view) {
+          n.trick = view.trick;
+          n.won = wonOf(view);
+        }
         return n;
       }
       switch (e.type) {
@@ -88,6 +110,8 @@ export function useOrTable(game: View, events: GameEvent[], eventsSeq: number): 
           n.trick = [];
           n.sweep = null;
           n.scored = null;
+          n.sky = null;
+          n.won = {};
           n.dealKey = s.dealKey + 1;
           break;
         case 'played':
@@ -95,25 +119,20 @@ export function useOrTable(game: View, events: GameEvent[], eventsSeq: number): 
           break;
         case 'trickWon':
           n.trick = [];
+          n.won = { ...s.won, [e.player]: (s.won[e.player] ?? 0) + 1 };
           n.sweep = { winner: e.player, plays: e.plays, key: s.lastKey + 1 };
           break;
         case 'scored':
           n.sweep = null;
-          n.scored = { round: e.round, results: e.results };
+          n.scored = { round: e.round, results: e.results, sky: s.view.sky, last: lastWinner.current };
           break;
         default:
           break;
       }
       return n;
     });
-    if (e) {
-      if (e.type === 'played') play('orCard');
-      else if (e.type === 'dealt') play('orDeal');
-      else if (e.type === 'trickWon') play('orTrick');
-      else if (e.type === 'scored') play('orScore');
-      if (e.type === 'trickWon') ms += HOLD.trickWon;
-      if (e.type === 'scored') ms += HOLD.scored;
-    }
+    // drawing, landing and gathering cards are heard where they happen (scene/orakel), the points in OrRoundEnd
+    if (e?.type === 'trumpMoved') orSound('sonne', 0.7);
     timer.current = setTimeout(() => {
       // the round summary closes when the next deal arrives (or after its time, whichever is later)
       if (e?.type === 'scored') setT((s) => ({ ...s, scored: s.view.phase === 'gameOver' ? s.scored : null }));

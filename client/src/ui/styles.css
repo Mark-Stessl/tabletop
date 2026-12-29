@@ -4904,6 +4904,11 @@ html:has(.sgl) {
   filter: brightness(0.5) saturate(0.6);
 }
 
+/* it is on its way to the table */
+.or-hand__card[data-away] {
+  visibility: hidden !important;
+}
+
 /* placeholder card face */
 .orc__corner b {
   font: 800 15px/1 var(--font-display);
@@ -4913,8 +4918,7 @@ html:has(.sgl) {
   height: 12px;
 }
 
-.or-over__card,
-.or-rules__card {
+.or-over__card {
   width: min(420px, 100%);
   display: grid;
   justify-items: center;
@@ -4948,35 +4952,10 @@ html:has(.sgl) {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
-.or-rules__card {
-  justify-items: stretch;
-  width: min(520px, 100%);
-  max-height: 90dvh;
-  overflow: auto;
-}
-.or-rules__card h2 {
-  margin: 0;
-  text-align: center;
-  font: 800 24px/1.1 var(--font-display);
-  color: #f2dfae;
-}
-.or-rules__card ul {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 8px;
-  color: rgba(226, 232, 255, 0.86);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.or-rules__card .or-pill {
-  justify-self: center;
-}
 
 /* ---- celestial glass: frosted panels, gold hairlines, starlight ---- */
 .or-score,
-.or-over__card,
-.or-rules__card {
+.or-over__card {
   background: var(--glass);
   border-color: var(--glass-line);
   box-shadow: var(--glass-shadow);
@@ -4985,15 +4964,13 @@ html:has(.sgl) {
 }
 /* starlight: a few fixed stars drift across the bigger panels */
 .or-score,
-.or-over__card,
-.or-rules__card {
+.or-over__card {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 .or-score::before,
-.or-over__card::before,
-.or-rules__card::before {
+.or-over__card::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -5009,8 +4986,7 @@ html:has(.sgl) {
   animation: or-starlight 6s ease-in-out infinite;
 }
 .or-score::after,
-.or-over__card::after,
-.or-rules__card::after {
+.or-over__card::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -5039,9 +5015,7 @@ html:has(.sgl) {
   .or-score::before,
   .or-score::after,
   .or-over__card::before,
-  .or-over__card::after,
-  .or-rules__card::before,
-  .or-rules__card::after {
+  .or-over__card::after {
     animation: none;
   }
 }
@@ -5187,123 +5161,6 @@ html:has(.sgl) {
 }
 
 /* rules: an illustrated guide */
-.or-rules__card {
-  gap: 18px;
-  width: min(600px, 100%);
-  padding: 26px 26px 22px;
-}
-.orr__head h2 {
-  margin: 0;
-  font: 800 26px/1.1 var(--font-display);
-  color: #f2dfae;
-}
-.orr__head p {
-  margin: 0;
-  color: rgba(226, 230, 255, 0.75);
-  font-size: 14px;
-}
-.orr__sec h3 {
-  margin: 0;
-  color: #e9c77b;
-  font: 700 12px/1 var(--font-sans);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.orr__note b {
-  color: #fff;
-}
-.orr__mini .orc__big {
-  font-size: 26px;
-}
-.orr__mini .orc__glyph {
-  width: 14px;
-  height: 14px;
-}
-.orr__mini .orc__corner {
-  display: none;
-}
-.orr__mini .orc__name {
-  font-size: 7px;
-}
-.orr__steps li {
-  display: grid;
-  grid-template-columns: 32px 1fr;
-  gap: 12px;
-  align-items: start;
-}
-.orr__steps small {
-  display: block;
-  color: rgba(214, 224, 255, 0.6);
-  font: 700 10px/1.2 var(--font-sans);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.orr__steps b {
-  display: block;
-  margin: 2px 0 3px;
-  color: #fff;
-  font: 700 15px/1.2 var(--font-sans);
-}
-.orr__steps p {
-  margin: 0;
-  color: rgba(226, 230, 255, 0.8);
-  font-size: 13.5px;
-  line-height: 1.5;
-}
-.orr__rank li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(226, 230, 255, 0.86);
-  font-size: 14px;
-}
-.orr__rank li b {
-  color: #fff;
-}
-.orr__rank i {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #f6dc98, #d9a94a);
-  color: #241805;
-  font: 800 12px/1 var(--font-sans);
-  font-style: normal;
-}
-.orr__score div {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 143, 122, 0.4);
-  background: rgba(255, 143, 122, 0.08);
-}
-.orr__score div[data-good] {
-  border-color: rgba(127, 224, 160, 0.45);
-  background: rgba(127, 224, 160, 0.08);
-}
-.orr__score b {
-  color: #fff;
-  font-size: 14px;
-}
-.orr__score span {
-  color: #ff9f8c;
-  font: 800 16px/1.1 var(--font-display);
-}
-.orr__score div[data-good] span {
-  color: #7fe0a0;
-}
-.orr__score small {
-  color: rgba(226, 230, 255, 0.65);
-  font-size: 12px;
-}
-.or-rules__card > .or-pill {
-  justify-self: center;
-}
 @media (max-width: 760px) {
   .or-ask {
     padding: 12px 12px 14px;
@@ -5315,9 +5172,6 @@ html:has(.sgl) {
     min-width: 44px;
     height: 44px;
     font-size: 19px;
-  }
-  .or-rules__card {
-    padding: 20px 16px 18px;
   }
 }
 
@@ -5797,11 +5651,6 @@ html:has(.sgl) {
   opacity: 0.6;
 }
 /* rules: the card scrolls (the starlight block sets overflow: hidden), with a close button that stays in view */
-.or-rules__card {
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
 
 /* ---------- landing v2: the dice icon, five even game cards in one row under hero and panel ---------- */
 /* every card the same: label and dots on top, a big icon, the title, the line about the game */
@@ -5832,39 +5681,11 @@ html:has(.sgl) {
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 236, 210, 0.3) transparent;
   }
-  .or-rules__card {
-    scrollbar-color: rgba(233, 199, 123, 0.6) transparent;
-  }
 }
 /* Orakel rules: a midnight bar with gold rims, like the plates; clear of the rounded corners */
-.or-rules__card::-webkit-scrollbar {
-  width: 12px;
-}
-.or-rules__card::-webkit-scrollbar-track {
-  margin: 22px 0;
-  border: 1px solid rgba(233, 199, 123, 0.5);
-  border-radius: 999px;
-  background: #0c0a22;
-}
-.or-rules__card::-webkit-scrollbar-thumb {
-  border: 1px solid #e9c77b;
-  background: linear-gradient(180deg, #43378f, #1d1750);
-}
-.or-rules__card::-webkit-scrollbar-thumb:hover {
-  border-color: #fff0c4;
-  background: linear-gradient(180deg, #5a4bb8, #2a2170);
-}
 
 /* ---------- Orakel rules on a phone ---------- */
 @media (max-width: 640px) {
-  .or-rules__card {
-    max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 20px);
-    padding: 20px 14px 18px;
-    border-radius: 18px;
-  }
-  .or-rules__card h2 {
-    font-size: 22px;
-  }
 }
 
 /* landing: every game icon the same rounded tile, same size, same rim; only the colours differ */

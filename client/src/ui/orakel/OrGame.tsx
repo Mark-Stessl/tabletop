@@ -11,6 +11,7 @@ import { orakel, type RoomInfo } from '@tabletop/shared';
 import type { OrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
+import { orSound } from '../../audio/orakelSound';
 import { prepareTrack, startTrack } from '../../audio/track';
 import musicUrl from '../../audio/orakel/nachtorakel.mp3?url';
 import victoryUrl from '../../audio/orakel/sternenaufgang.mp3?url';
@@ -23,8 +24,11 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { useOrTable } from './useOrTable';
 import { OrCard, OrCardBack, cardLabel } from './OrCard';
 import { OrTurnPlaque } from './OrTurnPlaque';
-import { OrStartWheel } from './OrStartWheel';
+import { OrOpening, openingCards } from './OrOpening';
+import { OPENING } from './openingTime';
 import { OrRoundEnd } from './OrRoundEnd';
+import { OrRules } from './OrRules';
+import { SkyBadge, SkyReveal } from './OrSky';
 import { BRASS, BRASS_BTN, BRASS_FRAME, CornerStars } from './brass';
 import { FbConfetti } from '../farbblitz/FbConfetti';
 import { OrakelOrb, SIGN_COLOR, SignIcon, SUIT_COLOR, SUIT_LABEL, SuitIcon, type OrSuit } from './OrIcons';
@@ -48,7 +52,18 @@ interface Props {
   onLeave: () => void;
 }
 
-const BANNER_MS = 1700;
+/** seconds between two cards dealt to me, and one card's flight: as in Wolkenkurbel */
+const DEAL = { gap: 0.15, fly: 0.86 };
+type Curve = [number, number, number, number];
+const SOFT: Curve = [0.45, 0.05, 0.25, 1];
+/** off the pile, over the table in an arc, into the hand */
+const flight = (y0: number, y1: number, i: number) => ({
+  animate: { y: [y0, Math.min(y0, y1) - 78, y1] },
+  transition: { default: { duration: DEAL.fly, delay: i * DEAL.gap, ease: SOFT }, y: { duration: DEAL.fly, delay: i * DEAL.gap, times: [0, 0.36, 1], ease: [[0, 0, 0.4, 1], [0.45, 0, 0.2, 1]] as [Curve, Curve] } },
+});
+const BANNER_MS = 1500;
+/** pulled straight up out of the fan; from there the card on the 3D table takes over (OrScene handPose) */
+const PULLED = { opacity: 1, y: -118, scale: 1.1, rotate: 0, zIndex: 50, transition: { duration: 0.13, ease: [0.23, 1, 0.32, 1] as const, opacity: { delay: 0.6, duration: 0 }, zIndex: { duration: 0 } } };
 
 export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
   const latest = or.game;
@@ -75,22 +90,36 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     prepareTrack(victoryUrl);
     return startTrack(musicUrl, MUSIC_GAIN, 5);
   }, [over]);
-  // a new game: the wheel shows who deals first
+  // a new game: everyone draws a card, the highest one begins
   const holding = useHolding();
-  const fresh = sceneReady && !holding && latest.seq === 0 && latest.round === 1;
-  const [wheel, setWheel] = useState(false);
+  const start = latest.seq === 0 && latest.round === 1;
+  // the draw has been shown; the first player may still be thinking
+  const [opened, setOpened] = useState(false);
+  const fresh = sceneReady && !holding && start && !opened;
+  useEffect(() => {
+    if (!start) setOpened(false);
+  }, [start]);
+  const [opening, setOpening] = useState(false);
   // phones: the score card is folded into a small chip in the top left corner
   const [scoreOpen, setScoreOpen] = useState(false);
   useEffect(() => {
-    if (!fresh) return;
-    setWheel(true);
-    const id = setTimeout(() => setWheel(false), orakel.OR_ANIM.wheel);
-    return () => {
-      clearTimeout(id);
-      setWheel(false);
-    };
+    if (fresh) setOpening(true);
   }, [fresh]);
-  const live = !t.busy && !wheel && v.seq === latest.seq;
+  // it runs to its end, whatever the others already do
+  useEffect(() => {
+    if (!opening) return;
+    const id = setTimeout(() => {
+      setOpened(true);
+      setOpening(false);
+    }, orakel.OR_ANIM.opening);
+    return () => clearTimeout(id);
+  }, [opening]);
+  // nothing gives away beforehand who it will be
+  const intro = opening || fresh || (!sceneReady && start);
+  // the one after the dealer bids and plays first
+  const first = (latest.dealer + 1) % latest.players.length;
+  const draw = useMemo(() => (opening ? { first, cards: openingCards(latest.players.map((p) => p.id), first, latest.trumpCard?.id ?? 0) } : null), [opening]); // eslint-disable-line react-hooks/exhaustive-deps
+  const live = !t.busy && !opening && v.seq === latest.seq;
   const myTurn = !!me && cur?.id === myId && v.phase !== 'gameOver';
   const canAct = live && myTurn && sentSeq !== latest.seq && sceneReady;
   const soonMine = t.busy && !!me && latest.players[latest.current]?.id === myId && latest.phase !== 'gameOver';
@@ -118,24 +147,25 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     if (!turnKey || shownTurn.current === turnKey) return;
     // a new turn of mine (not every card of the same trick... each action of mine is its own turn)
     shownTurn.current = turnKey;
-    play('orTurn');
+    orSound('dran');
     // the plaque at the top swings in (OrTurnPlaque); only when my turn begins
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
   useEffect(() => {
     const e = t.last;
     if (!e) return;
-    if (e.type === 'trickWon') {
-      const w = v.players.find((p) => p.id === e.player);
-      show(e.player === myId ? 'Du holst den Stich!' : `${w?.name ?? '?'} holt den Stich`, `Stich ${e.trickNo}`, w ? SIGN_COLOR[w.sign] : undefined);
-    } else if (e.type === 'trumpChosen') {
+    // who takes a trick is seen on the table: the cards fly there and a stone lights up
+    if (e.type === 'trumpChosen') {
       show(`Trumpf: ${SUIT_LABEL[e.suit]}`, `${nameOf(e.player)} ${e.player === myId ? 'hast' : 'hat'} gewählt`, SUIT_COLOR[e.suit]);
+    } else if (e.type === 'trumpMoved') {
+      show(`Trumpf wandert: ${SUIT_LABEL[e.suit]}`, undefined, SUIT_COLOR[e.suit]);
     } else if (e.type === 'dealt') {
       const d = v.players.find((p) => p.id === e.dealer);
       const dealer = e.dealer === myId ? 'Du gibst' : `${d?.name ?? '?'} gibt`;
       if (orakel.isBlind(e.round)) show('Blinde Runde', `${dealer} · niemand sieht seine Karte`, d ? SIGN_COLOR[d.sign] : undefined);
       else if (!e.trumpCard) show('Letzte Runde', `${dealer} · alle Karten verteilt, kein Trumpf`, d ? SIGN_COLOR[d.sign] : undefined);
-      else show(`Runde ${e.round}`, `${dealer} die Karten aus`, d ? SIGN_COLOR[d.sign] : undefined);
+      // a round under a sign has just had its big entrance (SkyReveal)
+      else if (!e.sky) show(`Runde ${e.round}`, `${dealer} die Karten aus`, d ? SIGN_COLOR[d.sign] : undefined);
     }
     // only when a new event is shown
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,16 +180,29 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   }
   if (!canAct) status = '';
 
-  const plaqueWho = !t.busy && !wheel && v.phase !== 'gameOver' && cur ? { id: cur.id, name: cur.id === myId ? 'Du' : cur.name, sign: cur.sign } : null;
+  const plaqueWho = !t.busy && !intro && v.phase !== 'gameOver' && cur ? { id: cur.id, name: cur.id === myId ? 'Du' : cur.name, sign: cur.sign } : null;
 
-  // the hand is dealt once the table is there (and, in a new game, after the wheel)
-  const holdDeal = !sceneReady || wheel || fresh;
-  const hand = holdDeal ? [] : v.hand.filter((c) => c.id !== pendingCard);
-  const hidden = holdDeal ? 0 : pendingCard === orakel.BLIND_CARD ? Math.max(0, v.hidden - 1) : v.hidden;
+  // the hand is dealt once the table is there (and, in a new game, after the opening draw)
+  const holdDeal = !sceneReady || opening || fresh || !!t.sky;
+  // a card leaves the hand when the table shows it, and not a moment earlier: the 3D table takes it over from here
+  const onTable = new Set([...t.trick, ...(t.sweep?.plays ?? [])].filter((p) => p.player === myId).map((p) => p.card.id));
+  const hand = holdDeal ? [] : v.hand.filter((c) => c.id !== pendingCard && !onTable.has(c.id));
+  const hidden = holdDeal ? 0 : pendingCard === orakel.BLIND_CARD || (v.blind && onTable.size) ? Math.max(0, v.hidden - 1) : v.hidden;
   const deckAt = useRef<{ x: number; y: number } | null>(null);
   /** cards that have arrived in my hand (they don't wait their turn again) */
   const landed = useRef(new Set<string>());
   useEffect(() => landed.current.clear(), [t.dealKey]);
+  // each card is heard when it leaves the pile and when it reaches the hand
+  const [dealt, setDealt] = useState(-1);
+  const mineCount = hand.length + hidden;
+  useEffect(() => {
+    if (holdDeal || dealt === t.dealKey || !mineCount) return;
+    setDealt(t.dealKey);
+    for (let i = 0; i < mineCount; i++) {
+      orSound('ziehen', 1, 0.25, i * DEAL.gap);
+      orSound('legen', 0.28, 0, i * DEAL.gap + DEAL.fly - 0.06);
+    }
+  }, [holdDeal, dealt, t.dealKey, mineCount]);
   /** where card `i` of `n` starts: on the deck, seen from its place in the hand */
   const fromDeck = (i: number, n: number) => {
     const small = window.innerWidth <= 760;
@@ -168,7 +211,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     const at = deckAt.current ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.3 };
     const scale = 0.5;
     // cards are scaled around a point below them (transform-origin 50% 120%)
-    return { opacity: 0, scale, rotate: 8, x: at.x - (window.innerWidth / 2 + (i - (n - 1) / 2) * step), y: at.y - (window.innerHeight - 14 - h / 2) - 0.7 * h * (1 - scale) };
+    return { scale, rotate: -10, x: at.x - (window.innerWidth / 2 + (i - (n - 1) / 2) * step), y: at.y - (window.innerHeight - 14 - h / 2) - 0.7 * h * (1 - scale) };
   };
   const playable = new Set(canAct && v.phase === 'play' ? v.playable : []);
   const bidSum = v.players.reduce((a, p) => a + (p.bid ?? 0), 0);
@@ -187,7 +230,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   const standings = [...v.players].sort((a, b) => b.score - a.score);
   /** places are uncovered from the last to the first */
   const revealAt = (i: number) => 0.45 + (standings.length - 1 - i) * 0.4;
-  const dealerP = v.phase === 'gameOver' ? null : v.players[v.dealer];
+  const dealerP = intro || v.phase === 'gameOver' ? null : v.players[v.dealer];
 
   return (
     <div data-flat={FLAT_VIEW || undefined} className="or-game fixed inset-0 overflow-hidden [color:#e6ecff] [--glass:linear-gradient(180deg,_rgba(52,_44,_120,_0.34),_rgba(12,_10,_36,_0.58))] [--glass-line:rgba(233,_199,_123,_0.26)] [--glass-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.1),_0_24px_60px_-28px_rgba(0,_0,_0,_0.9)]" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
@@ -213,13 +256,16 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           <Suspense fallback={null}>
             <OrScene
               onReady={onSceneReady}
-              players={v.players.map((p) => ({ id: p.id, name: p.name, sign: p.sign, count: p.id === myId ? 0 : p.count }))}
+              players={v.players.map((p) => ({ id: p.id, name: p.name, sign: p.sign, count: p.id === myId ? 0 : p.count, bid: p.bid, won: t.won[p.id] ?? 0 }))}
+              lowest={v.sky === 'sonnenwende'}
+              star={v.sky === 'sternschnuppe' && Object.values(t.won).reduce((a, b) => a + b, 0) === v.round}
               meIdx={Math.max(0, meIdx)}
-              current={t.busy || v.phase === 'gameOver' ? -1 : v.current}
-              dealer={v.dealer}
+              current={t.busy || intro || v.phase === 'gameOver' ? -1 : v.current}
+              dealer={intro ? -1 : v.dealer}
               trick={t.trick}
               sweep={t.sweep}
               deckAt={deckAt}
+              opening={draw}
               trumpCard={v.trumpCard}
               trump={v.trump}
               dealKey={t.dealKey}
@@ -283,6 +329,11 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
         </motion.div>
       </AnimatePresence>
 
+      {/* ---- the sign over this round ---- */}
+      <AnimatePresence>
+        {v.sky && v.phase !== 'gameOver' && !t.sky && <SkyBadge key={`${v.round}${v.sky}`} sky={v.sky} now={v.sky === 'sternschnuppe' && v.phase === 'play' && v.trickNo === v.round - 1} />}
+      </AnimatePresence>
+
       {/* ---- score table ---- */}
       <button
         type="button"
@@ -337,18 +388,18 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
             const hit = p.bid !== null && p.tricks === p.bid;
             const over = p.bid !== null && p.tricks > p.bid;
             return (
-              <li key={p.id} className="or-score__row grid [grid-template-columns:minmax(0,_1fr)_minmax(96px,_auto)_50px] items-center gap-[4px] p-[8px] rounded-[10px] [transition:background_0.25s_ease,_box-shadow_0.25s_ease] data-[current]:[background:linear-gradient(90deg,_color-mix(in_srgb,_var(--sc)_26%,_transparent),_transparent)] data-[current]:[box-shadow:inset_3px_0_0_var(--sc)] max-[760px]:[flex:1_0_0] max-[760px]:min-w-[76px] max-[760px]:[grid-template-columns:auto_auto] max-[760px]:[grid-template-areas:'who_who'_'num_pts'] max-[760px]:gap-[2px_6px] max-[760px]:p-[6px]" data-current={(!t.busy && i === v.current && v.phase !== 'gameOver') || undefined} data-me={p.id === myId || undefined} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }}>
+              <li key={p.id} className="or-score__row grid [grid-template-columns:minmax(0,_1fr)_minmax(96px,_auto)_50px] items-center gap-[4px] p-[8px] rounded-[10px] [transition:background_0.25s_ease,_box-shadow_0.25s_ease] data-[current]:[background:linear-gradient(90deg,_color-mix(in_srgb,_var(--sc)_26%,_transparent),_transparent)] data-[current]:[box-shadow:inset_3px_0_0_var(--sc)] max-[760px]:[flex:1_0_0] max-[760px]:min-w-[76px] max-[760px]:[grid-template-columns:auto_auto] max-[760px]:[grid-template-areas:'who_who'_'num_pts'] max-[760px]:gap-[2px_6px] max-[760px]:p-[6px]" data-current={(!t.busy && !intro && i === v.current && v.phase !== 'gameOver') || undefined} data-me={p.id === myId || undefined} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }}>
                 <span className="flex items-center gap-[8px] min-w-[0] max-[760px]:[grid-area:who] max-[760px]:gap-[5px]">
                   <span className="or-score__sign [flex:none] grid [place-items:center] w-[26px] h-[26px] p-[4px] rounded-[50%] [background:rgba(6,_10,_28,_0.8)] [box-shadow:0_0_0_1px_var(--sc)] max-[760px]:w-[20px] max-[760px]:h-[20px] max-[760px]:p-[3px]">
                     <SignIcon sign={p.sign} />
                   </span>
                   <span className="or-score__name grid min-w-[0] [font:600_13px/1.2_var(--font-sans)] max-[760px]:text-[11px]">
                     <span className="truncate">{p.id === myId ? 'Du' : p.name}</span>
-                    {i === v.dealer && <em className="or-score__dealer">Geber</em>}
+                    {!intro && i === v.dealer && <em className="or-score__dealer">Geber</em>}
                   </span>
                 </span>
                 <span className="or-score__stars flex items-center justify-center gap-[6px] min-h-[22px] max-[760px]:[grid-area:num] max-[760px]:justify-start max-[760px]:gap-[4px]" data-state={p.bid === null ? undefined : over ? 'over' : hit ? 'hit' : 'under'} aria-label={p.bid === null ? 'noch keine Ansage' : `${p.tricks} von ${p.bid} Stichen`}>
-                  <BidStars bid={p.bid} tricks={p.tricks} asking={v.phase === 'bid' && i === v.current && !t.busy} />
+                  <BidStars bid={p.bid} tricks={p.tricks} asking={v.phase === 'bid' && i === v.current && !t.busy && !intro} />
                 </span>
                 <span className="text-center [font:600_14px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] font-[800] [color:#f6e7c1] max-[760px]:text-[12px] max-[760px]:text-left">
                   <NumberFlow value={p.score} />
@@ -382,7 +433,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                     title={banned ? `Es fehlen noch ${v.minBid} Stiche – mindestens ${v.minBid} ansagen` : `${n} Stich${n === 1 ? '' : 'e'}`}
                     whileTap={{ scale: 0.92 }}
                     onClick={() => {
-                      play('orClick');
+                      orSound('ansage');
                       act({ type: 'bid', seq: latest.seq, bid: n });
                     }}
                   >
@@ -435,9 +486,12 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   disabled={!ok}
                   aria-label="Verdeckte Karte ausspielen"
                   initial={fromDeck(i, hidden)}
-                  animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, y: -120, scale: 0.8, transition: { duration: 0.25 } }}
-                  transition={{ type: 'spring', duration: 0.6, bounce: 0.18, delay: i * 0.12 }}
+                  animate={{ x: 0, scale: 1, rotate: 0, ...(landed.current.has('blind') ? { y: 0 } : flight(fromDeck(i, hidden).y, 0, i).animate) }}
+                  onAnimationComplete={() => landed.current.add('blind')}
+                  data-orcard="blind"
+                  variants={{ gone: PULLED }}
+                  exit="gone"
+                  transition={landed.current.has('blind') ? { type: 'spring', duration: 0.5, bounce: 0.18 } : flight(0, 0, i).transition}
                   whileHover={ok ? { y: -18 } : undefined}
                   onClick={() => {
                     if (!ok) return;
@@ -464,10 +518,12 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   aria-label={cardLabel(c)}
                   style={{ zIndex: i }}
                   initial={fromDeck(i, fan.length)}
-                  animate={{ opacity: 1, x: 0, y: lift, scale: 1, rotate: rot }}
+                  animate={{ x: 0, scale: 1, rotate: rot, ...(landed.current.has(`${c.id}`) ? { y: lift } : flight(fromDeck(i, fan.length).y, lift, i).animate) }}
                   onAnimationComplete={() => landed.current.add(`${c.id}`)}
-                  exit={{ opacity: 0, y: -120, scale: 0.8, transition: { duration: 0.25 } }}
-                  transition={{ type: 'spring', duration: 0.6, bounce: 0.18, delay: landed.current.has(`${c.id}`) ? 0 : i * 0.12 }}
+                  data-orcard={c.id}
+                  variants={{ gone: PULLED }}
+                  exit="gone"
+                  transition={landed.current.has(`${c.id}`) ? { type: 'spring', duration: 0.5, bounce: 0.18 } : flight(0, 0, i).transition}
                   whileHover={ok ? { y: lift - 36, rotate: 0, scale: 1.16, transition: { type: 'spring', duration: 0.35, bounce: 0.3 } } : undefined}
                   whileTap={ok ? { scale: 1.08 } : undefined}
                   onClick={() => {
@@ -477,7 +533,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   }}
                 >
                   <span className="block w-full h-full [transform:perspective(600px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] [transition:transform_0.12s_ease-out] motion-reduce:![transform:none]">
-                    <motion.span className="relative block w-full h-full [transform-style:preserve-3d]" style={{ transformPerspective: 700 }} initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: i * 0.12 + 0.28, duration: 0.45, ease: EASE_OUT }}>
+                    <motion.span className="relative block w-full h-full [transform-style:preserve-3d]" style={{ transformPerspective: 700 }} initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: i * DEAL.gap + DEAL.fly * 0.14, duration: DEAL.fly * 0.62, ease: [0.45, 0, 0.3, 1] }}>
                       <span className="absolute inset-0 [backface-visibility:hidden]">
                         <OrCard card={c} trump={!!v.trump && c.suit === v.trump} />
                       </span>
@@ -494,7 +550,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       )}
 
       <AnimatePresence>
-        {wheel && <OrStartWheel key="wheel" players={latest.players.map((p) => ({ id: p.id, sign: p.sign, name: p.id === myId ? 'Du' : p.name }))} dealer={latest.dealer} />}
+        {opening && <OrOpening key="opening" winner={{ name: nameOf(latest.players[first]!.id), sign: latest.players[first]!.sign }} after={(OPENING.from + (latest.players.length - 1) * OPENING.gap + OPENING.fly + OPENING.show) * 1000 + 150} />}
       </AnimatePresence>
 
       {/* ---- banner ---- */}
@@ -522,6 +578,9 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* ---- the sign over the next round ---- */}
+      <AnimatePresence>{t.sky && sceneReady && <SkyReveal key={t.sky.round} sky={t.sky.sky} round={t.sky.round} />}</AnimatePresence>
 
       {/* ---- round summary ---- */}
       <AnimatePresence>{t.scored && v.phase !== 'gameOver' && <OrRoundEnd key={t.scored.round} scored={t.scored} players={v.players} myId={myId} />}</AnimatePresence>
@@ -635,101 +694,3 @@ function BidStars({ bid, tricks, asking }: { bid: number | null; tricks: number;
 }
 
 /** example cards for the rules: one of each suit, an Orakel and a Narr */
-const RULE_CARDS = [6, 25, 28, 48, 52, 56].map(orakel.cardById);
-
-function OrRules({ onClose }: { onClose: () => void }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [onClose]);
-  const steps: [string, string, string][] = [
-    ['Geben', 'Der Geber teilt aus', 'Runde 1 bringt jedem 1 Karte, Runde 2 zwei, und so weiter. Der Geber wechselt jede Runde reihum. Runde 1 ist blind: niemand sieht seine Karte, bis sie liegt.'],
-    ['Trumpf', 'Die oberste Karte entscheidet', 'Sie liegt offen auf dem Stapel und gibt die Trumpffarbe vor. Ein Narr: kein Trumpf. Ein Orakel: der Geber wählt die Farbe.'],
-    ['Ansagen', 'Wie viele Stiche holst du?', 'Reihum, der Geber zuletzt. Zusammen müssen die Ansagen mindestens so viele Stiche sein, wie es Karten gibt: der Geber muss auffüllen, mehr ist erlaubt.'],
-    ['Spielen', 'Farbe bedienen', 'Wer ausspielt, gibt die Farbe vor. Hast du sie, musst du sie spielen. Orakel und Narr darfst du immer legen.'],
-  ];
-  return (
-    <motion.div className="or-rules" {...RULES_VEIL} onClick={onClose}>
-      <motion.div className={`or-rules__card ${BRASS_FRAME}`} {...RULES_CARD} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Spielregeln">
-        <button className="sticky top-[0] z-[3] [justify-self:end] grid [place-items:center] w-[36px] h-[36px] m-[-10px_-6px_-36px_0] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.45)] [background:rgba(12,_10,_36,_0.85)] [color:#f2dfae] cursor-pointer [-webkit-backdrop-filter:blur(8px)] [backdrop-filter:blur(8px)] [transition:transform_0.15s_ease,_border-color_0.15s_ease,_box-shadow_0.15s_ease] hover:[border-color:#f2dfae] hover:[box-shadow:0_0_16px_-4px_rgba(233,_199,_123,_0.8)] hover:[transform:rotate(90deg)] active:[transform:scale(0.92)] max-[640px]:w-[32px] max-[640px]:h-[32px] max-[640px]:m-[-6px_-2px_-32px_0]" onClick={onClose} aria-label="Regeln schließen" title="Schließen">
-          <XIcon size={16} />
-        </button>
-        <header className="orr__head grid [justify-items:center] gap-[6px] text-center">
-          <span className="grid [place-items:center] w-[52px] h-[52px] rounded-[50%] [color:#9cc8ff] [background:radial-gradient(circle_at_40%_35%,_#23408a,_#0b1230)] [box-shadow:0_0_0_1px_rgba(233,_199,_123,_0.5),_0_0_30px_-4px_rgba(90,_150,_255,_0.7)]" aria-hidden>
-            <OrakelOrb />
-          </span>
-          <h2>So spielst du Orakel</h2>
-          <p>Sag voraus, wie viele Stiche du holst – und triff genau.</p>
-        </header>
-
-        <section className="orr__sec">
-          <h3>Das Deck · 60 Karten</h3>
-          <div className="flex justify-center gap-[6px] p-[6px_0_2px] max-[640px]:gap-[4px]">
-            {RULE_CARDS.map((c, i) => (
-              <motion.span key={c.id} className="orr__mini" initial={{ opacity: 0, y: 10, rotate: 0 }} animate={{ opacity: 1, y: 0, rotate: (i - 2.5) * 3 }} transition={{ delay: 0.1 + i * 0.05 }}>
-                <OrCard card={c} small />
-              </motion.span>
-            ))}
-          </div>
-          <p className="orr__note">
-            Wald, Stern, Feuer und Sonne von 1 bis 13. Dazu 4 <b>Orakel</b> – sie holen immer den Stich – und 4 <b>Narren</b>, die nie gewinnen.
-          </p>
-        </section>
-
-        <section className="orr__sec">
-          <h3>Eine Runde</h3>
-          <ol className="orr__steps [list-style:none] m-[0] p-[0] grid gap-[10px]">
-            {steps.map(([tag, title, text], i) => (
-              <li key={tag}>
-                <span className="grid [place-items:center] w-[32px] h-[32px] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.6)] [background:rgba(233,_199,_123,_0.1)] [color:#f6dc98] [font:800_16px/1_var(--font-display)]">{i + 1}</span>
-                <div>
-                  <small>{tag}</small>
-                  <b>{title}</b>
-                  <p>{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="orr__sec">
-          <h3>Wer holt den Stich?</h3>
-          <ol className="orr__rank [list-style:none] m-[0] p-[0] grid gap-[6px]">
-            <li>
-              <i>1</i>das erste <b>Orakel</b>
-            </li>
-            <li>
-              <i>2</i>sonst der höchste <b>Trumpf</b>
-            </li>
-            <li>
-              <i>3</i>sonst die höchste Karte der <b>ausgespielten Farbe</b>
-            </li>
-          </ol>
-          <p className="orr__note">Liegen nur Narren, holt der erste Narr den Stich.</p>
-        </section>
-
-        <section className="orr__sec">
-          <h3>Punkte</h3>
-          <div className="orr__score grid [grid-template-columns:1fr_1fr] gap-[10px] max-[760px]:[grid-template-columns:1fr]">
-            <div data-good>
-              <b>Genau getroffen</b>
-              <span>20 + 10 pro Stich</span>
-              <small>2 angesagt, 2 geholt → +40</small>
-            </div>
-            <div>
-              <b>Daneben</b>
-              <span>−10 pro Stich Abstand</span>
-              <small>1 angesagt, 3 geholt → −20</small>
-            </div>
-          </div>
-          <p className="orr__note">Nach der letzten Runde gewinnt, wer die meisten Punkte hat.</p>
-        </section>
-
-        <button className="or-pill or-pill--go" onClick={onClose}>
-          Verstanden
-        </button>
-      </motion.div>
-    </motion.div>
-  );
-}

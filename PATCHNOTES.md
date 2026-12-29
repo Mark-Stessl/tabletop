@@ -8,51 +8,11 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
-
-<p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
-
-- 🔴 Würfel im Startwurf sind immer dreidimensional, Zahlen stehen überall gerade <sub>v1.70.113</sub>
-- 🟢 Würfel-Skins haben beim Werfen eigene Effekte: Sternenstaub, Bernsteinsplitter, Blasen, Runen und Glut <sub>v1.70.112</sub>
-- 🟢 Für jede gespielte Partie gibt es Münzen: gegen Bots mindestens 1, mit echten Mitspielern mindestens 3 <sub>v1.70.111</sub>
-- 🟢 Dein Würfel-Skin ist auch beim Würfeln um den Start zu sehen <sub>v1.70.110</sub>
-- 🔴 Der Würfel im Profil ist sofort da, dreht sich ohne Ruckeln und wechselt ohne Wartezeit <sub>v1.70.98</sub>
-
-<p><img src="docs/patch/glutruine.svg" width="100%" alt="Glutruine"></p>
-
-- 🟢 Vor jeder Partie wird gewürfelt, der höchste Wurf beginnt <sub>v1.70.109</sub>
-
-<p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
-
-- 🟢 Vier neue Goldkarten: Goldtausch tauscht zwei Plätze, Goldwirbel weht alle Gegner 2 Felder zurück, Goldpropeller zählt zwei Würfe zusammen, Goldballon bringt dich zum nächsten Ballon <sub>v1.70.105</sub>
-- 🟢 Beim Doppelwurf wirfst du den zweiten Würfel selbst <sub>v1.70.104</sub>
-
-<p><img src="docs/patch/flutwacht.svg" width="100%" alt="Flutwacht"></p>
-
-- 🔴 Eine Sechs auf der Möwe gibt zwei weitere Würfe, Häfen und Ziele im Kartenbild sitzen richtig <sub>v1.70.114</sub>
-- 🔴 Changing between Seekarte and Hafenstadt in the lobby no longer stutters <sub>v1.70.106</sub>
-- 🟢 Neue Karte Hafenstadt statt des Holzbretts – Boote hüpfen über den Kai, Rausgeworfene fliegen ins Hafenbecken, für 4 und 6 Spieler <sub>v1.70.102</sub>
-- 🔴 Rausgeworfene Boote segeln ruckelfrei nach Hause, Wörter auf den Feldern berühren den Rand nicht mehr <sub>v1.70.100</sub>
-- 🟡 Startfelder leuchten ganz in ihrer Farbe mit erhöhtem Ring, neue Bilder im Hauptmenü und in der Lobby <sub>v1.70.99</sub>
-
-<p><img src="docs/patch/mensch.svg" width="100%" alt="Mensch ärgere dich nicht"></p>
-
-- 🟢 „Kurs auf Sieg“ spielt jetzt am Siegerpodium <sub>v1.70.115</sub>
-
-<p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
-
-- 🟢 „Nachtorakel“ läuft im Spiel und „Sternenaufgang“ am Siegerpodium <sub>v1.70.116</sub>
-- 🟢 Neues Bild im Hauptmenü mit dem Samttisch <sub>v1.70.101</sub>
-
-<p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
-
-- 🔴 All of the 3 on the winners' podium can be seen <sub>v1.70.108</sub>
-- 🔴 Changing to the Schlucht map no longer stutters; the winner page shows your coins, and the rabbits on the podium wear their players' colours <sub>v1.70.107</sub>
-- 🟢 Dritte Karte Schlucht – über Hängebrücken mit Falltüren bis zur Eichel am Wasserfall <sub>v1.70.103</sub>
-
-<p><a href="docs/pages/patch-v1-70-97.md"><img src="docs/pages/patch-v1-70-97.svg" width="100%" alt="Alle: Geschenke, Farben und Samt"></a></p>
+<p><a href="docs/pages/patch-v1-71-0.md"><img src="docs/pages/patch-v1-71-0.svg" width="100%" alt="Orakel: Elemente und Himmelszeichen"></a></p>
 
 <p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><a href="docs/pages/patch-v1-70-97.md"><img src="docs/pages/patch-v1-70-97.svg" width="100%" alt="Alle: Geschenke, Farben und Samt"></a></p>
 
 <p><a href="docs/pages/patch-v1-70-64.md"><img src="docs/pages/patch-v1-70-64.svg" width="100%" alt="Alle: Ballons, Beute und eine Burg bei Nacht"></a></p>
 
