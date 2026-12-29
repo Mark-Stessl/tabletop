@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { krone, type RoomInfo, type FbSeat } from '@tabletop/shared';
 import { useTableUp } from '../net/loading';
-import { setVolume, useSoundMuted, useVolumes } from '../audio/sound';
+import { setOff, setVolume, useOff, useSoundMuted, useVolumes } from '../audio/sound';
 import { GameLoading } from './LazyScene';
 import { useEarned } from './MatchCoins';
 import { diceOf } from './profile/dice';
@@ -62,7 +62,8 @@ export function KrScreen(p: Props) {
   }, [front]);
   const earned = useEarned(),
     muted = useSoundMuted(),
-    volume = useVolumes();
+    volume = useVolumes(),
+    off = useOff();
   useTableUp(pages.some((v) => v.ready));
   const latest = useRef(p);
   latest.current = p;
@@ -91,6 +92,8 @@ export function KrScreen(p: Props) {
           return v.onPace(e.data.data);
         case 'volume':
           return setVolume(e.data.data.channel, e.data.data.value);
+        case 'off':
+          return setOff(e.data.data.channel, e.data.data.off);
         case 'leave':
           return v.onLeave();
         case 'drawn':
@@ -112,11 +115,11 @@ export function KrScreen(p: Props) {
       // a page shows the lobby for any map, but only the match that is played on its own
       if (v.booted && (!game || own))
         windows.current.get(v.id)?.contentWindow?.postMessage(
-          { kr: 'sync', seats, game, isles, conquest, myId, host, code: room.code, dice: diceOf(room.looks), earned, muted: muted || !own, volume, stage: own ? 'on' : next ? 'away' : 'cover', clock: v.ready ? clock.current : undefined },
+          { kr: 'sync', seats, game, isles, conquest, myId, host, code: room.code, dice: diceOf(room.looks), earned, muted: muted || !own, volume, off, stage: own ? 'on' : next ? 'away' : 'cover', clock: v.ready ? clock.current : undefined },
           location.origin,
         );
     }
-  }, [room, seats, game, isles, conquest, map, myId, host, pages, next, earned, muted, volume]);
+  }, [room, seats, game, isles, conquest, map, myId, host, pages, next, earned, muted, volume, off]);
   return (
     <>
       {pages.map((v) => (

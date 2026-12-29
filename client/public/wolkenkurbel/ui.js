@@ -18,7 +18,7 @@ window.wkStartUi = () => {
   ui.id = 'ui'; ui.hidden = true;
   ui.innerHTML = `<div class="room sign"><span>Raum<b></b></span><i></i><button data-do="book">${ic('book', 20)}Regeln</button></div>
     <div class="bar sign"><button data-do="vol" aria-label="Lautstärke" aria-expanded="false">${ic('vol')}</button><i></i><button data-do="out" class="leave" aria-label="Partie verlassen">${ic('out')}<b>Sicher?</b></button></div>
-    <div class="sound sign" inert>${[['music', 'Musik', 100], ['sfx', 'Geräusche', 100], ['ambient', 'Wind', 60]].map(([k, n, v]) => `<label><span>${n}</span><input type="range" min="0" max="100" value="${v}" data-vol="${k}" style="--v:${v}%"><output>${v}</output></label>`).join('')}</div>
+    <div class="sound sign" inert>${[['music', 'Musik', 100], ['sfx', 'Effekte', 100], ['ambient', 'Umgebung', 60]].map(([k, n, v]) => `<div class="kanal"><button data-off="${k}" aria-pressed="true" title="${n} ausschalten">${ic('vol', 20)}<span>${n}</span></button><input aria-label="${n}" type="range" min="0" max="100" value="${v}" data-vol="${k}" style="--v:${v}%"><output>${v}</output></div>`).join('')}</div>
     <div class="race"><i class="line"></i><svg class="star" viewBox="0 0 48 48"><path d="M24 2L30 17L46 18L34 28L38 44L24 35L10 44L14 28L2 18L18 17Z" fill="#ffd45e" stroke="#7a4510" stroke-width="2.500" stroke-linejoin="round"/></svg>${[25, 50, 75].map((v) => `<i class="tick" style="bottom:${v}%"></i>`).join('')}<div class="fleet"></div></div>
     <div class="say sign"><b></b><p></p></div>
     <div class="turn" aria-hidden="true"><i></i><i></i><div class="sign"><b>Du bist dran!</b><span>Spiel eine Karte oder würfle</span></div></div>
@@ -27,15 +27,15 @@ window.wkStartUi = () => {
   document.body.append(ui);
 
   // ---- sound: calculated, nothing recorded; only the music comes from files. Starts with the first click
-  const vol = { music: 1, sfx: 1, ambient: 0.6, master: 1 }; let muted = false; let ac = null, fx, wind, songs;
+  const vol = { music: 1, sfx: 1, ambient: 0.6, master: 1 }; let muted = false, off = []; let ac = null, fx, wind, songs;
   const deck = {}, last = {};
   // now and then a shooting star, in the free sky beside the islands
   function schnuppe() {
-    setTimeout(schnuppe, 28000 + Math.random() * 45000); if (document.hidden) return;
+    setTimeout(schnuppe, 28000 + Math.random() * 45000); if (document.hidden || !flying) return;
     const s = document.createElement('div'), right = Math.random() < 0.5, x = right ? 76 + Math.random() * 6 : 24 - Math.random() * 6, far = innerWidth * (0.2 + Math.random() * 0.06), lean = 34 + Math.random() * 10, turn = right ? lean : 180 - lean;
     s.className = 'schnuppe'; s.style.cssText = `left:${x}%;top:${2 + Math.random() * 12}%`; document.querySelector('#game').after(s);
     s.animate([{ transform: `rotate(${turn}deg) translateX(0) scaleX(.1)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `rotate(${turn}deg) translateX(${far * 0.7}px) scaleX(1)`, opacity: 1, offset: 0.65 }, { transform: `rotate(${turn}deg) translateX(${far}px) scaleX(.5)`, opacity: 0 }], { duration: 1250, easing: 'cubic-bezier(.3,.1,.5,1)' }).finished.then(() => s.remove());
-    if (vol.ambient) wkKlang.star(ac, wind, ac.currentTime + 0.02, right ? 0.15 : -0.15, right ? 0.8 : -0.8);
+    if (loud('ambient')) wkKlang.star(ac, wind, ac.currentTime + 0.02, right ? 0.15 : -0.15, right ? 0.8 : -0.8);
   }
   function wake(e) {
     // the click that leaves must not start the wind for its last half second
@@ -50,8 +50,8 @@ window.wkStartUi = () => {
     setTimeout(schnuppe, 9000);
   }
   // ---- music: one loop from the lobby to the last field, and the dance of the winner once on top of it
-  const SONGS = { propellerclub: 0.34, siegerstepp: 0.55 }, tapes = {}, playing = {};
-  let party = null, silent = false;
+  const SONGS = { propellerclub: 0.2, siegerstepp: 0.4 }, tapes = {}, playing = {};
+  let party = null, silent = false, flying = false;
   const load = (k) => fetch('music/' + k + '.mp3').then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((b) => { tapes[k] = b; tune(); }).catch(() => {});
   function song(k, from, fade) {
     const n = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime; n.buffer = tapes[k]; n.loop = k === 'propellerclub';
@@ -71,21 +71,23 @@ window.wkStartUi = () => {
   /** the winner dances: `start` is the moment (performance.now) of the first note; null ends it early */
   window.wkParty = (start) => { party = start; tune(); };
   window.wkQuiet = () => { silent = true; tune(); level(); };
-  const level = () => { if (ac) { const m = muted || silent ? 0 : vol.master; fx.gain.setTargetAtTime(vol.sfx ** 1.6 * 0.46 * m, ac.currentTime, 0.04); wind.gain.setTargetAtTime(vol.ambient ** 1.6 * 0.57 * m, ac.currentTime, 0.12); songs.gain.setTargetAtTime(vol.music ** 1.6 * m, ac.currentTime, 0.06); } };
+  /** what is heard of a channel: nothing while it is switched off */
+  const loud = (k) => (muted || off.includes(k) ? 0 : vol[k]);
+  const level = () => { if (ac) { const m = silent ? 0 : 1; fx.gain.setTargetAtTime(loud('sfx') ** 1.6 * 0.46 * m, ac.currentTime, 0.04); wind.gain.setTargetAtTime(flying ? loud('ambient') ** 1.6 * 0.57 * m : 0, ac.currentTime, flying ? 0.7 : 0.12); songs.gain.setTargetAtTime(loud('music') ** 1.6 * m, ac.currentTime, 0.06); } };
   // v: how hard it hits; a soft knock is also a duller one
   window.wkSound = (k, v = 1) => {
-    if (!ac || !vol.sfx || !deck[k]) return; const t = ac.currentTime + 0.01, all = deck[k]; let i; do i = Math.floor(Math.random() * all.length); while (i === last[k] && all.length > 1); last[k] = i;
+    if (!ac || !loud('sfx') || !deck[k]) return; const t = ac.currentTime + 0.01, all = deck[k]; let i; do i = Math.floor(Math.random() * all.length); while (i === last[k] && all.length > 1); last[k] = i;
     const n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); n.buffer = all[i]; n.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = v; f.type = 'lowpass'; f.frequency.value = v < 1 ? 2600 + 13000 * v : 18000; n.connect(f).connect(g).connect(fx); n.start(t);
   };
   // worked out once in silence, so that the first roll is as quick as the others
   setTimeout(() => { const f = wkWurf.throwTo([0, 1, 0], wkWurf.lying([5.36, 0.634, 0], [0, 0, 0, 1])); if (f) wkWurf.paint(f.hits, wkWurf.style.board, 48000); }, 900);
   // the roll as a whole: every touch of the falling die
-  window.wkFall = (hits) => { if (ac && vol.sfx) wkWurf.play(ac, fx, hits, ac.currentTime); };
+  window.wkFall = (hits) => { if (ac && loud('sfx')) wkWurf.play(ac, fx, hits, ac.currentTime); };
   // a pilot sets down on a field; the wooden bars climb with every step of a move
   const feet = []; let walked = 0, foot = 0;
   const LOUD = { figur: 0.5, stiefel: 0.46, stabspiel: 0.2 };
   window.wkStep = () => {
-    if (!ac || !vol.sfx || !feet.length) return; const now = performance.now(), bars = wkWurf.style.step === 'stabspiel'; foot = now - walked > 1300 ? 0 : foot + 1; walked = now;
+    if (!ac || !loud('sfx') || !feet.length) return; const now = performance.now(), bars = wkWurf.style.step === 'stabspiel'; foot = now - walked > 1300 ? 0 : foot + 1; walked = now;
     const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = feet[bars ? foot % 10 : (foot * 3 + Math.floor(Math.random() * 2)) % feet.length]; if (!bars) n.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = LOUD[wkWurf.style.step] * (0.88 + Math.random() * 0.24); n.connect(g).connect(fx); n.start();
   };
   addEventListener('pointerdown', wake, true);
@@ -93,13 +95,23 @@ window.wkStartUi = () => {
   const pop = ui.querySelector('.sound'), volBtn = ui.querySelector('[data-do=vol]'), leave = ui.querySelector('.leave');
   const sound = (on) => { pop.classList.toggle('open', on); pop.inert = !on; volBtn.setAttribute('aria-expanded', on); };
   let calm = 0; const ask = (on) => { clearTimeout(calm); leave.classList.toggle('sure', on); if (on) calm = setTimeout(() => ask(false), 3500); };
-  const knob = (r, v) => { r.value = v; r.style.setProperty('--v', v + '%'); r.nextElementSibling.value = v; };
-  pop.addEventListener('input', (e) => { const r = e.target, channel = r.dataset.vol; vol[channel] = r.value / 100; knob(r, r.value); level(); wk.post('volume', { channel, value: vol[channel] }); });
+  const knob = (r, v) => {
+    const k = r.dataset.vol, on = !muted && !off.includes(k), b = r.previousElementSibling, was = b.getAttribute('aria-pressed') === 'true';
+    r.value = v; r.style.setProperty('--v', v + '%'); r.nextElementSibling.value = on ? v : 'Aus'; if (on === was) return;
+    b.setAttribute('aria-pressed', on); b.title = b.textContent + (on ? ' ausschalten' : ' einschalten'); b.querySelector('svg').outerHTML = ic(on ? 'vol' : 'mute', 20);
+  };
+  const face = () => { volBtn.innerHTML = ic(loud('music') + loud('sfx') + loud('ambient') ? 'vol' : 'mute'); };
+  pop.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-off]'); if (!b) return; const k = b.dataset.off, quiet = !(muted || off.includes(k));
+    muted = false; off = quiet ? [...off, k] : off.filter((x) => x !== k); knob(b.nextElementSibling, Math.round(vol[k] * 100)); level(); face(); wk.post('off', { channel: k, off: quiet });
+  });
+  pop.addEventListener('input', (e) => { const r = e.target, channel = r.dataset.vol; vol[channel] = r.value / 100; muted = false; off = off.filter((x) => x !== channel); knob(r, r.value); level(); wk.post('volume', { channel, value: vol[channel] }); });
   // the app keeps the volumes; a slider that is being pulled keeps its place
-  window.wkLevel = ({ volume, muted: off, code }) => {
-    Object.assign(vol, volume); muted = !!off; level();
-    pop.querySelectorAll('input').forEach((r) => document.activeElement === r || knob(r, Math.round(vol[r.dataset.vol] * 100)));
-    volBtn.innerHTML = ic(!muted && vol.music + vol.sfx + vol.ambient ? 'vol' : 'mute'); $('.room b').textContent = code;
+  window.wkLevel = ({ volume, muted: hush, off: list, code, game }) => {
+    // wind and shooting stars belong to the flight; the lobby has only its music
+    flying = !!game; Object.assign(vol, volume); muted = !!hush; off = list ?? []; level();
+    pop.querySelectorAll('input').forEach((r) => knob(r, Math.round(vol[r.dataset.vol] * 100)));
+    face(); $('.room b').textContent = code;
   };
   addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.bar, .sound')) { sound(false); ask(false); } }, true);
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { sound(false); ask(false); } });

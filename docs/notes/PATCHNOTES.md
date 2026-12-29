@@ -1,5 +1,20 @@
 # Patch notes
 
+- `v1.71.22` · 2026-12-29 · Die zersplitterte Krone: 🟡 **Überarbeitung** · Wellen laufen zum Land, Schiffe ziehen Schaum hinter sich her, Karte und Ziel sind besser zu unterscheiden
+
+- `v1.71.21` · 2026-12-29 · Wolkenkurbel: 🔴 **Fix** · Graue Karten gehen ohne Ruck zurück in die Hand, Goldanker ist klarer erklärt, in der Lobby läuft nur Musik
+
+- `v1.71.20` · 2026-12-29 · Wolkenkurbel: 🟡 **Überarbeitung** · Karten werden wirklich vom Stapel genommen und drehen sich auf dem Weg in die Hand um
+
+- `v1.71.19` · 2026-12-29 · Alle: 🔴 **Fix** · Lautstärkeregler sehen auch in Firefox richtig aus, und die Musik ist überall ähnlich laut
+
+- `v1.71.18` · 2026-12-29 · Alle: 🟢 **Neu** · Lautstärke gilt jetzt für alle Spiele zusammen, und Musik, Effekte oder Umgebung lassen sich per Klick kurz ausschalten
+
+- `v1.71.17` · 2026-12-29 · Zinnenwacht: 🟢 **Neu** · Der Würfel fliegt über den ganzen Tisch, die Würfelschale ist weg
+
+- `v1.71.16` · 2026-12-29 · Zinnenwacht: 🟡 **Überarbeitung** · Siegerpodest mit vier Türmen, Fahnen und Feuerwerk in deiner Farbe
+
+
 - `v1.71.15` · 2026-12-29 · Orakel: 🟡 **Überarbeitung** · Die Karten werden einzeln reihum ausgeteilt
 
 - `v1.71.14` · 2026-12-29 · Wolkenkurbel: 🔴 **Fix** · Der Goldanker spricht vom nächsten +1-Kartenfeld, und der Startwürfel hat keine helle Ecke mehr

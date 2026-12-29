@@ -107,8 +107,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ffe28a; outline-
 .links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
 .links button { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
 .links img { height: 38px; width: 38px; object-fit: contain; }
-.vol { display: grid; grid-template-columns: 96px 1fr 38px; align-items: center; gap: 12px; padding: 7px 0; font-size: 19px; }
-.vol input { width: 100%; }
+.vol { display: grid; grid-template-columns: 112px minmax(0, 1fr) 38px; align-items: center; gap: 12px; padding: 7px 0; font-size: 19px; }
+.vol input { width: 100%; min-width: 0; }
+.vol button { display: flex; align-items: center; gap: 9px; padding: 3px 0; text-align: left; transition: opacity 0.16s ease; }
+.vol button::before { content: ''; flex: none; width: 13px; height: 14px; background: #8fe272; clip-path: var(--hex); transition: background 0.16s ease; }
+.vol.off button::before { background: #ffffff40; }
+.vol.off button, .vol.off input { opacity: 0.55; }
 .vol output { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 input[type='range'] { appearance: none; margin: 0; height: 26px; cursor: grab; background: linear-gradient(90deg, #e2ac48 var(--v, 50%), #0c161d var(--v, 50%)) center / 100% 8px no-repeat; }
 input[type='range']:active { cursor: grabbing; }
@@ -416,11 +420,20 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .gift b { font-size: 21px; color: #ffd978; }
 .maps { display: grid; grid-template-columns: 62px 1fr 1fr; align-items: center; gap: 7px; margin: 0 0 8px; }
 .maps + h2 { margin-top: 5px; }
-.maps button { position: relative; padding: 5px 14px 7px; text-align: left; line-height: 1.2; background: #ffffff14; clip-path: var(--chip); transition: transform 0.16s var(--out), color 0.22s ease; }
-.maps b { display: block; font-size: 18px; }
-.maps small { display: block; margin-top: -2px; font-size: 15px; color: #dccfae; transition: color 0.22s ease; }
-.maps .chosen { color: #2a160a; }
-.maps .chosen small { color: #4b2a10; }
+/* the map in the colours of the sea, the aim in those of war; what is chosen shines and has a golden edge */
+.maps { --tone: #1f7f9e; --dim: #1b4256; }
+.maps.aim { --tone: #b3352f; --dim: #562a30; }
+.maps button { position: relative; display: grid; grid-template-columns: 28px 1fr; column-gap: 9px; align-items: center; min-height: 50px; padding: 4px 8px 5px 12px; text-align: left; line-height: 1.15; color: #e9dcc0; background: var(--dim); clip-path: var(--chip); transition: transform 0.16s var(--out), color 0.22s ease; }
+.maps button::before { z-index: -2; }
+.maps button::after { content: ''; position: absolute; z-index: -1; inset: 3px; background: var(--dim); clip-path: var(--chip); transition: background-color 0.22s ease; }
+.maps svg { grid-row: span 2; width: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.75; }
+.maps b { align-self: end; font-size: 18px; }
+.maps small { align-self: start; font-size: 14.5px; white-space: nowrap; color: #d5c8a9; transition: color 0.22s ease; }
+.maps .chosen { color: #fff8e4; }
+.maps .chosen::after { background: var(--tone); }
+.maps .chosen svg { opacity: 1; }
+.maps .chosen small { color: #fff1cf; }
+.maps button:hover:enabled:not(.chosen)::after { background: color-mix(in srgb, var(--dim), var(--tone) 40%); }
 .maps button:active:enabled { transform: scale(0.97); }
 .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 4px; }
 .seat { position: relative; height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; background: var(--cloth) center / cover; clip-path: var(--chip); }

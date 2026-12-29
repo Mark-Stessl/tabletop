@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DbPoint, donnerbalken, FbSeat, RoomInfo } from '@tabletop/shared';
 import { subscribeDbPoint } from '../../net/dbPointLink';
+import { setOff, setVolume, useOff, useSoundMuted, useVolumes, type VolumeChannel } from '../../audio/sound';
 import { useTableUp } from '../../net/loading';
 import { GameLoading } from '../LazyScene';
 import { useEarned } from '../MatchCoins';
@@ -70,6 +71,7 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   useTableUp(ready > 0);
   const { stage, pictures } = usePortraits(seats, room.looks);
   const coins = useEarned();
+  const volume = useVolumes(), off = useOff(), muted = useSoundMuted();
 
   const post = (message: object) => frame.current?.contentWindow?.postMessage(message, location.origin);
 
@@ -78,7 +80,7 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== location.origin) return;
-      const m = e.data as { db?: string; action?: donnerbalken.Action; on?: DbPoint | null; click?: boolean };
+      const m = e.data as { db?: string; action?: donnerbalken.Action; on?: DbPoint | null; click?: boolean; channel?: VolumeChannel; value?: number; off?: boolean };
       if (book.current && e.source === book.current.contentWindow) {
         if (m.db === 'bookReady') setBookUp(true);
         else if (m.db === 'rulesClosed') setRules(false);
@@ -88,6 +90,8 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
       if (m.db === 'ready') setReady((n) => n + 1);
       else if (m.db === 'action' && m.action) handlers.current.onAction(m.action);
       else if (m.db === 'point') handlers.current.onPoint(m.on ?? null, !!m.click);
+      else if (m.db === 'volume' && m.channel) setVolume(m.channel, m.value ?? 1);
+      else if (m.db === 'off' && m.channel) setOff(m.channel, !!m.off);
       else if (m.db === 'again') handlers.current.onStart();
       else if (m.db === 'leave') handlers.current.onLeave();
     };
@@ -115,6 +119,10 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   useEffect(() => {
     if (ready) post({ db: 'coins', coins });
   }, [ready, coins]);
+
+  useEffect(() => {
+    if (ready) post({ db: 'sound', volume, off, muted });
+  }, [ready, volume, off, muted]);
 
   // the ghost hand of the player on turn
   useEffect(() => subscribeDbPoint((from, on, click) => post({ db: 'point', from, on, click })), []); // eslint-disable-line react-hooks/exhaustive-deps

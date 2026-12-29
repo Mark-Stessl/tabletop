@@ -126,11 +126,16 @@ window.realmSea = function (T, S, coast, rand, wide, dark) {
           color += uGlitter * spec * 0.9 * (1.0 - shade);
           float glint = step(0.985, noise(p * 7.0 + vec2(uTime * 0.9, -uTime * 0.7))) * noise(p * 2.0 - uTime);
           color += uGlitter * glint * 0.45 * (1.0 - shade);
-          // surf: rings running in to the coast, and a white seam on the rocks
-          float ragged = noise(p * 2.6 + uTime * 0.25);
-          float rings = smoothstep(0.72, 0.98, sin(near * 46.0 + uTime * 2.1 + ragged * 3.0)) * smoothstep(0.16, 0.34, near) * (1.0 - smoothstep(0.5, 0.56, near));
-          float seam = smoothstep(0.38, 0.47, near + (ragged - 0.5) * 0.12);
-          color = mix(color, uFoam, clamp(rings * (0.35 + 0.45 * ragged) + seam * 0.85, 0.0, 1.0));
+          // surf: waves rise in the shallows and run in to the coast, steep in front with a thin veil trailing behind;
+          // on the rocks they break into a white seam that swells with every wave
+          float ragged = noise(p * 2.6 + uTime * 0.12);
+          float beat = near * 5.4 - uTime * 0.2 + (noise(p * 0.8) - 0.5) * 0.9 + (ragged - 0.5) * 0.3;
+          float wave = fract(beat);
+          float front = smoothstep(0.7, 0.93, wave) * (1.0 - smoothstep(0.95, 1.0, wave));
+          float veil = smoothstep(0.15, 0.9, wave) * (1.0 - smoothstep(0.93, 1.0, wave)) * smoothstep(0.42, 0.7, noise(p * 7.0 + uTime * 0.1));
+          float rise = smoothstep(0.1, 0.42, near) * (1.0 - smoothstep(0.52, 0.58, near));
+          float seam = smoothstep(0.4, 0.475, near + (ragged - 0.5) * 0.11 + 0.025 * sin(6.2832 * (uTime * 0.2 - 2.4 - (noise(p * 0.8) - 0.5) * 0.9)));
+          color = mix(color, uFoam, clamp(rise * (front * (0.45 + 0.5 * ragged) + veil * 0.3) + seam * mix(0.85, 0.4, smoothstep(0.5, 0.6, near)), 0.0, 1.0));
 
           float far = smoothstep(${wide ? '75.0, 190.0' : '45.0, 170.0'}, distance(cameraPosition.xz, p));
           gl_FragColor = vec4(mix(color, uHorizon, far), 1.0);
@@ -297,7 +302,7 @@ window.realmSea = function (T, S, coast, rand, wide, dark) {
   let evening = false,
     shown = 0;
 
-  return (t, crowning) => {
+  const step = (t, crowning) => {
     time.value = t;
     if (evening !== crowning || shown !== dark.value) {
       evening = crowning;
@@ -313,6 +318,47 @@ window.realmSea = function (T, S, coast, rand, wide, dark) {
       c.cloud.rotation.y = -a;
     }
   };
+  // the water a sailing ship leaves behind: foam at the bow, two arms opening from it and a churned track astern.
+  // It lies flat on the sea, bow towards +x, in the measures of the ship.
+  const wakeG = new T.PlaneGeometry(2.6, 1.7).rotateX(-Math.PI / 2).translate(-0.7, 0, 0),
+    wakeM = new T.ShaderMaterial({
+      uniforms: { uTime: time, uFoam: foam },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: 'varying vec2 vAt; void main() { vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        uniform vec3 uFoam;
+        uniform float uTime;
+        varying vec2 vAt;
+        ${NOISE}
+        void main() {
+          float side = abs(vAt.y), aft = 0.44 - vAt.x, run = vAt.x + uTime * 0.42;
+          // everything on the water drifts astern
+          float curd = noise(vec2(run * 9.0, vAt.y * 13.0)) * 0.6 + noise(vec2(run * 21.0, vAt.y * 27.0)) * 0.4;
+          float open = step(0.0, aft);
+          float arm = side - (0.03 + 0.2 * sqrt(max(aft, 0.0)) + 0.17 * aft);
+          float wide = 0.02 + 0.045 * aft;
+          float arms = open * (1.0 - smoothstep(wide * 0.3, wide, abs(arm + (curd - 0.5) * 0.05))) * exp(-aft * 1.35);
+          // smaller ripples inside the arms
+          float ripple = open * smoothstep(0.55, 0.95, sin(aft * 26.0 - side * 34.0)) * step(arm, 0.0) * smoothstep(0.1, 0.3, side) * exp(-aft * 1.7) * 0.45;
+          float stern = -0.38 - vAt.x;
+          float track = smoothstep(0.0, 0.1, stern) * (1.0 - smoothstep(0.05 + stern * 0.05, 0.13 + stern * 0.1, side)) * exp(-stern * 1.5) * smoothstep(0.34, 0.62, curd);
+          float bow = (1.0 - smoothstep(0.02, 0.11, length(vec2((vAt.x - 0.43) * 0.7, vAt.y)))) * 0.8;
+          float a = clamp(arms * (0.45 + 0.7 * curd) + ripple * curd + track * 0.85 + bow, 0.0, 1.0);
+          // nothing ends at the edge of the sheet
+          a *= (1.0 - smoothstep(0.7, 0.85, side)) * smoothstep(-2.0, -1.5, vAt.x);
+          gl_FragColor = vec4(uFoam, a * 0.9);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+  step.wake = () => {
+    const m = new T.Mesh(wakeG, wakeM);
+    m.position.y = SEA_Y + 0.015;
+    m.renderOrder = 1;
+    return m;
+  };
+  return step;
 };
 
 // Small life on the tiles: people, guards, sheep, chimney smoke, flickering fire and waving banners.

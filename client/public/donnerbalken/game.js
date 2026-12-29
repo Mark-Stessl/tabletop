@@ -131,19 +131,20 @@ document.addEventListener('keydown',e=>{if(celebrate14&&e.key==='Escape'){e.stop
 
 let bank,master,ambience,preview,exitTime=0,bed,eventsBus,epoch=0
 const ranges={"bell": [0.1, 4.407], "paper": [4.607, 0.3863333333333333], "tap": [5.093333333333334, 0.42841666666666667], "in": [5.62175, 1.3455416666666666], "out": [7.067291666666667, 1.073375], "wash": [8.240666666666666, 1.33], "build": [9.670666666666667, 1.09], "c0": [10.860666666666667, 1.2307708333333334], "c1": [12.700666666666667, 1.2065416666666666], "c2": [14.540666666666667, 1.4444583333333334], "c3": [16.380666666666666, 0.9785], "c4": [18.220666666666666, 1.3636458333333332], "c5": [20.060666666666666, 1.2307708333333334], "c6": [21.900666666666666, 0.9906041666666666], "c7": [23.740666666666666, 1.0777916666666667], "c8": [25.580666666666666, 0.8924791666666667], "c9": [27.420666666666666, 1.4741458333333333], "fire": [29.260666666666665, 21.0]}
-let levels={events:78,fire:36,music:43,master:100}
-try{for(const [k,v] of Object.entries(JSON.parse(localStorage.getItem('donner.mix.13')||'{}')))if(k in levels&&Number.isFinite(v))levels[k]=Math.max(0,Math.min(100,v))}catch{}
+// the app keeps the volumes for all games (0 to 1); here they become the levels of this tavern
+let mix18={volume:{music:1,sfx:1,ambient:.6},off:[],muted:false}
+const levels={events:0,fire:0,music:0}
+function take18(){
+ const v=k=>mix18.muted||mix18.off.includes(k)?0:mix18.volume[k]??1
+ levels.events=78*v('sfx');levels.fire=60*v('ambient');levels.music=83*v('music')
+}
+take18()
 function balance(){
  if(!master)return;blend14()
  const ramp=(g,x)=>g.gain.setTargetAtTime(x,ctx.currentTime,.042)
- ramp(master,sound&&!document.hidden?.78*levels.master/100:0)
+ ramp(master,sound&&!document.hidden?.78:0)
  ramp(eventsBus,levels.events/100)
  ramp(bed,levels.fire*.004*(preview?0:1))
-}
-function level13(k,v){
- levels[k]=Number(v);$('vol'+k).textContent=v+' %';balance()
- if(k==='fire'&&preview?.key13==='fire')preview.volume.gain.setTargetAtTime(v*.004,ctx.currentTime,.04)
- try{localStorage.setItem('donner.mix.13',JSON.stringify(levels))}catch{}
 }
 function initAudio(){
  if(!window.AudioContext)return
@@ -232,11 +233,6 @@ document.addEventListener('pointerdown',()=>{if(sound)initAudio()},{capture:true
 document.addEventListener('visibilitychange',balance)
 $('modal').addEventListener('close',stopSample)
 function listen(key){if(!sound){sound=true;initAudio();render()}stopSample();fx(key,({bell:.43,in:.56,out:.46,tap:.42,paper:.62})[key]??.6,0,true)}
-function soundbox(){
- const items=[['bell','Tischglocke'],['paper','Karte aufnehmen'],['tap','Karte ablegen'],['fire','Kaminfeuer'],['in','Eintritt'],['out','Abreise'],['wash','Schrubben'],['build','Ausbau'],...deck.map((a,i)=>['c'+i,a[0]])]
- const slider=(k,l)=>'<label class="volume13">'+l+'<input type="range" min="0" max="100" value="'+levels[k]+'" oninput="level13(\''+k+'\',this.value)"><output id="vol'+k+'">'+levels[k]+' %</output></label>'
- popup('Klänge der Schänke',slider('music','Bardenmusik')+slider('events','Spieleffekte')+slider('fire','Kaminfeuer')+'<div class="fxgrid">'+items.map(([k,n])=>btn('▷ '+n,"listen('"+k+"')")).join('')+'</div>'+btn('Stopp','stopSample()')+btn('Zum Spiel','closeBox()','gold'))
-}
 function explore(m){
  document.body.classList.toggle('explore',m!=='play')
  window.lookRoom?.(m)
@@ -896,19 +892,42 @@ const sym18={
  lens:ico16('M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21M8 10.500h5M10.500 8v5'),
  room:ico16('M3 21V9l9-6 9 6v12zM9 21v-7h6v7')
 }
-const sliders18=[['master','Gesamt'],['music','Bardenmusik'],['events','Effekte'],['fire','Kaminfeuer']]
+const sliders18=[['music','Musik'],['sfx','Effekte'],['ambient','Kaminfeuer']]
+const silent18=k=>mix18.muted||mix18.off.includes(k)
 function panelHtml18(){
  if(open18==='view')return '<h4>Kamera</h4><div class="grid18">'+Object.entries(views18).map(([k,v],i)=>'<button class="'+(cam18.k===k?'on':'')+'" aria-pressed="'+(cam18.k===k)+'" onclick="setView18(\''+k+'\')">'+ico16(v.icon)+'<span>'+v.name+'</span><kbd>'+(i+1)+'</kbd></button>').join('')+'</div>'+
   (cam18.k==='table'?'<p>Zieh über den Raum zum Drehen, mit dem Mausrad näher oder weiter.</p>':'')+
   '<button class="row18 '+(window.close9?'on':'')+'" onclick="lens9();panel18(\'view\')">'+sym18.lens+'<span>'+(window.close9?'Wieder zum Hof':'Gästereihe vergrößern')+'</span></button>'
  if(open18==='sound')return '<h4>Ton</h4>'+
-  sliders18.map(([k,l])=>'<label class="range18"><span>'+l+'</span><output id="vol'+k+'">'+levels[k]+' %</output><input type="range" min="0" max="100" value="'+levels[k]+'" style="--v:'+levels[k]+'%" oninput="slide18(\''+k+'\',this)"></label>').join('')
+  sliders18.map(([k,l])=>{const v=Math.round((mix18.volume[k]??1)*100),off=silent18(k);return '<div class="range18'+(off?' off':'')+'" data-k="'+k+'"><button aria-pressed="'+!off+'" title="'+l+(off?' einschalten':' ausschalten')+'" onclick="mute18(\''+k+'\')">'+(off?sym18.off:sym18.on)+'<span>'+l+'</span></button><output>'+(off?'Aus':v)+'</output><input type="range" min="0" max="100" aria-label="'+l+'" value="'+v+'" style="--v:'+v+'%" oninput="slide18(\''+k+'\',this)"></div>'}).join('')
  return ''
 }
+/** pulling a slider lets its channel be heard again */
 function slide18(k,input){
- if(!sound){sound=true;initAudio();render()}
- input.style.setProperty('--v',input.value+'%');level13(k,input.value);sync18()
+ const v=Number(input.value)/100
+ mix18={muted:false,off:mix18.off.filter(x=>x!==k),volume:{...mix18.volume,[k]:v}}
+ heard18();toRoom({db:'volume',channel:k,value:v})
 }
+function mute18(k){
+ const off=!silent18(k)
+ mix18={...mix18,muted:false,off:off?[...mix18.off,k]:mix18.off.filter(x=>x!==k)}
+ heard18();toRoom({db:'off',channel:k,off})
+}
+/** the panel stays as it is, so that a slider can be pulled on */
+function heard18(){
+ take18();initAudio();balance();sync18()
+ for(const row of document.querySelectorAll('#pop18 .range18')){
+  const k=row.dataset.k,v=Math.round((mix18.volume[k]??1)*100),off=silent18(k),b=row.querySelector('button'),input=row.querySelector('input')
+  row.classList.toggle('off',off);b.setAttribute('aria-pressed',!off);b.querySelector('svg').outerHTML=off?sym18.off:sym18.on
+  row.querySelector('output').textContent=off?'Aus':v;input.value=v;input.style.setProperty('--v',v+'%')
+ }
+}
+addEventListener('message',e=>{
+ if(e.source!==parent||e.origin!==location.origin||e.data?.db!=='sound')return
+ mix18={volume:e.data.volume,off:e.data.off,muted:e.data.muted};take18()
+ if(ctx)balance()
+ if(document.getElementById('bar18'))sync18()
+})
 function panel18(which){
  open18=which
  const pop=$('pop18');if(!pop)return
@@ -919,7 +938,7 @@ function sync18(){
  const bar=$('bar18');if(!bar)return
  const [v,s]=bar.querySelectorAll('.icon18')
  v.setAttribute('aria-expanded',open18==='view');s.setAttribute('aria-expanded',open18==='sound')
- const on=sound&&levels.master>0,icon=on?sym18.on:sym18.off
+ const on=sound&&levels.music+levels.events+levels.fire>0,icon=on?sym18.on:sym18.off
  if(s.dataset.state!==String(on)){s.dataset.state=String(on);s.innerHTML=icon}
 }
 function disarm18(){clearTimeout(armed18);armed18=0;$('leave18')?.classList.remove('armed')}

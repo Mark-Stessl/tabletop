@@ -3458,9 +3458,16 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     c.rotation.y = ((i + 0.5) * pi) / 3;
     const v = g(c, 0, -0.264, wide ? -17 : -10.4);
     vessel(v, { sail: palette[i] }).scale.setScalar(1.1);
-    for (let j of [-1, 1]) rod(v, 0x91e4d7, [-0.16, 0.02, j * 0.17], [-0.77, 0.02, j * 0.309], 0.016, 0.005);
   }
   bake(trim);
+  for (let i = 0; i < 6; i++) {
+    const c = g(trim),
+      foam = weather.wake();
+    c.rotation.y = ((i + 0.5) * pi) / 3;
+    foam.position.z = wide ? -17 : -10.4;
+    foam.scale.setScalar(1.1);
+    c.add(foam);
+  }
   const crown = g(S, 0, 1.36, -0.62),
     pieces = [];
   for (let j = 0; j < 8; j++) {
@@ -3626,6 +3633,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     vessel(p, { sail: 0xd9a13b });
     bake(p);
     p.visible = false;
+    p.foam = weather.wake();
+    p.foam.visible = false;
+    S.add(p.foam);
     return p;
   });
   function advance(now) {
@@ -3633,7 +3643,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       { way } = journey;
     column.visible = u < 1;
     if (u === 1) {
-      for (const v of fleet) v.visible = false;
+      for (const v of fleet) v.visible = v.foam.visible = false;
       journey = null;
       return;
     }
@@ -3657,6 +3667,11 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       ship.position.set(x, -0.33 + rock * 0.5, z);
       ship.rotation.set(rock * 2, heading - pi / 2, 0, 'YXZ');
       ship.scale.setScalar(0.01 + 1.7 * afloat);
+      // its foam lies on the water and does not rock with it
+      ship.foam.visible = afloat > 0;
+      ship.foam.position.set(x * scale, ship.foam.position.y, z * scale);
+      ship.foam.rotation.y = heading - pi / 2;
+      ship.foam.scale.setScalar(ship.scale.x * scale);
       // on board they stand at the stern, behind the sail
       const aft = -0.42 * afloat;
       m.position.set(

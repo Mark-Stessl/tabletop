@@ -281,7 +281,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
             <path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM15.5 8.5l-2 5-5 2 2-5Z" />
           </svg>
         </button>
-        <SoundToggle bare />
+        <SoundToggle bare ambient />
         <Leave onLeave={onLeave} confirm={playing} />
       </Banner>
 

@@ -1,21 +1,19 @@
-// Speaker button in a corner bar. It opens a small panel with a slider each for the music and the effects,
-// dressed in the colours of the game's bar (all persisted in localStorage, see ./sound.ts).
+// Speaker button in a corner bar. It opens a small panel with a slider each for the music, the effects and the sounds of
+// the room, dressed in the colours of the game's bar. The settings hold for all games (see ./sound.ts).
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { play, setMuted, setVolume, useSoundMuted, useVolumes, type VolumeChannel } from './sound';
+import { useOff, useSoundMuted, useVolumes, type VolumeChannel } from './sound';
+import { VolumeRow } from './VolumeRow';
 import { BAR_ICON } from '../ui/CornerBar';
 
-const CHANNELS: { id: VolumeChannel; label: string }[] = [
-  { id: 'music', label: 'Musik' },
-  { id: 'sfx', label: 'Effekte' },
-];
-const AMBIENT: (typeof CHANNELS)[number] = { id: 'ambient', label: 'Umgebung' };
+const CHANNELS: VolumeChannel[] = ['music', 'sfx'];
 
 export function SoundToggle({ className = '', bar = false, bare = false, ambient = false }: { className?: string; /** the game has sounds of its room (fire, wind) that can be turned down on their own */ ambient?: boolean; /** an icon inside a CornerBar */ bar?: boolean; /** only the icon; the look comes from the place it sits in */ bare?: boolean }) {
-  const muted = useSoundMuted();
-  const vol = useVolumes();
+  const channels = ambient ? [...CHANNELS, 'ambient' as const] : CHANNELS;
+  const vol = useVolumes(), off = useOff();
+  const muted = useSoundMuted() || channels.every((c) => off.includes(c) || !vol[c]);
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState({ top: 0, right: 0, bg: '', edge: '', ink: '' });
   const btn = useRef<HTMLButtonElement>(null);
@@ -66,32 +64,16 @@ export function SoundToggle({ className = '', bar = false, bare = false, ambient
               ref={panel}
               role="dialog"
               aria-label="Ton"
-              className="fixed z-[200] w-[232px] rounded-[18px] p-[12px_14px] [font:700_14px/1.2_var(--font-sans)] [box-shadow:0_18px_40px_-12px_#000a]"
-              style={{ ['--label' as string]: ambient ? '5.2em' : '3.4em', top: at.top, right: at.right, transformOrigin: 'top right', background: at.bg || 'linear-gradient(180deg,#1c2b45,#13203a)', border: `2px solid ${at.edge || '#e0ae3a'}`, color: at.ink || '#fff8ec' }}
+              className="fixed z-[200] w-[284px] rounded-[18px] p-[12px_14px] [font:700_14px/1.2_var(--font-sans)] [box-shadow:0_18px_40px_-12px_#000a]"
+              style={{ ['--vol' as string]: at.edge || '#ffd23a', top: at.top, right: at.right, transformOrigin: 'top right', background: at.bg || 'linear-gradient(180deg,#1c2b45,#13203a)', border: `2px solid ${at.edge || '#e0ae3a'}`, color: at.ink || '#fff8ec' }}
               initial={{ opacity: 0, y: -12, scale: 0.88 }}
               animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', duration: 0.45, bounce: 0.2 } }}
               exit={{ opacity: 0, y: -8, scale: 0.94, transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}
             >
-              {(ambient ? [...CHANNELS, AMBIENT] : CHANNELS).map((c, i) => (
-                <motion.label key={c.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.05, duration: 0.3, ease: [0.23, 1, 0.32, 1] }} className="grid [grid-template-columns:var(--label)_1fr_2.2em] items-center gap-[8px] py-[5px]">
-                  <span className="opacity-80">{c.label}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={Math.round(vol[c.id] * 100)}
-                    onChange={(e) => {
-                      if (muted) setMuted(false);
-                      setVolume(c.id, Number(e.target.value) / 100);
-                    }}
-                    onPointerUp={() => c.id === 'sfx' && play('click')}
-                    aria-valuetext={`${Math.round(vol[c.id] * 100)} %`}
-                    className="w-full cursor-pointer"
-                    style={{ accentColor: at.edge || '#ffd23a' }}
-                  />
-                  <output className="text-right tabular-nums opacity-80">{Math.round(vol[c.id] * 100)}</output>
-                </motion.label>
+              {channels.map((c, i) => (
+                <motion.div key={c} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.05, duration: 0.3, ease: [0.23, 1, 0.32, 1] }}>
+                  <VolumeRow channel={c} />
+                </motion.div>
               ))}
             </motion.div>
           )}
