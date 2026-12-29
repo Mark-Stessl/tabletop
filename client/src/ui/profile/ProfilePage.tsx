@@ -1,7 +1,7 @@
 // The player's own page, laid out like a game's inventory: the figure on stage with its equipment
 // slots around it, and a drawer with what fits the chosen slot. Locked things can be looked at:
 // the stage shows them as a silhouette with their price.
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type ComponentType } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
@@ -15,17 +15,18 @@ import { Unlock, UnlockReady } from './Unlock';
 import { playCue, prepareCue } from '../../audio/cue';
 import { Ink } from './Ink';
 
-type Stage = ComponentType<{ skin: number; roll?: number; className?: string }>;
+type Stage = ComponentType<{ skin: number; roll?: number; away?: boolean; className?: string }>;
 let loadedStage: Stage | null = null;
 const loadStage = () => import('./DiceStage').then((m) => ((loadedStage = m.default), m));
 const LazyStage = lazy(loadStage);
+const DiceDemo = lazy(() => import('./DiceDemo'));
 /** Loads and builds everything for the die, so that it is there at the first click. */
 export function warmDice(skin: number) {
   warmPictures();
   void loadStage().then((m) => m.prepareTable(skin)).catch(() => undefined);
 }
 /** Once loaded it is used directly: React holds back whatever comes out of a Suspense for 0.3 s. */
-function DiceStage(p: { skin: number; roll: number; className: string }) {
+function DiceStage(p: { skin: number; roll: number; away: boolean; className: string }) {
   const [Stage] = useState<Stage>(() => loadedStage ?? LazyStage);
   return (
     <Suspense fallback={<img src={diceFile(p.skin, 'bild')} alt="" className="size-full" />}>
@@ -128,6 +129,11 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const [away, setAway] = useState(false);
   const plate = useRef<HTMLDivElement>(null);
   const [roll, setRoll] = useState(0);
+  /** the window to try the dice in */
+  const [demo, setDemo] = useState(false);
+  /** the die is over there, until the window has closed */
+  const [trying, setTrying] = useState(false);
+  const closeDemo = useCallback(() => setDemo(false), []);
   const [ink, setInk] = useState(0);
   const peekAvatar = peek?.kind === 'avatar' ? AVATARS[peek.i]! : null;
   /** a figure that costs coins and is not yet mine */
@@ -253,6 +259,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
     >
       {peekAvatar && <UnlockReady index={peekAvatar.index} mine={color} />}
       <AnimatePresence onExitComplete={() => setAway(false)}>{unlocked && <Unlock key={unlocked.i} index={unlocked.i} mine={color} from={unlocked.from} paid={unlocked.paid} onTakeOff={() => setAway(true)} onDone={() => setUnlocked(null)} />}</AnimatePresence>
+      <AnimatePresence onExitComplete={() => setTrying(false)}>
+        {demo && (
+          <Suspense key="demo" fallback={null}>
+            <DiceDemo skin={peekDice ? peek!.i : me.dice} onClose={closeDemo} />
+          </Suspense>
+        )}
+      </AnimatePresence>
       <MotionConfig reducedMotion="user">
         <div className="relative min-h-full overflow-clip">
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
@@ -306,11 +319,16 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   transition={SOFT}
                 >
                   {onDice ? (
-                    <DiceStage skin={peekDice ? peek!.i : me.dice} roll={roll} className="size-full overflow-clip rounded-full" />
+                    <DiceStage skin={peekDice ? peek!.i : me.dice} roll={roll} away={trying} className="size-full overflow-clip rounded-full" />
                   ) : (
                   <Avatar index={peekAvatar?.index ?? me.avatar} shadow={!!peekAvatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round && !peekAvatar?.shape ? 'size-full !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.round && !peekAvatar.shape ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
                   )}
                 </motion.div>
+                {onDice && (
+                  <button type="button" className={`${BTN} relative mt-[-26px] h-[42px] p-[0_20px]`} onClick={() => (setTrying(true), setDemo(true))}>
+                    Ausprobieren
+                  </button>
+                )}
                 </div>
                 <div className="mt-[14px] h-[30px] w-[min(210px,100%)] rounded-[50%] [background:radial-gradient(#000a,#0000_70%)]" />
 

@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { DieCoat, roomOf } from '../../scene/dice/coat';
 import { faceNormal } from '../../scene/dice/steer';
 import { DICE, diceFile } from './dice';
+import type { Tray } from './DiceTray';
 
 const SPOT = 0.25;
 const PIPS: [number, number][][] = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]];
@@ -32,6 +33,13 @@ function plainDie() {
 
 /** a bought die does one flip: seconds until it lands */
 const LAND = 0.6;
+/** a click throws it: seconds, how far it turns, and its three hops */
+const THROW = 1.1, SPIN = 11;
+const hop = (u: number) => {
+  const [a, b, h] = u < 0.54 ? [0, 0.54, 0.72] : u < 0.83 ? [0.54, 0.83, 0.2] : [0.83, 1, 0.05];
+  const v = (u - a!) / (b! - a!);
+  return 4 * h! * v * (1 - v);
+};
 const smooth = (x: number) => (x = Math.max(0, Math.min(1, x))) * x * (3 - 2 * x);
 
 interface Table {
@@ -42,6 +50,8 @@ interface Table {
   /** Draws from here on. True: the wanted die is in the picture already; otherwise `seen` tells once it is. */
   start(seen: () => void): boolean;
   stop(): void;
+  /** the tray to throw it in, on the same canvas (stop the table first) */
+  tray(): Promise<Tray>;
 }
 /** a pause between two steps, so that no step holds up a frame of the page for long */
 const breath = () => new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 30)));
@@ -81,12 +91,13 @@ async function build(start: number): Promise<Table | null> {
   scene.add(key, floor, die);
   coat.set(start, true);
   let born = performance.now(), seen: (() => void) | null = null;
-  let yaw = 0.62, pull = 0, thrown = -9, last = born, frame = 0;
+  let yaw = 0.62, pull = 0, thrown = -9, last = born, frame = 0, on = false;
   const up = (n: number) => new THREE.Quaternion().setFromUnitVectors(faceNormal(n), new THREE.Vector3(0, 1, 0));
   let rest = up(5);
   const axis = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), turn = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   let hold: { x: number; far: number } | null = null;
   const down = (e: PointerEvent) => {
+    if (!on) return;
     cv.setPointerCapture(e.pointerId);
     hold = { x: e.clientX, far: 0 };
   };
@@ -97,8 +108,16 @@ async function build(start: number): Promise<Table | null> {
     hold.far += Math.abs(d);
     yaw += pull = d * 0.012;
   };
+  // a throw starts from exactly how it lies or flies now; anything else looks like a skipped frame
+  const from = new THREE.Quaternion(), way = new THREE.Quaternion();
+  let lift = 0;
   const toss = () => {
-    thrown = performance.now() / 1000;
+    from.copy(die.quaternion);
+    lift = die.position.y - 0.5;
+    act = false;
+    die.scale.setScalar(1);
+    ring.material.opacity = 0;
+    thrown = last / 1000;
     rest = up(1 + Math.floor(Math.random() * 6));
     axis.set(Math.random() * 2 - 1, (Math.random() - 0.5) * 0.8, Math.random() * 2 - 1).normalize();
   };
@@ -113,7 +132,7 @@ async function build(start: number): Promise<Table | null> {
     if (calm) return;
     thrown = -9;
     act = true;
-    since = performance.now() / 1000;
+    since = last / 1000;
   };
   /** where it is `s` seconds into the flip: turns it by `extra` and lifts it */
   const pose = (s: number) => {
@@ -153,12 +172,18 @@ async function build(start: number): Promise<Table | null> {
     last = now;
     if (seen && coat.waiting && now - born < 4000) return;
     if (!hold) yaw += (pull *= Math.exp(-dt * 4)) + (calm ? 0 : dt * 0.22);
-    const u = calm ? 1 : Math.min(1, (performance.now() / 1000 - thrown) / 1.1);
+    const u = calm ? 1 : Math.min(1, (now / 1000 - thrown) / THROW);
     const f = 1 - (1 - u) ** 2.4;
-    die.position.y = 0.5 + (u < 1 ? Math.abs(Math.cos(u * Math.PI * 2.5)) * 0.62 * (1 - u) ** 1.5 + 0.18 * (1 - u) : 0);
-    die.quaternion.setFromAxisAngle(Y, yaw).multiply(q.setFromAxisAngle(axis, (1 - f) * 12)).multiply(turn.copy(rest));
+    die.position.y = 0.5 + (u < 1 ? hop(u) + lift * (1 - smooth(u * 4)) : 0);
+    die.quaternion.setFromAxisAngle(Y, yaw).multiply(turn.copy(rest));
+    // both ends of the way turn along, and it passes from one into the other
+    if (u < 1) {
+      die.quaternion.premultiply(q.setFromAxisAngle(axis, (f - 1) * SPIN));
+      way.setFromAxisAngle(axis, f * SPIN).multiply(from);
+      die.quaternion.slerpQuaternions(way, turn.copy(die.quaternion), smooth(f));
+    }
     if (act) {
-      pose(performance.now() / 1000 - since);
+      pose(now / 1000 - since);
       die.quaternion.setFromAxisAngle(Y, yaw).multiply(turn.copy(rest)).premultiply(extra);
     }
     coat.tick(dt);
@@ -182,12 +207,19 @@ async function build(start: number): Promise<Table | null> {
       await coat.prepare(id).catch(() => undefined);
     }
   })();
+  let tray: Promise<Tray> | undefined;
   return {
     canvas: cv,
+    tray: () => {
+      tray ??= import('./DiceTray').then((m) => m.buildTray(gl, cv, fit, plainDie));
+      tray.catch(() => (tray = undefined));
+      return tray;
+    },
     skin: (id, now) => coat.set(id, now),
     flip,
     start(tell) {
       cancelAnimationFrame(frame);
+      on = true;
       born = last = performance.now();
       thrown = -9;
       act = false;
@@ -207,6 +239,7 @@ async function build(start: number): Promise<Table | null> {
       return there;
     },
     stop() {
+      on = false;
       cancelAnimationFrame(frame);
       hold = null;
       seen = null;
@@ -214,7 +247,7 @@ async function build(start: number): Promise<Table | null> {
   };
 }
 
-export default function DiceStage({ skin, roll = 0, className }: { skin: number; /** moves whenever this changes */ roll?: number; className?: string }) {
+export default function DiceStage({ skin, roll = 0, away = false, className }: { skin: number; /** moves whenever this changes */ roll?: number; /** the die is in the tray: only its picture stays */ away?: boolean; className?: string }) {
   const place = useRef<HTMLSpanElement>(null);
   const wanted = useRef(skin);
   wanted.current = skin;
@@ -224,6 +257,7 @@ export default function DiceStage({ skin, roll = 0, className }: { skin: number;
   const [drawn, setDrawn] = useState(false);
 
   useLayoutEffect(() => {
+    if (away) return setDrawn(false);
     const host = place.current!;
     let mine: Table | null = null, gone = false;
     const put = (t: Table | null) => {
@@ -252,6 +286,11 @@ export default function DiceStage({ skin, roll = 0, className }: { skin: number;
       mine.stop();
       mine.canvas.remove();
     };
+  }, [away]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the tray is laid out in a quiet moment, so that its window opens at once
+  useEffect(() => {
+    const t = setTimeout(() => void prepareTable(skin).then((x) => x?.tray()).catch(() => undefined), 700);
+    return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => ready?.skin(skin), [skin]);
   useEffect(() => {
@@ -261,7 +300,7 @@ export default function DiceStage({ skin, roll = 0, className }: { skin: number;
 
   return (
     <span ref={place} className={`relative block ${className ?? ''}`} aria-hidden>
-      {!drawn && <img src={diceFile(start, 'bild')} alt="" className="absolute inset-0 size-full" />}
+      {!drawn && <img src={diceFile(away ? skin : start, 'bild')} alt="" className="absolute inset-0 size-full" />}
     </span>
   );
 }
