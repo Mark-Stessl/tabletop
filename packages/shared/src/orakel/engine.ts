@@ -67,10 +67,14 @@ export const OR_ANIM = {
   trump: 900,
   bid: 320,
   play: 480,
+  /** an Orakel hangs over the table before it comes down */
+  oracle: 1150,
+  /** a Narr ducks away first */
+  fool: 640,
   trick: 1350,
   scored: 3600,
-  /** the wheel that shows who deals first */
-  wheel: 4600,
+  /** everyone draws a card: the highest one begins */
+  opening: 5000,
 };
 
 export interface RoundResult {
@@ -170,10 +174,10 @@ export function animTime(events: GameEvent[]): number {
     if (e.type === 'dealt') t += OR_ANIM.dealBase + e.count * OR_ANIM.dealCard * 3 + (e.trumpCard ? OR_ANIM.trump : 0);
     else if (e.type === 'trumpChosen' || e.type === 'trumpMoved') t += OR_ANIM.trump;
     else if (e.type === 'bid') t += OR_ANIM.bid;
-    else if (e.type === 'played') t += OR_ANIM.play;
+    else if (e.type === 'played') t += e.card.rank === ORAKEL ? OR_ANIM.oracle : e.card.rank === NARR ? OR_ANIM.fool : OR_ANIM.play;
     else if (e.type === 'trickWon') t += OR_ANIM.trick;
     else if (e.type === 'scored') t += OR_ANIM.scored;
-    else if (e.type === 'started') t += OR_ANIM.wheel;
+    else if (e.type === 'started') t += OR_ANIM.opening;
   }
   return t;
 }

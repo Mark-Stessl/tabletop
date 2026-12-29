@@ -15,7 +15,8 @@ import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { orSound, prepareOrSounds } from '../../audio/orakelSound';
 import { SUIT_COLOR } from '../../ui/orakel/OrIcons';
 import { cardBack, cardFace, medallion } from './cardArt';
-import { CardFx, look, type FxKind } from './cardFx';
+import { CardFx, type FxKind } from './cardFx';
+import { Opening, type OpeningDraw } from './Opening';
 import { BidStones, Candles, Orb, Piles } from './tableLife';
 import { tableTop } from './tableTop';
 import towerUrl from './models/tower.glb?url';
@@ -50,6 +51,8 @@ export interface OrSceneProps {
   round: number;
   /** the sun stands low: the lowest card takes the trick */
   lowest?: boolean;
+  /** before the first round: everyone draws a card, the highest one begins */
+  opening?: OpeningDraw | null;
   onReady?: () => void;
 }
 
@@ -101,9 +104,10 @@ export function OrScene(props: OrSceneProps) {
         ))}
         <Table players={props.players} meIdx={props.meIdx} current={props.current} dealer={props.dealer} />
         <Chairs n={props.players.length} meIdx={props.meIdx} />
-        <Deck players={props.players.length} round={props.round} trumpCard={props.trumpCard} dealKey={props.dealKey} />
+        <Deck players={props.players.length} round={props.round} trumpCard={props.opening ? null : props.trumpCard} dealKey={props.dealKey} />
+        {props.opening && <Opening draw={props.opening} fx={fx} poses={props.opening.cards.map((_, i) => ({ ...flat(seatPos(seatAngle(i, meIdx, n), 0.235), 0), p: seatPos(seatAngle(i, meIdx, n), 0.235).setY(TOP + 0.001) }))} />}
         {props.deckAt && <DeckProbe at={props.deckAt} />}
-        <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />
+        {!props.opening && <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />}
         <Trick players={players} meIdx={meIdx} trick={props.trick} trump={props.trump} lowest={!!props.lowest} fx={fx} />
         {sweep && <Sweep key={sweep.key} players={players} meIdx={meIdx} sweep={sweep} trump={props.trump} fx={fx} />}
         <SceneReady onReady={props.onReady} />
@@ -358,7 +362,7 @@ function cardMat(key: string, map: THREE.Texture) {
   return m;
 }
 /** one card lying flat: the picture looks up, the back looks down */
-function CardMesh({ card, faceUp = true }: { card: Card | null; faceUp?: boolean }) {
+export function CardMesh({ card, faceUp = true }: { card: Card | null; faceUp?: boolean }) {
   const back = cardMat('back', cardBack());
   const face = card ? cardMat(String(card.id), cardFace(card)) : back;
   return (
@@ -369,13 +373,13 @@ function CardMesh({ card, faceUp = true }: { card: Card | null; faceUp?: boolean
   );
 }
 
-const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-const clamp1 = (x: number) => Math.min(1, Math.max(0, x));
-const inOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+export const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+export const clamp1 = (x: number) => Math.min(1, Math.max(0, x));
+export const inOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** where a card is, how it is turned and how large */
-interface Pose {
+export interface Pose {
   p: THREE.Vector3;
   q: THREE.Quaternion;
   s: number;
@@ -429,7 +433,7 @@ function pilePose(a: number, mine: boolean, k: number): Pose {
 }
 
 /** a card that flies from one pose to another; it is seen from the first frame on, at the place it comes from */
-function Flying({ from, to, ms, delay = 0, arc = 0.12, slam = false, children, onStart, onFly, onLand, rest }: { from: Pose | (() => Pose | null); to: Pose; ms: number; delay?: number; arc?: number; slam?: boolean; children: ReactNode; onStart?: () => void; onFly?: (p: THREE.Vector3) => void; onLand?: () => void; rest?: (o: THREE.Group) => void }) {
+function Flying({ from, to, ms, delay = 0, arc = 0.12, way, children, onStart, onFly, onLand, rest }: { from: Pose | (() => Pose | null); to: Pose; ms: number; delay?: number; arc?: number; /** hangs over its place and then slams down; or shies away before it dares to lie down */ way?: 'slam' | 'duck'; children: ReactNode; onStart?: () => void; onFly?: (o: THREE.Group, u: number) => void; onLand?: () => void; rest?: (o: THREE.Group) => void }) {
   const g = useRef<THREE.Group>(null);
   const t = useRef(-delay / 1000);
   const start = useRef<Pose | null>(null);
@@ -451,15 +455,28 @@ function Flying({ from, to, ms, delay = 0, arc = 0.12, slam = false, children, o
       rest?.(o);
       return;
     }
-    // a slam hangs in the air for a moment and then comes down fast
-    const k = slam ? inOut(clamp1(u / 0.72)) : inOut(u) * 0.55 + ease(u) * 0.45;
-    const h = slam ? (u < 0.72 ? Math.sin((u / 0.72) * (Math.PI / 2)) : 1 - ((u - 0.72) / 0.28) ** 2) * (arc + 0.1) : Math.sin(k * Math.PI) * arc;
+    // the Orakel rises over its place, hangs there and then comes down fast
+    const k = way === 'slam' ? inOut(clamp1(u / 0.46)) : way === 'duck' ? ease(clamp1(u / 0.6)) : inOut(u) * 0.55 + ease(u) * 0.45;
+    const h = way === 'slam' ? (u < 0.88 ? ease(clamp1(u / 0.5)) * 0.24 + Math.max(0, u - 0.5) * 0.06 : (1 - ((u - 0.88) / 0.12) ** 2) * 0.263) : Math.sin(k * Math.PI) * arc;
     o.visible = true;
     o.position.lerpVectors(a.p, to.p, k);
     o.position.y += h;
     o.quaternion.slerpQuaternions(a.q, to.q, clamp1(k * 1.12));
     o.scale.setScalar(a.s + (to.s - a.s) * k);
-    if (u < 1) onFly?.(o.position);
+    if (way === 'slam') {
+      const up = u < 0.88 ? ease(clamp1(u / 0.5)) : 1 - (u - 0.88) / 0.12;
+      o.scale.multiplyScalar(1 + 0.3 * up);
+      // it leans towards me and trembles more and more
+      o.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.42 * up, Math.sin(u * 90) * 0.05 * clamp1((u - 0.5) / 0.3) * up, 0)));
+    } else if (way === 'duck') {
+      // to one side, to the other, and only then down, a little too far out
+      const s = Math.sin(clamp1(u / 0.92) * Math.PI * 2) * (1 - u) ** 0.6;
+      o.position.x += s * 0.075;
+      o.position.z -= Math.sin(u * Math.PI) * 0.05;
+      o.position.y += Math.sin(u * Math.PI) * 0.03;
+      o.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -s * 0.5, -s * 0.9)));
+    }
+    if (u < 1) onFly?.(o, u);
     else {
       done.current = true;
       onLand?.();
@@ -475,7 +492,11 @@ function Flying({ from, to, ms, delay = 0, arc = 0.12, slam = false, children, o
 /** stable small tilt per card so the trick looks dropped, not aligned */
 const tilt = (id: number) => (((id * 7919) % 100) / 100 - 0.5) * 0.5;
 const kindOf = (c: Card): FxKind => (c.rank === orakel.ORAKEL ? 'orakel' : c.rank === orakel.NARR ? 'narr' : (c.suit as FxKind));
-const trickPose = (a: number, k: number, id: number) => flat(seatPos(a, TRICK_R).setY(TOP + 0.0009 * (k + 1)), tilt(id) * 0.5);
+/** a Narr never lies quite where it should: further out and crooked */
+const trickPose = (a: number, k: number, c: Card) => {
+  const shy = c.rank === orakel.NARR;
+  return flat(seatPos(a, TRICK_R + (shy ? 0.03 : 0)).setY(TOP + 0.0009 * (k + 1)), shy ? (c.id % 2 ? 0.3 : -0.3) : tilt(c.id) * 0.5);
+};
 
 function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrScenePlayer[]; meIdx: number; trick: Play[]; trump: orakel.Suit | null; lowest: boolean; fx: CardFx }) {
   const n = players.length;
@@ -485,10 +506,11 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
       {trick.map((p, k) => {
         const i = players.findIndex((x) => x.id === p.player);
         const a = seatAngle(i, meIdx, n);
-        const to = trickPose(a, k, p.card.id);
+        const to = trickPose(a, k, p.card);
         const mine = i === meIdx;
         const kind = kindOf(p.card);
-        const slam = look.fx === 'wucht';
+        const way = kind === 'orakel' ? 'slam' : kind === 'narr' ? 'duck' : undefined;
+        let puff = 0;
         const pan = to.p.x * 1.6;
         const from = () => {
           if (!mine) return fanPose(a, pick(p.card.id, (players[i]?.count ?? 0) + 1), (players[i]?.count ?? 0) + 1);
@@ -504,23 +526,34 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
             key={p.card.id}
             from={from}
             to={to}
-            ms={slam ? 460 : 470}
+            ms={way === 'slam' ? 1000 : way === 'duck' ? 560 : 470}
             delay={mine ? 130 : 0}
             arc={mine ? 0.02 : 0.1}
-            slam={slam}
-            onStart={() => orSound('ziehen', mine ? 1 : 0.7, pan)}
-            onFly={(q) => fx.trail(kind, q)}
+            way={way}
+            onStart={() => {
+              orSound('ziehen', mine ? 1 : 0.7, pan);
+              // the blow in the sound of the Orakel comes after 0.4 s, the Narr of the sound lies down after 0.38 s
+              if (way) orSound(kind, 1, pan, way === 'slam' ? 0.6 : 0.16);
+            }}
+            onFly={(o, u) => {
+              if (way === 'slam' && u > 0.4 && u < 0.88) fx.gather(o.position);
+              else if (way === 'duck' && u > puff) {
+                puff = u + 0.13;
+                fx.ghost(o, CARD_GEO, cardFace(p.card));
+              } else fx.trail(kind, o.position);
+            }}
             onLand={() => {
               const before = trick.slice(0, k);
               const trumps = !!trump && p.card.suit === trump && k > 0 && orakel.trickWinner([...before, p], trump, lowest) === k;
-              const prev = before[k - 1];
-              fx.land(kind, to.p, { trumps, before: prev ? trickPose(seatAngle(players.findIndex((x) => x.id === prev.player), meIdx, n), k - 1, prev.card.id).p : null });
-              orSound(slam ? 'wucht' : 'legen', trumps ? 1.2 : 1, pan);
-              if (look.fx === 'elemente' || kind === 'orakel' || kind === 'narr') orSound(kind, trumps ? 1.15 : 0.85, pan, 0.02);
-              else if (look.fx === 'sternbild') orSound(k ? 'faden' : 'stern', 0.9, pan, 0.03);
-              else if (trumps) orSound(kind, 0.7, pan, 0.03);
+              fx.land(p.card.id, kind, to.p, { trumps, others: before.map((b, j) => trickPose(seatAngle(players.findIndex((x) => x.id === b.player), meIdx, n), j, b.card).p) });
+              if (way) return;
+              orSound('legen', 0.8, pan);
+              orSound(kind, trumps ? 1.2 : 0.9, pan);
             }}
-            rest={(o) => o.position.setY(to.p.y + fx.hop(to.p))}
+            rest={(o) => {
+              const [dx, dz] = kind === 'narr' ? fx.duck(to.p) : [0, 0];
+              o.position.set(to.p.x + dx, to.p.y + fx.hop(to.p), to.p.z + dz);
+            }}
           >
             <CardMesh card={p.card} />
           </Flying>
@@ -540,7 +573,8 @@ function Sweep({ players, meIdx, sweep, trump, fx }: { players: OrScenePlayer[];
   const refs = useRef<(THREE.Group | null)[]>([]);
   const t = useRef(0);
   const said = useRef(0);
-  const at = sweep.plays.map((p, k) => trickPose(seatAngle(players.findIndex((x) => x.id === p.player), meIdx, n), k, p.card.id));
+  const lifted = useRef(false);
+  const at = sweep.plays.map((p, k) => trickPose(seatAngle(players.findIndex((x) => x.id === p.player), meIdx, n), k, p.card));
   const w = sweep.plays.findIndex((p) => p.player === sweep.winner);
   const top = at[w]!;
   useFrame((_, dt) => {
@@ -549,18 +583,24 @@ function Sweep({ players, meIdx, sweep, trump, fx }: { players: OrScenePlayer[];
     // the last card is still in the air for the first moments: Trick has handed it over where it lies
     if (s > 0.12 && said.current === 0) {
       said.current = 1;
-      fx.win(kindOf(sweep.plays[w]!.card), top.p);
+      const card = sweep.plays[w]!.card;
+      fx.win(card.id, kindOf(card), top.p);
+      if (kindOf(card) !== 'orakel') orSound(kindOf(card), 0.5, top.p.x);
     }
-    if (s > 0.42 && said.current === 1) {
+    if (s > 0.5 && !lifted.current) {
+      lifted.current = true;
+      fx.over();
+    }
+    if (s > 0.62 && said.current === 1) {
       said.current = 2;
       orSound('stich', 1, top.p.x);
     }
-    const lift = inOut(clamp1((s - 0.08) / 0.3)) * 0.05;
-    const go = inOut(clamp1((s - 0.72) / 0.5));
+    const lift = inOut(clamp1((s - 0.5) / 0.26)) * 0.05;
+    const go = inOut(clamp1((s - 0.92) / 0.46));
     refs.current.forEach((o, k) => {
       if (!o) return;
       const a = at[k]!;
-      const under = k === w ? 0 : inOut(clamp1((s - 0.4 - k * 0.04) / 0.28));
+      const under = k === w ? 0 : inOut(clamp1((s - 0.58 - k * 0.04) / 0.28));
       const y = k === w ? lift : under * (0.046 - k * 0.0012);
       const p = a.p.clone().lerp(top.p, under);
       p.y = a.p.y + y;
@@ -583,7 +623,7 @@ function Sweep({ players, meIdx, sweep, trump, fx }: { players: OrScenePlayer[];
   );
 }
 
-const DECK_AT = new THREE.Vector3(0.35, TOP, 0.16);
+export const DECK_AT = new THREE.Vector3(0.35, TOP, 0.16);
 const PER_SLAB = 3;
 /** the card outline with round corners, lying flat once rotated (shape y -> -z, extruded up) */
 const DECK_SHAPE = (() => {
@@ -711,4 +751,4 @@ function Fan({ angle, seat, seats, count }: { angle: number; seat: number; seats
     </group>
   );
 }
-const FACE_DOWN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);
+export const FACE_DOWN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);

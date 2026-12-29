@@ -24,7 +24,8 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { useOrTable } from './useOrTable';
 import { OrCard, OrCardBack, cardLabel } from './OrCard';
 import { OrTurnPlaque } from './OrTurnPlaque';
-import { OrStartWheel } from './OrStartWheel';
+import { OrOpening, openingCards } from './OrOpening';
+import { OPENING } from './openingTime';
 import { OrRoundEnd } from './OrRoundEnd';
 import { BRASS, BRASS_BTN, BRASS_FRAME, CornerStars } from './brass';
 import { FbConfetti } from '../farbblitz/FbConfetti';
@@ -49,6 +50,15 @@ interface Props {
   onLeave: () => void;
 }
 
+/** seconds between two cards dealt to me, and one card's flight: as in Wolkenkurbel */
+const DEAL = { gap: 0.15, fly: 0.86 };
+type Curve = [number, number, number, number];
+const SOFT: Curve = [0.45, 0.05, 0.25, 1];
+/** off the pile, over the table in an arc, into the hand */
+const flight = (y0: number, y1: number, i: number) => ({
+  animate: { y: [y0, Math.min(y0, y1) - 78, y1] },
+  transition: { default: { duration: DEAL.fly, delay: i * DEAL.gap, ease: SOFT }, y: { duration: DEAL.fly, delay: i * DEAL.gap, times: [0, 0.36, 1], ease: [[0, 0, 0.4, 1], [0.45, 0, 0.2, 1]] as [Curve, Curve] } },
+});
 const BANNER_MS = 1500;
 /** pulled straight up out of the fan; from there the card on the 3D table takes over (OrScene handPose) */
 const PULLED = { opacity: 1, y: -118, scale: 1.1, rotate: 0, zIndex: 50, transition: { duration: 0.13, ease: [0.23, 1, 0.32, 1] as const, opacity: { delay: 0.6, duration: 0 }, zIndex: { duration: 0 } } };
@@ -84,22 +94,27 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     prepareTrack(victoryUrl);
     return startTrack(musicUrl, MUSIC_GAIN, 5);
   }, [over]);
-  // a new game: the wheel shows who deals first
+  // a new game: everyone draws a card, the highest one begins
   const holding = useHolding();
   const fresh = sceneReady && !holding && latest.seq === 0 && latest.round === 1;
-  const [wheel, setWheel] = useState(false);
+  const [opening, setOpening] = useState(false);
   // phones: the score card is folded into a small chip in the top left corner
   const [scoreOpen, setScoreOpen] = useState(false);
   useEffect(() => {
-    if (!fresh) return;
-    setWheel(true);
-    const id = setTimeout(() => setWheel(false), orakel.OR_ANIM.wheel);
-    return () => {
-      clearTimeout(id);
-      setWheel(false);
-    };
+    if (fresh) setOpening(true);
   }, [fresh]);
-  const live = !t.busy && !wheel && v.seq === latest.seq;
+  // it runs to its end, whatever the others already do
+  useEffect(() => {
+    if (!opening) return;
+    const id = setTimeout(() => setOpening(false), orakel.OR_ANIM.opening);
+    return () => clearTimeout(id);
+  }, [opening]);
+  // nothing gives away beforehand who it will be
+  const intro = opening || fresh || (!sceneReady && latest.seq === 0 && latest.round === 1);
+  // the one after the dealer bids and plays first
+  const first = (latest.dealer + 1) % latest.players.length;
+  const draw = useMemo(() => (opening ? { first, cards: openingCards(latest.players.map((p) => p.id), first, latest.trumpCard?.id ?? 0) } : null), [opening]); // eslint-disable-line react-hooks/exhaustive-deps
+  const live = !t.busy && !opening && v.seq === latest.seq;
   const myTurn = !!me && cur?.id === myId && v.phase !== 'gameOver';
   const canAct = live && myTurn && sentSeq !== latest.seq && sceneReady;
   const soonMine = t.busy && !!me && latest.players[latest.current]?.id === myId && latest.phase !== 'gameOver';
@@ -160,10 +175,10 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   }
   if (!canAct) status = '';
 
-  const plaqueWho = !t.busy && !wheel && v.phase !== 'gameOver' && cur ? { id: cur.id, name: cur.id === myId ? 'Du' : cur.name, sign: cur.sign } : null;
+  const plaqueWho = !t.busy && !intro && v.phase !== 'gameOver' && cur ? { id: cur.id, name: cur.id === myId ? 'Du' : cur.name, sign: cur.sign } : null;
 
-  // the hand is dealt once the table is there (and, in a new game, after the wheel)
-  const holdDeal = !sceneReady || wheel || fresh;
+  // the hand is dealt once the table is there (and, in a new game, after the opening draw)
+  const holdDeal = !sceneReady || opening || fresh;
   // a card leaves the hand when the table shows it, and not a moment earlier: the 3D table takes it over from here
   const onTable = new Set([...t.trick, ...(t.sweep?.plays ?? [])].filter((p) => p.player === myId).map((p) => p.card.id));
   const hand = holdDeal ? [] : v.hand.filter((c) => c.id !== pendingCard && !onTable.has(c.id));
@@ -172,6 +187,17 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   /** cards that have arrived in my hand (they don't wait their turn again) */
   const landed = useRef(new Set<string>());
   useEffect(() => landed.current.clear(), [t.dealKey]);
+  // each card is heard when it leaves the pile and when it reaches the hand
+  const [dealt, setDealt] = useState(-1);
+  const mineCount = hand.length + hidden;
+  useEffect(() => {
+    if (holdDeal || dealt === t.dealKey || !mineCount) return;
+    setDealt(t.dealKey);
+    for (let i = 0; i < mineCount; i++) {
+      orSound('ziehen', 1, 0.25, i * DEAL.gap);
+      orSound('legen', 0.28, 0, i * DEAL.gap + DEAL.fly - 0.06);
+    }
+  }, [holdDeal, dealt, t.dealKey, mineCount]);
   /** where card `i` of `n` starts: on the deck, seen from its place in the hand */
   const fromDeck = (i: number, n: number) => {
     const small = window.innerWidth <= 760;
@@ -180,7 +206,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     const at = deckAt.current ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.3 };
     const scale = 0.5;
     // cards are scaled around a point below them (transform-origin 50% 120%)
-    return { opacity: 0, scale, rotate: 8, x: at.x - (window.innerWidth / 2 + (i - (n - 1) / 2) * step), y: at.y - (window.innerHeight - 14 - h / 2) - 0.7 * h * (1 - scale) };
+    return { scale, rotate: -10, x: at.x - (window.innerWidth / 2 + (i - (n - 1) / 2) * step), y: at.y - (window.innerHeight - 14 - h / 2) - 0.7 * h * (1 - scale) };
   };
   const playable = new Set(canAct && v.phase === 'play' ? v.playable : []);
   const bidSum = v.players.reduce((a, p) => a + (p.bid ?? 0), 0);
@@ -199,7 +225,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   const standings = [...v.players].sort((a, b) => b.score - a.score);
   /** places are uncovered from the last to the first */
   const revealAt = (i: number) => 0.45 + (standings.length - 1 - i) * 0.4;
-  const dealerP = v.phase === 'gameOver' ? null : v.players[v.dealer];
+  const dealerP = intro || v.phase === 'gameOver' ? null : v.players[v.dealer];
 
   return (
     <div data-flat={FLAT_VIEW || undefined} className="or-game fixed inset-0 overflow-hidden [color:#e6ecff] [--glass:linear-gradient(180deg,_rgba(52,_44,_120,_0.34),_rgba(12,_10,_36,_0.58))] [--glass-line:rgba(233,_199,_123,_0.26)] [--glass-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.1),_0_24px_60px_-28px_rgba(0,_0,_0,_0.9)]" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
@@ -228,11 +254,12 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
               players={v.players.map((p) => ({ id: p.id, name: p.name, sign: p.sign, count: p.id === myId ? 0 : p.count, bid: p.bid, won: t.won[p.id] ?? 0 }))}
               lowest={v.sky === 'sonnenwende'}
               meIdx={Math.max(0, meIdx)}
-              current={t.busy || v.phase === 'gameOver' ? -1 : v.current}
-              dealer={v.dealer}
+              current={t.busy || intro || v.phase === 'gameOver' ? -1 : v.current}
+              dealer={intro ? -1 : v.dealer}
               trick={t.trick}
               sweep={t.sweep}
               deckAt={deckAt}
+              opening={draw}
               trumpCard={v.trumpCard}
               trump={v.trump}
               dealKey={t.dealKey}
@@ -373,18 +400,18 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
             const hit = p.bid !== null && p.tricks === p.bid;
             const over = p.bid !== null && p.tricks > p.bid;
             return (
-              <li key={p.id} className="or-score__row grid [grid-template-columns:minmax(0,_1fr)_minmax(96px,_auto)_50px] items-center gap-[4px] p-[8px] rounded-[10px] [transition:background_0.25s_ease,_box-shadow_0.25s_ease] data-[current]:[background:linear-gradient(90deg,_color-mix(in_srgb,_var(--sc)_26%,_transparent),_transparent)] data-[current]:[box-shadow:inset_3px_0_0_var(--sc)] max-[760px]:[flex:1_0_0] max-[760px]:min-w-[76px] max-[760px]:[grid-template-columns:auto_auto] max-[760px]:[grid-template-areas:'who_who'_'num_pts'] max-[760px]:gap-[2px_6px] max-[760px]:p-[6px]" data-current={(!t.busy && i === v.current && v.phase !== 'gameOver') || undefined} data-me={p.id === myId || undefined} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }}>
+              <li key={p.id} className="or-score__row grid [grid-template-columns:minmax(0,_1fr)_minmax(96px,_auto)_50px] items-center gap-[4px] p-[8px] rounded-[10px] [transition:background_0.25s_ease,_box-shadow_0.25s_ease] data-[current]:[background:linear-gradient(90deg,_color-mix(in_srgb,_var(--sc)_26%,_transparent),_transparent)] data-[current]:[box-shadow:inset_3px_0_0_var(--sc)] max-[760px]:[flex:1_0_0] max-[760px]:min-w-[76px] max-[760px]:[grid-template-columns:auto_auto] max-[760px]:[grid-template-areas:'who_who'_'num_pts'] max-[760px]:gap-[2px_6px] max-[760px]:p-[6px]" data-current={(!t.busy && !intro && i === v.current && v.phase !== 'gameOver') || undefined} data-me={p.id === myId || undefined} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }}>
                 <span className="flex items-center gap-[8px] min-w-[0] max-[760px]:[grid-area:who] max-[760px]:gap-[5px]">
                   <span className="or-score__sign [flex:none] grid [place-items:center] w-[26px] h-[26px] p-[4px] rounded-[50%] [background:rgba(6,_10,_28,_0.8)] [box-shadow:0_0_0_1px_var(--sc)] max-[760px]:w-[20px] max-[760px]:h-[20px] max-[760px]:p-[3px]">
                     <SignIcon sign={p.sign} />
                   </span>
                   <span className="or-score__name grid min-w-[0] [font:600_13px/1.2_var(--font-sans)] max-[760px]:text-[11px]">
                     <span className="truncate">{p.id === myId ? 'Du' : p.name}</span>
-                    {i === v.dealer && <em className="or-score__dealer">Geber</em>}
+                    {!intro && i === v.dealer && <em className="or-score__dealer">Geber</em>}
                   </span>
                 </span>
                 <span className="or-score__stars flex items-center justify-center gap-[6px] min-h-[22px] max-[760px]:[grid-area:num] max-[760px]:justify-start max-[760px]:gap-[4px]" data-state={p.bid === null ? undefined : over ? 'over' : hit ? 'hit' : 'under'} aria-label={p.bid === null ? 'noch keine Ansage' : `${p.tricks} von ${p.bid} Stichen`}>
-                  <BidStars bid={p.bid} tricks={p.tricks} asking={v.phase === 'bid' && i === v.current && !t.busy} />
+                  <BidStars bid={p.bid} tricks={p.tricks} asking={v.phase === 'bid' && i === v.current && !t.busy && !intro} />
                 </span>
                 <span className="text-center [font:600_14px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] font-[800] [color:#f6e7c1] max-[760px]:text-[12px] max-[760px]:text-left">
                   <NumberFlow value={p.score} />
@@ -471,11 +498,12 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   disabled={!ok}
                   aria-label="Verdeckte Karte ausspielen"
                   initial={fromDeck(i, hidden)}
-                  animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
+                  animate={{ x: 0, scale: 1, rotate: 0, ...(landed.current.has('blind') ? { y: 0 } : flight(fromDeck(i, hidden).y, 0, i).animate) }}
+                  onAnimationComplete={() => landed.current.add('blind')}
                   data-orcard="blind"
                   variants={{ gone: PULLED }}
                   exit="gone"
-                  transition={{ type: 'spring', duration: 0.6, bounce: 0.18, delay: i * 0.12 }}
+                  transition={landed.current.has('blind') ? { type: 'spring', duration: 0.5, bounce: 0.18 } : flight(0, 0, i).transition}
                   whileHover={ok ? { y: -18 } : undefined}
                   onClick={() => {
                     if (!ok) return;
@@ -502,12 +530,12 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   aria-label={cardLabel(c)}
                   style={{ zIndex: i }}
                   initial={fromDeck(i, fan.length)}
-                  animate={{ opacity: 1, x: 0, y: lift, scale: 1, rotate: rot }}
+                  animate={{ x: 0, scale: 1, rotate: rot, ...(landed.current.has(`${c.id}`) ? { y: lift } : flight(fromDeck(i, fan.length).y, lift, i).animate) }}
                   onAnimationComplete={() => landed.current.add(`${c.id}`)}
                   data-orcard={c.id}
                   variants={{ gone: PULLED }}
                   exit="gone"
-                  transition={{ type: 'spring', duration: 0.6, bounce: 0.18, delay: landed.current.has(`${c.id}`) ? 0 : i * 0.12 }}
+                  transition={landed.current.has(`${c.id}`) ? { type: 'spring', duration: 0.5, bounce: 0.18 } : flight(0, 0, i).transition}
                   whileHover={ok ? { y: lift - 36, rotate: 0, scale: 1.16, transition: { type: 'spring', duration: 0.35, bounce: 0.3 } } : undefined}
                   whileTap={ok ? { scale: 1.08 } : undefined}
                   onClick={() => {
@@ -517,7 +545,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   }}
                 >
                   <span className="block w-full h-full [transform:perspective(600px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] [transition:transform_0.12s_ease-out] motion-reduce:![transform:none]">
-                    <motion.span className="relative block w-full h-full [transform-style:preserve-3d]" style={{ transformPerspective: 700 }} initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: i * 0.12 + 0.28, duration: 0.45, ease: EASE_OUT }}>
+                    <motion.span className="relative block w-full h-full [transform-style:preserve-3d]" style={{ transformPerspective: 700 }} initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: i * DEAL.gap + DEAL.fly * 0.14, duration: DEAL.fly * 0.62, ease: [0.45, 0, 0.3, 1] }}>
                       <span className="absolute inset-0 [backface-visibility:hidden]">
                         <OrCard card={c} trump={!!v.trump && c.suit === v.trump} />
                       </span>
@@ -534,7 +562,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       )}
 
       <AnimatePresence>
-        {wheel && <OrStartWheel key="wheel" players={latest.players.map((p) => ({ id: p.id, sign: p.sign, name: p.id === myId ? 'Du' : p.name }))} dealer={latest.dealer} />}
+        {opening && <OrOpening key="opening" winner={{ name: nameOf(latest.players[first]!.id), sign: latest.players[first]!.sign }} after={(OPENING.from + (latest.players.length - 1) * OPENING.gap + OPENING.fly + OPENING.show) * 1000 + 150} />}
       </AnimatePresence>
 
       {/* ---- banner ---- */}

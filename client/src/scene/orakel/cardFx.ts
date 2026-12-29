@@ -1,11 +1,10 @@
-// What happens on the velvet when a card lands: sparks of its suit, a mark drawn around it, light threads between the
-// cards, a shock through the table. Three looks to choose from (`look.fx`).
+// What happens on the velvet when a card lands: its element (elements.ts), the sparks, leaves and drops that fly off it,
+// a shock through the table, the light and the dark.
 
 import * as THREE from 'three';
+import { Fire, Magic, Plant, Sun, Water, type Element } from './elements';
 
 export type FxKind = 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr';
-export type FxStyle = 'elemente' | 'sternbild' | 'wucht';
-export const look: { fx: FxStyle } = { fx: 'elemente' };
 
 export const KIND_COLOR: Record<FxKind, [string, string]> = {
   wald: ['#8fe06a', '#3f9a45'],
@@ -23,7 +22,7 @@ const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-red
 
 // ---------- pictures ----------
 const CELL = 128;
-/** 0 leaf, 1 star, 2 glowing dot, 3 flame, 4 smoke, 5 diamond, 6 ray, 7 splinter */
+/** 0 leaf, 1 star, 2 glowing dot, 3 flame, 4 smoke, 5 diamond, 6 ray, 7 drop of water */
 function atlas() {
   const c = document.createElement('canvas');
   c.width = CELL * 4;
@@ -118,12 +117,19 @@ function atlas() {
     x.fill();
   });
   at(7, () => {
-    x.fillStyle = '#fff';
+    // dark glass with a bright rim and a highlight: reads as water, also when it is tiny
+    const g = x.createRadialGradient(10, -14, 4, 0, 0, 50);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.3, 'rgba(150,205,255,.75)');
+    g.addColorStop(0.75, 'rgba(60,130,225,.6)');
+    g.addColorStop(1, 'rgba(215,240,255,1)');
+    x.fillStyle = g;
     x.beginPath();
-    x.moveTo(-10, -44);
-    x.lineTo(22, -10);
-    x.lineTo(6, 46);
-    x.lineTo(-20, 8);
+    x.moveTo(0, -56);
+    x.bezierCurveTo(14, -30, 40, -12, 40, 14);
+    x.bezierCurveTo(40, 38, 22, 52, 0, 52);
+    x.bezierCurveTo(-22, 52, -40, 38, -40, 14);
+    x.bezierCurveTo(-40, -12, -14, -30, 0, -56);
     x.fill();
   });
   const t = new THREE.CanvasTexture(c);
@@ -132,7 +138,7 @@ function atlas() {
 }
 
 /** the mark a card leaves on the cloth: white on nothing, coloured by the shader */
-function markArt(kind: FxKind | 'ring' | 'star') {
+function markArt(kind: 'orakel' | 'ring' | 'star') {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -169,78 +175,6 @@ function markArt(kind: FxKind | 'ring' | 'star') {
   if (kind === 'ring') {
     ring(0.86, 0.05);
     ring(0.78, 0.012, 0.7);
-  } else if (kind === 'star') {
-    ring(0.62, 0.014, 0.7);
-    turn(4, () => star(0, -0.62, 0.1));
-    turn(24, () => x.fillRect(-0.004, -0.72, 0.008, 0.05));
-  } else if (kind === 'wald') {
-    // two vines wind around each other
-    for (const s of [-1, 1]) {
-      x.lineWidth = 0.02;
-      x.beginPath();
-      for (let i = 0; i <= 240; i++) {
-        const a = (i / 240) * TAU;
-        const r = 0.76 + s * 0.05 * Math.sin(a * 9);
-        x.lineTo(Math.sin(a) * r, -Math.cos(a) * r);
-      }
-      x.stroke();
-    }
-    turn(18, (i) => {
-      x.translate(0, -0.76 + (i % 2 ? 0.1 : -0.1));
-      x.rotate(i % 2 ? 2.4 : 0.7);
-      x.beginPath();
-      x.moveTo(0, 0.075);
-      x.quadraticCurveTo(0.06, 0, 0, -0.085);
-      x.quadraticCurveTo(-0.06, 0, 0, 0.075);
-      x.fill();
-    });
-  } else if (kind === 'stern') {
-    const p = Array.from({ length: 11 }, (_, i) => {
-      const a = (i / 11) * TAU;
-      const r = 0.72 + 0.14 * Math.sin(i * 4.7);
-      return [Math.sin(a) * r, -Math.cos(a) * r] as const;
-    });
-    x.lineWidth = 0.009;
-    x.globalAlpha = 0.7;
-    x.beginPath();
-    p.forEach(([a, b]) => x.lineTo(a, b));
-    x.closePath();
-    x.stroke();
-    x.globalAlpha = 1;
-    p.forEach(([a, b], i) => star(a, b, i % 3 ? 0.06 : 0.11));
-  } else if (kind === 'feuer') {
-    // cracks of embers, thin towards the outside
-    turn(17, (i) => {
-      let a = 0;
-      let r = 0.5;
-      x.beginPath();
-      x.moveTo(0, -r);
-      const end = 0.74 + 0.2 * Math.abs(Math.sin(i * 3.1));
-      const pts: [number, number][] = [[0, r]];
-      while (r < end) {
-        r += 0.05;
-        a += Math.sin(i * 7.3 + r * 40) * 0.05;
-        pts.push([a, r]);
-      }
-      pts.forEach(([q, s], k) => {
-        if (!k) return;
-        x.lineWidth = 0.034 * (1 - k / pts.length) + 0.004;
-        x.beginPath();
-        x.moveTo(Math.sin(pts[k - 1]![0]) * pts[k - 1]![1], -Math.cos(pts[k - 1]![0]) * pts[k - 1]![1]);
-        x.lineTo(Math.sin(q) * s, -Math.cos(q) * s);
-        x.stroke();
-      });
-    });
-  } else if (kind === 'sonne') {
-    ring(0.6, 0.02);
-    turn(24, (i) => {
-      const l = i % 2 ? 0.76 : 0.94;
-      x.beginPath();
-      x.moveTo(-0.034, -0.65);
-      x.quadraticCurveTo(i % 2 ? 0 : 0.05, -(0.65 + l) / 2, 0, -l);
-      x.quadraticCurveTo(i % 2 ? 0 : 0.09, -(0.65 + l) / 2, 0.034, -0.65);
-      x.fill();
-    });
   } else if (kind === 'orakel') {
     ring(0.92, 0.012);
     ring(0.7, 0.012);
@@ -260,20 +194,6 @@ function markArt(kind: FxKind | 'ring' | 'star') {
         x.stroke();
         x.globalAlpha = 1;
       }
-  } else {
-    turn(16, (i) => {
-      x.beginPath();
-      x.moveTo(0, -(i % 2 ? 0.92 : 0.82));
-      x.lineTo(0.09, -0.72);
-      x.lineTo(0, -0.58);
-      x.lineTo(-0.09, -0.72);
-      if (i % 2) x.fill();
-      else {
-        x.lineWidth = 0.012;
-        x.closePath();
-        x.stroke();
-      }
-    });
   }
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 8;
@@ -281,7 +201,7 @@ function markArt(kind: FxKind | 'ring' | 'star') {
 }
 let sheet: THREE.Texture | null = null;
 const marks = new Map<string, THREE.Texture>();
-const mark = (k: FxKind | 'ring' | 'star') => {
+const mark = (k: 'orakel' | 'ring' | 'star') => {
   if (!marks.has(k)) marks.set(k, markArt(k));
   return marks.get(k)!;
 };
@@ -305,6 +225,7 @@ interface Spark {
   /** 1: shines (adds light), 0: covers */
   shine: number;
   alpha: number;
+  wet?: boolean;
 }
 interface Mark {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -315,13 +236,9 @@ interface Mark {
   wide: boolean;
   size: number;
 }
-interface Thread {
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  a: THREE.Vector3;
-  b: THREE.Vector3;
+interface Ghost {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   age: number;
-  /** when it was told to go out */
-  out: number;
 }
 
 const FLAT = `varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
@@ -336,7 +253,17 @@ export class CardFx {
   time = 0;
   private sparks: Spark[] = [];
   private marks: Mark[] = [];
-  private threads: Thread[] = [];
+  private ghosts: Ghost[] = [];
+  private elements = new Map<number, { el: Element; kind: FxKind; at: THREE.Vector3 }>();
+  /** went out, but still fading */
+  private old: Element[] = [];
+  /** one of each stays, unseen: its programs are ready before the first card is played */
+  private first: Element[] = [];
+  private seen = 0;
+  private trailed = 0;
+  /** the light the youngest element throws on the table */
+  private light = new THREE.PointLight('#ff9a40', 0, 0.9, 1.6);
+  private glow = { v: 0, to: 0 };
   private geo = new THREE.BufferGeometry();
   private buf = { p: new Float32Array(MAX * 3), c: new Float32Array(MAX * 4), d: new Float32Array(MAX * 4) };
   private pts: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
@@ -370,7 +297,13 @@ export class CardFx {
     this.pts.frustumCulled = false;
     this.pts.renderOrder = 6;
     this.group.add(this.pts);
-    (['wald', 'stern', 'feuer', 'sonne', 'orakel', 'narr', 'ring', 'star'] as const).forEach(mark);
+    mark('orakel');
+    mark('ring');
+    const down = new THREE.Vector3(0, top - 0.3, 0);
+    this.first = [new Fire(down, 1), new Water(down, 1), new Plant(down, 1), new Sun(down, 1), new Magic(down, 1, mark('orakel'), [new THREE.Vector3(0.1, top - 0.3, 0)])];
+    this.first.forEach((e) => this.group.add(e.group));
+    this.light.position.set(0, top + 0.12, 0);
+    this.group.add(this.light);
   }
   get textures() {
     return [sheet!, ...marks.values()];
@@ -382,7 +315,7 @@ export class CardFx {
     if (this.sparks.length >= MAX) this.sparks.shift();
     this.sparks.push({ v: new THREE.Vector3(), size: 0.02, grow: 0, rot: rnd(0, TAU), spin: 0, pic: 2, age: 0, life: 0.8, fall: 0, drag: 1.5, swirl: 0, mid: o.p, shine: 1, alpha: 1, ...o, col: new THREE.Color(o.col), to: new THREE.Color(o.to ?? o.col) });
   }
-  private mark(kind: FxKind | 'ring' | 'star', at: THREE.Vector3, size: number, life: number, col: string, col2: string, o: { wide?: boolean; spin?: number; grow?: number; shine?: number } = {}) {
+  private mark(kind: 'orakel' | 'ring' | 'star', at: THREE.Vector3, size: number, life: number, col: string, col2: string, o: { wide?: boolean; spin?: number; grow?: number; shine?: number } = {}) {
     const mat = new THREE.ShaderMaterial({
       uniforms: { map: { value: mark(kind) }, a: { value: new THREE.Color(col) }, b: { value: new THREE.Color(col2) }, open: { value: 0 }, fade: { value: 1 }, shine: { value: o.shine ?? 0.45 } },
       vertexShader: FLAT,
@@ -420,106 +353,110 @@ export class CardFx {
       for (let i = 0; i < Math.round(n * k); i++) f(rim(), i);
     };
     if (kind === 'wald') {
-      many(26, (p, i) => this.spark({ p, v: away(p, rnd(0.1, 0.34), rnd(0.25, 0.55)), pic: 0, size: rnd(0.016, 0.032), spin: rnd(-6, 6), life: rnd(1.1, 1.9), fall: 0.5, drag: 1.9, swirl: rnd(1.2, 2.6), mid: at, col: i % 3 ? c : '#d8e86a', to: d, shine: 0 }));
-      many(10, (p) => this.spark({ p, v: away(p, 0.1, 0.2), size: 0.01, life: rnd(0.8, 1.4), col: '#e4ff9c' }));
+      many(16, (p, i) => this.spark({ p, v: away(p, rnd(0.1, 0.3), rnd(0.25, 0.5)), pic: 0, size: rnd(0.013, 0.024), spin: rnd(-5, 5), life: rnd(1.1, 1.9), fall: 0.5, drag: 1.9, swirl: rnd(0.8, 1.8), mid: at, col: i % 3 ? c : '#d8e86a', to: d, shine: 0 }));
+      many(14, (p) => this.spark({ p, v: away(p, rnd(0.03, 0.12), rnd(0.08, 0.24)), size: rnd(0.004, 0.009), life: rnd(1.2, 2.2), drag: 1.6, swirl: 0.6, mid: at, col: '#f4ffb0', to: '#b4d84a' }));
     } else if (kind === 'stern') {
-      many(24, (p) => this.spark({ p, v: away(p, rnd(0.05, 0.4), rnd(0.12, 0.5)), pic: 1, size: rnd(0.012, 0.04), spin: rnd(-1.5, 1.5), life: rnd(0.7, 1.5), drag: 2.6, col: c, to: d }));
-      many(30, (p) => this.spark({ p, v: away(p, rnd(0.05, 0.3), rnd(0.05, 0.4)), size: rnd(0.004, 0.011), life: rnd(0.8, 1.8), drag: 2, col: '#fff', to: d }));
+      many(46, (p) => this.spark({ p, v: away(p, rnd(0.14, 0.46), rnd(0.4, 1)), pic: 7, size: rnd(0.006, 0.017), rot: rnd(-0.4, 0.4), life: rnd(0.6, 1.1), fall: 2.7, drag: 0.5, col: '#ffffff', to: '#bfe2ff', shine: 0.25, wet: true }));
+      many(12, (p) => this.spark({ p, v: away(p, rnd(0.1, 0.24), rnd(0.03, 0.1)), pic: 4, size: 0.03, grow: 0.07, life: rnd(0.4, 0.7), drag: 3, col: '#9fc8ee', shine: 0.1, alpha: 0.14 }));
     } else if (kind === 'feuer') {
-      many(34, (p) => this.spark({ p, v: away(p, rnd(0.0, 0.08), rnd(0.16, 0.42)), pic: 3, size: rnd(0.03, 0.062), grow: -0.03, rot: rnd(-0.25, 0.25), life: rnd(0.35, 0.8), drag: 0.6, col: '#ffa832', to: '#e02a08', shine: 0.5, alpha: 0.8 }));
-      many(24, (p) => this.spark({ p, v: away(p, rnd(0.05, 0.25), rnd(0.3, 0.8)), size: rnd(0.005, 0.012), life: rnd(0.8, 1.7), fall: -0.05, drag: 1.4, swirl: rnd(-2, 2), mid: at, col: c, to: d }));
-      many(6, (p) => this.spark({ p, v: away(p, 0.03, rnd(0.12, 0.22)), pic: 4, size: 0.05, grow: 0.09, life: 1.4, spin: 0.6, col: '#4a3a44', shine: 0, alpha: 0.35 }));
+      many(30, (p) => this.spark({ p, v: away(p, rnd(0.05, 0.25), rnd(0.35, 0.9)), size: rnd(0.004, 0.011), life: rnd(0.7, 1.6), fall: -0.05, drag: 1.3, swirl: rnd(-2.5, 2.5), mid: at, col: '#ffd27a', to: '#ff3a08' }));
+      many(8, (p) => this.spark({ p, v: away(p, 0.04, rnd(0.14, 0.26)), pic: 4, size: 0.05, grow: 0.1, life: 1.5, spin: 0.6, col: '#3a2c34', shine: 0, alpha: 0.4 }));
     } else if (kind === 'sonne') {
-      many(16, (p) => {
-        const v = away(p, rnd(0.25, 0.5), rnd(0.02, 0.1));
-        this.spark({ p, v, pic: 6, size: rnd(0.06, 0.11), rot: Math.atan2(v.x, -v.z), life: rnd(0.4, 0.75), drag: 3, col: c, to: d });
-      });
-      many(28, (p) => this.spark({ p, v: away(p, rnd(0.02, 0.18), rnd(0.12, 0.4)), size: rnd(0.006, 0.016), life: rnd(1, 2.1), fall: -0.03, drag: 1.7, swirl: 0.8, mid: at, col: '#fff3c0', to: d }));
+      many(30, (p) => this.spark({ p, v: away(p, rnd(0.02, 0.2), rnd(0.14, 0.42)), size: rnd(0.004, 0.013), life: rnd(1, 2.3), fall: -0.03, drag: 1.7, swirl: 0.8, mid: at, col: '#fff3c0', to: d }));
     } else if (kind === 'orakel') {
-      for (let i = 0; i < 46 * k; i++) {
+      for (let i = 0; i < 34 * k; i++) {
         const a = rnd(0, TAU);
-        const r = rnd(0.1, 0.24);
-        this.spark({ p: new THREE.Vector3(at.x + Math.sin(a) * r, this.top + rnd(0, 0.03), at.z + Math.cos(a) * r), v: new THREE.Vector3(0, rnd(0.12, 0.5), 0), pic: i % 4 ? 2 : 1, size: i % 4 ? rnd(0.006, 0.016) : rnd(0.02, 0.04), life: rnd(0.9, 2), drag: 0.8, swirl: rnd(3, 6), mid: at, col: i % 5 ? c : '#fff', to: d });
+        const r = rnd(0.08, 0.14);
+        const v = rnd(0.25, 0.9);
+        this.spark({ p: new THREE.Vector3(at.x + Math.sin(a) * r, this.top + 0.01, at.z + Math.cos(a) * r), v: new THREE.Vector3(Math.sin(a) * v, rnd(0.08, 0.7), Math.cos(a) * v), pic: i % 4 ? 2 : 1, size: i % 4 ? rnd(0.005, 0.014) : rnd(0.018, 0.034), life: rnd(0.6, 1.6), drag: 2.6, swirl: rnd(1, 3), mid: at, col: i % 5 ? c : '#fff', to: d });
       }
     } else {
-      many(34, (p, i) => this.spark({ p, v: away(p, rnd(0.12, 0.4), rnd(0.35, 0.8)), pic: 5, size: rnd(0.014, 0.027), spin: rnd(-9, 9), life: rnd(0.9, 1.6), fall: 1.1, drag: 1.4, col: [c, d, '#ffd76a', '#b58bff'][i % 4]!, shine: 0 }));
-      many(9, (p) => this.spark({ p, v: away(p, 0.12, 0.1), pic: 4, size: 0.05, grow: 0.12, life: 0.8, col: '#e7c8ff', shine: 0.2, alpha: 0.5 }));
+      // hardly anything: a breath of dust on the side it slipped away from
+      many(7, (p) => this.spark({ p, v: away(p, rnd(0.05, 0.12), 0.04), pic: 4, size: 0.03, grow: 0.07, life: 0.7, drag: 2, col: '#b9b4d8', shine: 0.1, alpha: 0.26 }));
     }
   }
 
   // ---------- what the table calls ----------
-  /** a card in flight leaves a little of its suit behind */
+  /** a card in flight already carries its element */
   trail(kind: FxKind, p: THREE.Vector3) {
-    if (Math.random() > 0.7) return;
+    // so many a second, however fast the pictures come
+    if (kind === 'narr' || this.time - this.trailed < 1 / (kind === 'feuer' ? 34 : 42)) return;
+    this.trailed = this.time;
     const [c, d] = KIND_COLOR[kind];
-    const at = p.clone().add(new THREE.Vector3(rnd(-0.04, 0.04), rnd(-0.01, 0.01), rnd(-0.05, 0.05)));
-    const pic = look.fx === 'elemente' ? { wald: 0, stern: 1, feuer: 3, sonne: 2, orakel: 1, narr: 5 }[kind] : 2;
-    this.spark({ p: at, v: new THREE.Vector3(rnd(-0.03, 0.03), rnd(-0.04, 0.04), rnd(-0.03, 0.03)), pic, size: pic === 2 ? rnd(0.006, 0.014) : rnd(0.012, 0.022), spin: pic === 3 ? 0 : rnd(-3, 3), rot: pic === 3 ? 0 : rnd(0, TAU), life: rnd(0.4, 0.8), fall: kind === 'wald' ? 0.2 : 0, col: c, to: d, shine: pic === 0 || pic === 5 ? 0 : 1 });
+    const at = p.clone().add(new THREE.Vector3(rnd(-0.045, 0.045), rnd(-0.01, 0.01), rnd(-0.06, 0.06)));
+    const pic = { wald: 0, stern: 7, feuer: 3, sonne: 2, orakel: 1 }[kind];
+    const size = { wald: [0.01, 0.018], stern: [0.005, 0.01], feuer: [0.014, 0.026], sonne: [0.005, 0.012], orakel: [0.01, 0.02] }[kind] as [number, number];
+    this.spark({ p: at, v: new THREE.Vector3(rnd(-0.03, 0.03), kind === 'feuer' ? rnd(0.05, 0.16) : rnd(-0.04, 0.04), rnd(-0.03, 0.03)), pic, size: rnd(...size), spin: kind === 'wald' ? rnd(-3, 3) : 0, rot: kind === 'feuer' || kind === 'stern' ? 0 : rnd(0, TAU), grow: kind === 'feuer' ? -0.03 : 0, life: rnd(0.3, 0.7), fall: { wald: 0.25, stern: 1.6, feuer: 0, sonne: 0, orakel: 0 }[kind], col: kind === 'stern' ? '#ffffff' : c, to: kind === 'feuer' ? '#d3200a' : d, shine: { wald: 0, stern: 0.25, feuer: 0.6, sonne: 1, orakel: 1 }[kind] });
   }
-  /** a card has landed; `trumps`: it is trump and beats what lies there; `before`: the card it joins */
-  land(kind: FxKind, at: THREE.Vector3, o: { trumps?: boolean; before?: THREE.Vector3 | null } = {}) {
-    const [c, d] = KIND_COLOR[kind];
-    const big = kind === 'orakel' ? 1.6 : o.trumps ? 1.35 : 1;
-    if (kind === 'orakel') {
-      this.darkFor = 1.5;
-      this.mark('orakel', at, 0.52, 2.8, c, d, { spin: 0.35, wide: true });
-    }
-    if (look.fx === 'elemente') {
-      this.burst(kind, at, big);
-      if (kind !== 'orakel') this.mark(kind, at, 0.27 * (o.trumps ? 1.25 : 1), 2.1, c, d, { spin: kind === 'sonne' ? 0.4 : 0.06, shine: 0.45 });
-      this.shock = { t: this.time, at: at.clone(), power: kind === 'orakel' ? 0.7 : o.trumps ? 0.35 : 0 };
-    } else if (look.fx === 'sternbild') {
-      this.mark('star', at, 0.25, 1.8, '#fff2c8', d, { spin: 0.15 });
-      for (let i = 0; i < 22 * big; i++) {
-        const a = rnd(0, TAU);
-        this.spark({ p: new THREE.Vector3(at.x + Math.sin(a) * 0.07, this.top + 0.004, at.z + Math.cos(a) * 0.08), v: new THREE.Vector3(Math.sin(a) * rnd(0.03, 0.16), rnd(0.06, 0.26), Math.cos(a) * rnd(0.03, 0.16)), pic: i % 4 ? 2 : 1, size: i % 4 ? rnd(0.004, 0.01) : rnd(0.018, 0.034), life: rnd(1, 2.2), drag: 2, col: i % 2 ? '#fff2c8' : c, to: d });
-      }
-      if (o.before) this.thread(o.before, at, c);
-    } else {
-      this.mark('ring', at, 0.62 * big, 0.55, '#fff6dc', c, { grow: 1, wide: true });
-      this.mark('ring', at, 0.4 * big, 0.75, c, d, { grow: 1, wide: true });
-      for (let i = 0; i < 26 * big; i++) {
-        const a = rnd(0, TAU);
-        const q = new THREE.Vector3(at.x + Math.sin(a) * 0.075, this.top + 0.006, at.z + Math.cos(a) * 0.09);
-        this.spark({ p: q, v: new THREE.Vector3(Math.sin(a) * rnd(0.3, 0.7), rnd(0.02, 0.1), Math.cos(a) * rnd(0.3, 0.7)), pic: 4, size: rnd(0.025, 0.05), grow: 0.08, life: rnd(0.45, 0.9), drag: 4.2, spin: rnd(-1, 1), col: '#8f84c4', shine: 0, alpha: 0.32 });
-        this.spark({ p: q.clone(), v: new THREE.Vector3(Math.sin(a) * rnd(0.2, 0.6), rnd(0.35, 1), Math.cos(a) * rnd(0.2, 0.6)), pic: 7, size: rnd(0.008, 0.02), spin: rnd(-12, 12), life: rnd(0.6, 1.1), fall: 2.4, drag: 0.8, col: c, to: d, shine: 0.6 });
-      }
-      this.shock = { t: this.time, at: at.clone(), power: kind === 'orakel' ? 1.5 : o.trumps ? 1.15 : 0.7 };
+  /** the Orakel hangs above the table and draws everything towards it */
+  gather(p: THREE.Vector3) {
+    this.darkFor = 0.3;
+    for (let i = 0; i < 3; i++) {
+      const a = rnd(0, TAU);
+      const r = rnd(0.16, 0.34);
+      const life = rnd(0.25, 0.42);
+      const at = new THREE.Vector3(p.x + Math.sin(a) * r, p.y + rnd(-0.14, 0.05), p.z + Math.cos(a) * r);
+      this.spark({ p: at, v: p.clone().sub(at).divideScalar(life), drag: 0, pic: i ? 2 : 1, size: i ? rnd(0.004, 0.011) : rnd(0.014, 0.024), grow: -0.012, life, swirl: 3, mid: p, col: '#e2c4ff', to: '#ffffff' });
     }
   }
-  /** a thread of light grows from card to card */
-  private thread(a: THREE.Vector3, b: THREE.Vector3, col: string) {
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { col: { value: new THREE.Color(col) }, open: { value: 0 }, fade: { value: 1 }, t: { value: 0 } },
-      vertexShader: FLAT,
-      fragmentShader: `uniform vec3 col; uniform float open, fade, t; varying vec2 u;
-        void main(){ float y = abs(u.y - .5) * 2.; float core = smoothstep(.2, .0, y), halo = pow(1. - y, 3.) * .4; float run = smoothstep(.16, 0., abs(fract(u.x - t * .7) - .5)); float v = (core * (.75 + run) + halo) * step(u.x, open) * fade; gl_FragColor = vec4(mix(col, vec3(1.), core * .7) * v, 0.);
-          #include <colorspace_fragment>
-        }`,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneFactor,
-    });
-    const m = new THREE.Mesh(this.plane, mat);
-    m.rotation.order = 'YXZ';
-    m.rotation.set(-Math.PI / 2, Math.atan2(-(b.z - a.z), b.x - a.x), 0);
-    m.position.set((a.x + b.x) / 2, this.top + 0.007, (a.z + b.z) / 2);
-    m.scale.set(Math.hypot(b.x - a.x, b.z - a.z), 0.022, 1);
+  /** a pale image stays behind where a card has just been */
+  ghost(o: THREE.Object3D, geo: THREE.BufferGeometry, map: THREE.Texture) {
+    if (this.still) return;
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.4, depthWrite: false }));
+    m.position.copy(o.position);
+    m.quaternion.copy(o.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2));
+    m.scale.copy(o.scale);
     m.renderOrder = 5;
     this.group.add(m);
-    this.threads.push({ mesh: m, a, b, age: 0, out: -1 });
+    this.ghosts.push({ mesh: m, age: 0 });
+  }
+  /** card `id` has landed; `trumps`: it is trump and beats what lies there; `others`: where the other cards lie */
+  land(id: number, kind: FxKind, at: THREE.Vector3, o: { trumps?: boolean; others?: THREE.Vector3[] } = {}) {
+    const [c, d] = KIND_COLOR[kind];
+    const power = o.trumps ? 1.28 : 1;
+    this.burst(kind, at, kind === 'orakel' ? 1.5 : power);
+    if (kind === 'orakel') {
+      this.darkFor = 1.3;
+      this.mark('ring', at, 0.95, 0.6, '#fff6ff', c, { grow: 1, wide: true });
+      this.mark('ring', at, 0.62, 0.85, c, d, { grow: 1, wide: true });
+    } else if (o.trumps) this.mark('ring', at, 0.55, 0.55, '#fff6dc', c, { grow: 1, wide: true });
+    this.shock = { t: this.time, at: at.clone(), power: kind === 'orakel' ? 1.5 : o.trumps ? 0.55 : 0 };
+    if (kind === 'narr') return;
+    const el = kind === 'feuer' ? new Fire(at, power) : kind === 'stern' ? new Water(at, power) : kind === 'wald' ? new Plant(at, power) : kind === 'sonne' ? new Sun(at, power) : new Magic(at, 1, mark('orakel'), o.others ?? []);
+    this.group.add(el.group);
+    this.elements.set(id, { el, kind, at });
+    this.shine(kind, at, power);
+  }
+  private shine(kind: FxKind, at: THREE.Vector3, k: number) {
+    this.light.color.set({ wald: '#a8f06a', stern: '#5aa8ff', feuer: '#ff7a22', sonne: '#ffc24a', orakel: '#9a4dff', narr: '#ffffff' }[kind]);
+    this.light.position.set(at.x, this.top + 0.13, at.z);
+    this.glow = { v: { wald: 0.1, stern: 0.22, feuer: 0.75, sonne: 0.34, orakel: 1.3, narr: 0 }[kind] * k, to: { wald: 0.02, stern: 0.05, feuer: 0.3, sonne: 0.12, orakel: 0.35, narr: 0 }[kind] };
   }
   /** the card that takes the trick */
-  win(kind: FxKind, at: THREE.Vector3) {
+  win(id: number, kind: FxKind, at: THREE.Vector3) {
     const [c, d] = KIND_COLOR[kind];
-    this.threads.forEach((t) => (t.out = t.age + 0.45));
+    // the winner's element rises once more, the others die down before it
+    this.elements.forEach((e, k) => (k === id ? e.el.flare() : e.el.leave()));
+    this.burst(kind, at, 0.6);
+    this.shine(kind, at, 1);
     this.mark('ring', at, 0.34, 0.8, '#fff2c8', c, { grow: 1, wide: true });
     for (let i = 0; i < 30; i++) {
       const a = rnd(0, TAU);
       this.spark({ p: new THREE.Vector3(at.x + Math.sin(a) * 0.06, this.top + 0.02, at.z + Math.cos(a) * 0.085), v: new THREE.Vector3(Math.sin(a) * rnd(0.04, 0.2), rnd(0.15, 0.5), Math.cos(a) * rnd(0.04, 0.2)), pic: i % 3 ? 2 : 1, size: i % 3 ? rnd(0.005, 0.012) : rnd(0.018, 0.034), life: rnd(0.8, 1.5), drag: 1.8, col: '#ffeeb4', to: d });
     }
+  }
+  /** the highest card of the opening draw */
+  begins(at: THREE.Vector3) {
+    this.burst('sonne', at, 1.2);
+    this.mark('ring', at, 0.42, 0.9, '#fff2c8', '#e0a93c', { grow: 1, wide: true });
+    this.shine('sonne', at, 0.7);
+    this.glow.to = 0;
+  }
+  /** the trick is taken up */
+  over() {
+    this.elements.forEach((e) => (e.el.leave(), this.old.push(e.el)));
+    this.elements.clear();
+    this.glow.to = 0;
   }
   /** gold dust behind the trick on its way to its new owner */
   comet(p: THREE.Vector3) {
@@ -532,6 +469,17 @@ export class CardFx {
     if (!power || far < 0.02) return 0;
     const u = (this.time - t - far * 0.16) / 0.26;
     return u > 0 && u < 1 ? Math.sin(u * Math.PI) * 0.026 * power * Math.max(0, 1 - far * 0.9) : 0;
+  }
+  /** a Narr ducks away from every blow: how far, and to where */
+  duck(p: THREE.Vector3): [number, number] {
+    const { t, at, power } = this.shock;
+    const x = p.x - at.x;
+    const z = p.z - at.z;
+    const far = Math.hypot(x, z);
+    const u = (this.time - t - far * 0.1) / 0.7;
+    if (!power || far < 0.02 || u < 0 || u > 1) return [0, 0];
+    const v = Math.sin(Math.PI * u ** 0.45) * 0.045 * Math.min(1.2, power);
+    return [(x / far) * v, (z / far) * v];
   }
   /** -1..1: the camera feels the blow */
   shake(): [number, number] {
@@ -548,6 +496,7 @@ export class CardFx {
     const { p, c, d } = this.buf;
     const col = new THREE.Color();
     let n = 0;
+    this.live(dt);
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const s = this.sparks[i]!;
       s.age += dt;
@@ -566,6 +515,13 @@ export class CardFx {
         s.p.z = s.mid.z + x * Math.sin(a) + z * Math.cos(a);
       }
       if (s.p.y < this.top + 0.003) {
+        // a drop is gone where it falls, and the puddle feels it
+        if (s.wet) {
+          const pool = [...this.elements.values()].find((e) => e.kind === 'stern' && Math.hypot(e.at.x - s.p.x, e.at.z - s.p.z) < 0.17);
+          if (pool && Math.random() < 0.4) (pool.el as Water).ripple(s.p.x - pool.at.x, s.p.z - pool.at.z, Math.min(0.7, s.size * 40));
+          this.sparks.splice(i, 1);
+          continue;
+        }
         s.p.y = this.top + 0.003;
         s.v.multiplyScalar(0.4);
         s.v.y = 0;
@@ -597,30 +553,54 @@ export class CardFx {
       m.mesh.rotation.z += m.spin * dt;
       return true;
     });
-    this.threads = this.threads.filter((t) => {
-      t.age += dt;
-      const q = t.mesh.material.uniforms;
-      const gone = t.out > 0 ? (t.age - t.out) / 0.35 : 0;
-      if (gone >= 1 || t.age > 60) {
-        this.group.remove(t.mesh);
-        t.mesh.material.dispose();
-        return false;
-      }
-      q.open!.value = 1 - (1 - Math.min(1, t.age / 0.4)) ** 3;
-      q.fade!.value = 1 - Math.max(0, gone);
-      q.t!.value = t.age;
-      return true;
+    this.ghosts = this.ghosts.filter((g) => {
+      g.age += dt;
+      g.mesh.material.opacity = 0.4 * (1 - g.age / 0.32);
+      if (g.age < 0.32) return true;
+      this.group.remove(g.mesh);
+      g.mesh.material.dispose();
+      return false;
     });
   }
-  /** the table was cleared without a winner (a new game) */
-  clear() {
-    this.threads.forEach((t) => (t.out = Math.max(0.001, t.age)));
+  /** the elements that lie on the table, and what comes off them all the time */
+  private live(dt: number) {
+    if (this.first.length && this.seen++ < 12) this.first.forEach((e) => e.tick(0.03));
+    else this.first.forEach((e) => (e.group.visible = false));
+    this.glow.v += (this.glow.to - this.glow.v) * (1 - Math.exp(-dt * 3.2));
+    this.light.intensity = this.glow.v * (1 + 0.12 * Math.sin(this.time * 19) + 0.09 * Math.sin(this.time * 31));
+    this.elements.forEach((e) => {
+      e.el.tick(dt);
+      if (e.el.gone >= 0) return;
+      const [c, d] = KIND_COLOR[e.kind];
+      const some = (perSecond: number) => Math.random() < perSecond * dt;
+      const rim = () => {
+        const s = Math.random() < 0.6;
+        return new THREE.Vector3(e.at.x + (s ? (Math.random() < 0.5 ? -1 : 1) * 0.057 : rnd(-0.05, 0.05)), this.top + 0.01, e.at.z + (s ? rnd(-0.08, 0.08) : (Math.random() < 0.5 ? -1 : 1) * 0.085));
+      };
+      if (e.kind === 'feuer') {
+        if (some(13)) this.spark({ p: rim(), v: new THREE.Vector3(rnd(-0.03, 0.03), rnd(0.12, 0.34), rnd(-0.05, 0.01)), size: rnd(0.003, 0.007), life: rnd(0.6, 1.3), drag: 0.7, swirl: rnd(-1.5, 1.5), mid: e.at, col: '#ffc25a', to: '#ff3a08' });
+        if (some(2.4)) this.spark({ p: rim(), v: new THREE.Vector3(0, 0.12, 0), pic: 4, size: 0.03, grow: 0.06, life: 1.6, spin: 0.5, drag: 0.4, col: '#34283a', shine: 0, alpha: 0.24 });
+      } else if (e.kind === 'stern') {
+        if (some(2.2)) (e.el as Water).ripple(rnd(-0.1, 0.1), rnd(-0.12, 0.12), rnd(0.15, 0.4));
+      } else if (e.kind === 'wald') {
+        if (some(3)) this.spark({ p: rim(), v: new THREE.Vector3(rnd(-0.03, 0.03), rnd(0.03, 0.08), rnd(-0.03, 0.03)), size: rnd(0.003, 0.006), life: 2, drag: 0.4, swirl: 0.3, mid: e.at, col: '#f4ffb0', to: '#9ccc3a' });
+      } else if (e.kind === 'sonne') {
+        if (some(9)) this.spark({ p: rim(), v: new THREE.Vector3(rnd(-0.02, 0.02), rnd(0.05, 0.13), rnd(-0.02, 0.02)), size: rnd(0.003, 0.008), life: rnd(1, 1.9), drag: 0.3, col: '#fff0b8', to: d });
+      } else if (some(12)) this.spark({ p: rim(), v: new THREE.Vector3(0, rnd(0.12, 0.4), 0), pic: Math.random() < 0.3 ? 1 : 2, size: rnd(0.004, 0.014), life: rnd(0.6, 1.2), drag: 0.5, swirl: 4, mid: e.at, col: c, to: d });
+    });
+    this.old = this.old.filter((e) => {
+      if (e.tick(dt)) return true;
+      this.group.remove(e.group);
+      e.dispose();
+      return false;
+    });
   }
   dispose() {
     this.geo.dispose();
     this.pts.material.dispose();
     this.plane.dispose();
     this.marks.forEach((m) => m.mesh.material.dispose());
-    this.threads.forEach((t) => t.mesh.material.dispose());
+    [...this.first, ...this.old, ...[...this.elements.values()].map((e) => e.el)].forEach((e) => e.dispose());
+    this.ghosts.forEach((g) => g.mesh.material.dispose());
   }
 }

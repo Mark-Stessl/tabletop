@@ -115,8 +115,7 @@ export function useOrTable(game: View, events: GameEvent[], eventsSeq: number): 
     });
     if (e) {
       // drawing, landing and gathering cards are heard where they happen (scene/orakel)
-      if (e.type === 'dealt') for (let i = 0; i < Math.min(14, e.count * 3); i++) orSound('geben', 0.75, Math.sin(i * 2.1) * 0.5, i * 0.075);
-      else if (e.type === 'scored') orSound('punkte');
+      if (e.type === 'scored') orSound('punkte');
       else if (e.type === 'trumpMoved') orSound('sonne', 0.7);
     }
     timer.current = setTimeout(() => {
