@@ -4,13 +4,14 @@ import { audioOut, getVolumes } from './sound';
 import { load } from './track';
 
 export type OrSoundName = Baked | Small;
-type Baked = 'ziehen' | 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr' | 'stich' | 'ansage' | 'stein' | 'treffer' | 'daneben' | 'himmel' | 'schnuppe';
+type Baked = 'ziehen' | 'mischen' | 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr' | 'stich' | 'ansage' | 'stein' | 'treffer' | 'daneben' | 'himmel' | 'schnuppe';
 type Small = 'legen' | 'dran';
 
 const FILES = import.meta.glob<string>('./orakel/*[0-9].mp3', { query: '?url', import: 'default', eager: true });
 const urlsOf = (n: string) => Object.keys(FILES).filter((k) => k.startsWith(`./orakel/${n}`)).map((k) => FILES[k]!);
 const BAKED: Record<Baked, { urls: string[]; gain: number }> = {
   ziehen: { urls: urlsOf('ziehen'), gain: 1 },
+  mischen: { urls: urlsOf('mischen'), gain: 1 },
   wald: { urls: urlsOf('wald'), gain: 0.95 },
   stern: { urls: urlsOf('stern'), gain: 0.9 },
   feuer: { urls: urlsOf('feuer'), gain: 0.72 },

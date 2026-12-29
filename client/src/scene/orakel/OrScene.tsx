@@ -16,6 +16,7 @@ import { SUIT_COLOR } from '../../ui/orakel/OrIcons';
 import { cardBack, cardFace } from './cardArt';
 import { CardFx, type FxKind } from './cardFx';
 import { Opening, type OpeningDraw } from './Opening';
+import { MIX, OPENING } from '../../ui/orakel/openingTime';
 import { BidStones, Medal, mirrorRoom } from './jewels';
 import { Candles, Orb, Piles } from './tableLife';
 import { tableTop } from './tableTop';
@@ -55,6 +56,8 @@ export interface OrSceneProps {
   star?: boolean;
   /** before the first round: everyone draws a card, the highest one begins */
   opening?: OpeningDraw | null;
+  /** nothing has been dealt yet: all cards lie in the pile */
+  whole?: boolean;
   onReady?: () => void;
 }
 
@@ -106,10 +109,10 @@ export function OrScene(props: OrSceneProps) {
         ))}
         <Table players={props.players} meIdx={props.meIdx} current={props.current} dealer={props.dealer} />
         <Chairs n={props.players.length} meIdx={props.meIdx} />
-        <Deck players={props.players.length} round={props.round} trumpCard={props.opening ? null : props.trumpCard} dealKey={props.dealKey} />
+        <Deck players={props.players.length} round={props.whole ? 0 : props.round} trumpCard={props.whole ? null : props.trumpCard} dealKey={props.dealKey} mix={!!props.opening} />
         {props.opening && <Opening draw={props.opening} fx={fx} poses={props.opening.cards.map((_, i) => ({ ...flat(seatPos(seatAngle(i, meIdx, n), 0.235), 0), p: seatPos(seatAngle(i, meIdx, n), 0.235).setY(TOP + 0.001) }))} />}
         {props.deckAt && <DeckProbe at={props.deckAt} />}
-        {!props.opening && <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />}
+        {!props.whole && <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />}
         <Trick players={players} meIdx={meIdx} trick={props.trick} trump={props.trump} lowest={!!props.lowest} fx={fx} />
         {sweep && <Sweep key={sweep.key} players={players} meIdx={meIdx} sweep={sweep} trump={props.trump} star={!!props.star} fx={fx} />}
         <SceneReady onReady={props.onReady} />
@@ -708,7 +711,33 @@ const edgeDark = new THREE.MeshStandardMaterial({ color: '#d3c4a0', roughness: 0
 /** small fixed offsets per slab of the pile, so it looks hand-squared, not machine-cut */
 const jitter = (i: number): [number, number, number] => [Math.sin(i * 12.9898) * 0.0016, Math.sin(i * 78.233) * 0.0014, Math.sin(i * 37.719) * 0.035];
 
-function Deck({ players, round, trumpCard, dealKey }: { players: number; round: number; trumpCard: Card | null; dealKey: number }) {
+/** the pile is halved and the halves fall into each other, twice. Where slab `a` of `n` is after `s` seconds; `y` in slabs */
+function mixed(a: number, n: number, s: number): { x: number; y: number; tilt: number } {
+  const half = Math.ceil(n / 2);
+  let i = a;
+  for (let pass = 0; ; pass++) {
+    const u = s - pass * MIX.pass;
+    if (u <= 0 || pass >= MIX.times) return { x: 0, y: i, tilt: 0 };
+    const right = i >= half;
+    const low = right ? i - half : i;
+    const to = right ? 2 * low + 1 : 2 * low;
+    if (u >= MIX.pass) {
+      i = to;
+      continue;
+    }
+    const out = inOut(clamp1(u / 0.3));
+    const fall = clamp1((u - MIX.from - to * MIX.gap) / MIX.fall);
+    const back = inOut(fall);
+    const side = (right ? 1 : -1) * CARD_W * 0.56;
+    return {
+      x: side * out * (1 - back),
+      y: i + (low - i) * out + (to - low) * back + Math.sin(Math.PI * out) * 1.5 * (right ? 1 : 0) + Math.sin(Math.PI * fall) * 5,
+      tilt: (right ? 1 : -1) * 0.3 * Math.sin(Math.PI * Math.min(1, out * (1 - back * 0.5))) * (out < 1 ? out : 1 - back),
+    };
+  }
+}
+
+function Deck({ players, round, trumpCard, dealKey, mix }: { players: number; round: number; trumpCard: Card | null; dealKey: number; mix?: boolean }) {
   const left = Math.max(0, orakel.DECK_SIZE - players * round);
   const h = Math.max(0.002, left * 0.0006);
   const back = useMemo(() => cardBack(), []);
@@ -727,6 +756,34 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
   useEffect(() => () => geo.dispose(), [geo]);
   const capMat = useMemo(() => new THREE.MeshStandardMaterial({ map: back, roughness: 0.6 }), [back]);
   const top = slabs > 0 ? jitter(slabs - 1) : [0, 0, 0];
+  const lie = useRef<(THREE.Group | null)[]>([]);
+  const cap = useRef<THREE.Mesh>(null);
+  // by the clock, like the opening draw it belongs to
+  const from = useRef(0);
+  const heard = useRef(false);
+  useEffect(() => {
+    from.current = mix ? performance.now() : 0;
+    heard.current = false;
+  }, [mix]);
+  useFrame(() => {
+    if (!from.current) return;
+    const s = (performance.now() - from.current) / 1000 - OPENING.mix;
+    if (s < 0) return;
+    if (!heard.current) {
+      heard.current = true;
+      orSound('mischen', 1, 0.3);
+    }
+    const busy = s < MIX.pass * MIX.times;
+    if (cap.current) cap.current.visible = !busy;
+    lie.current.forEach((o, i) => {
+      if (!o || i >= slabs) return;
+      const [dx, dz, r] = jitter(i);
+      const m = busy ? mixed(i, slabs, s) : { x: 0, y: i, tilt: 0 };
+      o.position.set(dx + m.x, sh * m.y, dz);
+      o.rotation.set(0, r, m.tilt);
+    });
+    if (!busy) from.current = 0;
+  });
   return (
     <group>
       {left > 0 && (
@@ -734,12 +791,12 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
           {Array.from({ length: slabs }, (_, i) => {
             const [dx, dz, r] = jitter(i);
             return (
-              <group key={i} position={[dx, sh * i, dz]} rotation-y={r}>
+              <group key={i} ref={(o) => void (lie.current[i] = o)} position={[dx, sh * i, dz]} rotation-y={r}>
                 <mesh geometry={geo} rotation-x={-Math.PI / 2} material={[capMat, i % 2 ? edgeDark : edgeLight]} castShadow={i === 0} receiveShadow />
               </group>
             );
           })}
-          <mesh position={[top[0], h + 0.0002, top[1]]} rotation={[-Math.PI / 2, 0, top[2]]}>
+          <mesh ref={cap} position={[top[0], h + 0.0002, top[1]]} rotation={[-Math.PI / 2, 0, top[2]]}>
             <planeGeometry args={[CARD_W, CARD_H]} />
             <meshStandardMaterial map={back} roughness={0.55} transparent alphaTest={0.5} />
           </mesh>

@@ -95,7 +95,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   const start = latest.seq === 0 && latest.round === 1;
   // the draw has been shown; the first player may still be thinking
   const [opened, setOpened] = useState(false);
-  const fresh = sceneReady && !holding && start && !opened;
+  const fresh = start && !opened;
   useEffect(() => {
     if (!start) setOpened(false);
   }, [start]);
@@ -103,8 +103,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   // phones: the score card is folded into a small chip in the top left corner
   const [scoreOpen, setScoreOpen] = useState(false);
   useEffect(() => {
-    if (fresh) setOpening(true);
-  }, [fresh]);
+    if (fresh && sceneReady && !holding) setOpening(true);
+  }, [fresh, sceneReady, holding]);
   // it runs to its end, whatever the others already do
   useEffect(() => {
     if (!opening) return;
@@ -115,7 +115,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     return () => clearTimeout(id);
   }, [opening]);
   // nothing gives away beforehand who it will be
-  const intro = opening || fresh || (!sceneReady && start);
+  const intro = opening || fresh;
   // the one after the dealer bids and plays first
   const first = (latest.dealer + 1) % latest.players.length;
   const draw = useMemo(() => (opening ? { first, cards: openingCards(latest.players.map((p) => p.id), first, latest.trumpCard?.id ?? 0) } : null), [opening]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -183,7 +183,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   const plaqueWho = !t.busy && !intro && v.phase !== 'gameOver' && cur ? { id: cur.id, name: cur.id === myId ? 'Du' : cur.name, sign: cur.sign } : null;
 
   // the hand is dealt once the table is there (and, in a new game, after the opening draw)
-  const holdDeal = !sceneReady || opening || fresh || !!t.sky;
+  const holdDeal = !sceneReady || intro || !!t.sky;
   // a card leaves the hand when the table shows it, and not a moment earlier: the 3D table takes it over from here
   const onTable = new Set([...t.trick, ...(t.sweep?.plays ?? [])].filter((p) => p.player === myId).map((p) => p.card.id));
   const hand = holdDeal ? [] : v.hand.filter((c) => c.id !== pendingCard && !onTable.has(c.id));
@@ -266,6 +266,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
               sweep={t.sweep}
               deckAt={deckAt}
               opening={draw}
+              whole={intro}
               trumpCard={v.trumpCard}
               trump={v.trump}
               dealKey={t.dealKey}

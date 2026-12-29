@@ -78,8 +78,8 @@ export const OR_ANIM = {
   scored: 4200,
   /** the sign over a round shows itself before the cards are dealt */
   sky: 3900,
-  /** everyone draws a card: the highest one begins */
-  opening: 5000,
+  /** everyone draws a card, the highest one begins, and the cards are mixed again */
+  opening: 7100,
 };
 
 export interface RoundResult {
