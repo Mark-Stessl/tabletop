@@ -111,7 +111,6 @@ export function useOrTable(game: View, events: GameEvent[], eventsSeq: number): 
       else if (e.type === 'dealt') play('orDeal');
       else if (e.type === 'trickWon') play('orTrick');
       else if (e.type === 'scored') play('orScore');
-      else if (e.type === 'gameOver') play('orOver');
       if (e.type === 'trickWon') ms += HOLD.trickWon;
       if (e.type === 'scored') ms += HOLD.scored;
     }

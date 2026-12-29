@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.116` · 2026-12-29 · Orakel: 🟢 **Neu** · „Nachtorakel“ läuft im Spiel und „Sternenaufgang“ am Siegerpodium
+
+- `v1.70.115` · 2026-12-29 · Mensch: 🟢 **Neu** · „Kurs auf Sieg“ spielt jetzt am Siegerpodium
+
+
 - `v1.70.114` · 2026-12-28 · Flutwacht: 🔴 **Fix** · Eine Sechs auf der Möwe gibt zwei weitere Würfe, Häfen und Ziele im Kartenbild sitzen richtig
 
 - `v1.70.113` · 2026-12-28 · Alle: 🔴 **Fix** · Würfel im Startwurf sind immer dreidimensional, Zahlen stehen überall gerade
