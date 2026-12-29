@@ -9,15 +9,15 @@ import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { orakel } from '@tabletop/shared';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { orSound, prepareOrSounds } from '../../audio/orakelSound';
 import { SUIT_COLOR } from '../../ui/orakel/OrIcons';
-import { cardBack, cardFace, medallion } from './cardArt';
+import { cardBack, cardFace } from './cardArt';
 import { CardFx, type FxKind } from './cardFx';
 import { Opening, type OpeningDraw } from './Opening';
-import { BidStones, Candles, Orb, Piles } from './tableLife';
+import { BidStones, Medal, mirrorRoom } from './jewels';
+import { Candles, Orb, Piles } from './tableLife';
 import { tableTop } from './tableTop';
 import towerUrl from './models/tower.glb?url';
 
@@ -99,7 +99,7 @@ export function OrScene(props: OrSceneProps) {
         {players.map((p, i) => (
           <group key={p.id}>
             <Piles angle={seatAngle(i, meIdx, n)} mine={i === meIdx} n={(p.won ?? 0) - (sweep?.winner === p.id ? 1 : 0)} at={pilePose} back={cardBack()} />
-            <BidStones angle={seatAngle(i, meIdx, n)} mine={i === meIdx} bid={p.bid ?? null} won={p.won ?? 0} top={TOP} />
+            <BidStones angle={seatAngle(i, meIdx, n)} mine={i === meIdx} bid={p.bid ?? null} won={p.won ?? 0} top={TOP} clear={DECK_AT} />
           </group>
         ))}
         <Table players={props.players} meIdx={props.meIdx} current={props.current} dealer={props.dealer} />
@@ -252,7 +252,7 @@ function Table({ players, meIdx, current, dealer }: { players: OrScenePlayer[]; 
       <mesh geometry={t.tw_table!.geometry} material={tableMat} castShadow receiveShadow />
       <Velvet />
       {players.map((p, i) => (
-        <Seat key={p.id} sign={p.sign} angle={seatAngle(i, meIdx, n)} active={i === current} dealer={i === dealer} />
+        <Medal key={p.id} sign={p.sign} at={seatPos(seatAngle(i, meIdx, n), 0.535).setY(TOP)} side={new THREE.Vector3(-Math.cos(seatAngle(i, meIdx, n)), 0, -Math.sin(seatAngle(i, meIdx, n)))} active={i === current} dealer={i === dealer} />
       ))}
     </group>
   );
@@ -262,27 +262,20 @@ function Table({ players, meIdx, current, dealer }: { players: OrScenePlayer[]; 
 function Velvet() {
   const { gl } = useThree();
   const { map, bump, surface } = tableTop();
-  // something for the brass to mirror; the rest of the tower keeps its own light
-  const env = useMemo(() => {
-    const maker = new THREE.PMREMGenerator(gl);
-    const target = maker.fromScene(new RoomEnvironment(), 0.04);
-    maker.dispose();
-    return target;
-  }, [gl]);
-  useEffect(() => () => env.dispose(), [env]);
+  const env = mirrorRoom(gl);
   return (
     <group>
       <mesh position={[0, TABLE_Y + 0.00095, 0]} rotation-x={-Math.PI / 2} receiveShadow>
         <circleGeometry args={[0.806, 96]} />
-        <meshPhysicalMaterial map={map} bumpMap={bump} bumpScale={1.6} roughnessMap={surface} metalnessMap={surface} roughness={1} metalness={1} envMap={env.texture} envMapIntensity={0.38} sheen={0.5} sheenColor="#3f52d8" sheenRoughness={0.45} />
+        <meshPhysicalMaterial map={map} bumpMap={bump} bumpScale={1.6} roughnessMap={surface} metalnessMap={surface} roughness={1} metalness={1} envMap={env} envMapIntensity={0.38} sheen={0.5} sheenColor="#3f52d8" sheenRoughness={0.45} />
       </mesh>
       <mesh position={[0, 0.73, 0]} rotation-x={Math.PI / 2} castShadow receiveShadow>
         <torusGeometry args={[0.826, 0.036, 12, 128]} />
-        <meshStandardMaterial color="#3a1e14" roughness={0.42} envMap={env.texture} envMapIntensity={0.3} />
+        <meshStandardMaterial color="#3a1e14" roughness={0.42} envMap={env} envMapIntensity={0.3} />
       </mesh>
       <mesh position={[0, 0.752, 0]} rotation-x={Math.PI / 2}>
         <torusGeometry args={[0.806, 0.0055, 8, 128]} />
-        <meshStandardMaterial color="#d9a850" metalness={1} roughness={0.3} envMap={env.texture} envMapIntensity={0.7} />
+        <meshStandardMaterial color="#d9a850" metalness={1} roughness={0.3} envMap={env} envMapIntensity={0.7} />
       </mesh>
     </group>
   );
@@ -298,34 +291,6 @@ function Chairs({ n, meIdx }: { n: number; meIdx: number }) {
         const p = seatPos(a, 1.12);
         return <mesh key={i} geometry={t.tw_chair!.geometry} material={chairMat} position={[p.x, 0, p.z]} rotation-y={-a} castShadow receiveShadow />;
       })}
-    </group>
-  );
-}
-
-/** a sky-sign medallion on the table at each seat; it glows while that player is up */
-function Seat({ sign, angle, active, dealer }: { sign: string; angle: number; active: boolean; dealer: boolean }) {
-  const tex = useMemo(() => medallion(sign), [sign]);
-  const glow = useRef<THREE.MeshBasicMaterial>(null);
-  const pos = seatPos(angle, 0.675);
-  useFrame(({ clock }) => {
-    if (glow.current) glow.current.opacity = active ? 0.45 + Math.sin(clock.elapsedTime * 3.2) * 0.25 : THREE.MathUtils.lerp(glow.current.opacity, 0, 0.1);
-  });
-  return (
-    <group>
-      <mesh position={[pos.x, TABLE_Y + 0.001, pos.z]} rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[0.07, 40]} />
-        <meshBasicMaterial ref={glow} color="#ffe2a0" transparent opacity={0} depthWrite={false} toneMapped={false} />
-      </mesh>
-      <mesh position={[pos.x, TABLE_Y + 0.0015, pos.z]} rotation-x={-Math.PI / 2} rotation-z={angle}>
-        <circleGeometry args={[0.045, 40]} />
-        <meshStandardMaterial map={tex} roughness={0.5} metalness={0.2} />
-      </mesh>
-      {dealer && (
-        <mesh position={[pos.x * 0.86, TABLE_Y + 0.002, pos.z * 0.86]} rotation-x={-Math.PI / 2}>
-          <ringGeometry args={[0.012, 0.018, 24]} />
-          <meshBasicMaterial color="#e9c77b" toneMapped={false} />
-        </mesh>
-      )}
     </group>
   );
 }
@@ -411,16 +376,73 @@ function fanPose(a: number, k: number, n: number): Pose {
 /** the card of a fan that gets played: any of them, but always the same one for the same card */
 const pick = (id: number, n: number) => (id * 7 + 3) % Math.max(1, n);
 
-/** my card, exactly where it is on screen right now: it leaves the hand and comes onto the table */
-function handPose(camera: THREE.Camera, box: DOMRect, view: DOMRect, faceDown: boolean): Pose {
+/** my card in the hand as it is this very moment: its middle, its real height and how far it is tilted */
+function inHand(el: HTMLElement) {
+  const box = el.getBoundingClientRect();
+  const m = new DOMMatrix(getComputedStyle(el).transform);
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2, h: el.offsetHeight * Math.hypot(m.a, m.b), rot: Math.atan2(m.b, m.a) };
+}
+/** the CSS matrix that lays a box of `w` x `h` onto four points of the screen (top left, top right, bottom right, bottom left) */
+function onto(w: number, h: number, [a, b, c, d]: (readonly [number, number])[]) {
+  const dx1 = b![0] - c![0];
+  const dx2 = d![0] - c![0];
+  const dy1 = b![1] - c![1];
+  const dy2 = d![1] - c![1];
+  const sx = a![0] - b![0] + c![0] - d![0];
+  const sy = a![1] - b![1] + c![1] - d![1];
+  const n = dx1 * dy2 - dx2 * dy1 || 1e-9;
+  const g = (sx * dy2 - dx2 * sy) / n;
+  const k = (dx1 * sy - sx * dy1) / n;
+  const m = [(b![0] - a![0] + g * b![0]) / w, (b![1] - a![1] + g * b![1]) / w, 0, g / w, (d![0] - a![0] + k * d![0]) / h, (d![1] - a![1] + k * d![1]) / h, 0, k / h, 0, 0, 1, 0, a![0], a![1], 0, 1];
+  return `matrix3d(${m.map((x) => x.toFixed(9)).join(',')})`;
+}
+/**
+ * The card on screen and the card on the table are drawn differently, and a sudden change between the two is seen. So the
+ * picture from the hand lies exactly on the real card, tilts with it, and melts into it once it is clear of the hand.
+ */
+class Veil {
+  private el: HTMLElement;
+  private w: number;
+  private h: number;
+  private v = new THREE.Vector3();
+  private w3 = new THREE.Vector3();
+  private side = 0;
+  constructor(from: HTMLElement) {
+    this.w = from.offsetWidth;
+    this.h = from.offsetHeight;
+    this.el = from.cloneNode(true) as HTMLElement;
+    this.el.removeAttribute('data-orcard');
+    this.el.removeAttribute('data-playable');
+    this.el.setAttribute('aria-hidden', 'true');
+    Object.assign(this.el.style, { position: 'fixed', left: '0', top: '0', margin: '0', width: `${from.offsetWidth}px`, height: `${this.h}px`, transformOrigin: '0 0', transition: 'none', animation: 'none', pointerEvents: 'none', zIndex: '9' });
+    (from.closest('.or-game') ?? document.body).appendChild(this.el);
+  }
+  /** lays itself over the card `o`; `u` 0..1 how far it has melted */
+  follow(o: THREE.Object3D, camera: THREE.Camera, view: DOMRect, u: number) {
+    const at = (x: number, z: number) => {
+      this.v.set((x * CARD_W) / 2, 0, (z * CARD_H) / 2).applyQuaternion(o.quaternion).multiplyScalar(o.scale.x).add(o.position).project(camera);
+      return [view.left + ((this.v.x + 1) / 2) * view.width, view.top + ((1 - this.v.y) / 2) * view.height] as const;
+    };
+    // a face-down card is turned over, its left is on the right
+    const l = this.v.set(0, 1, 0).applyQuaternion(o.quaternion).dot(this.w3.setFromMatrixColumn(camera.matrixWorld, 2)) < 0 ? 1 : -1;
+    this.side ||= l;
+    this.el.style.transform = onto(this.w, this.h, [at(l, -1), at(-l, -1), at(-l, 1), at(l, 1)]);
+    // once it has turned over, its other side is to be seen
+    this.el.style.opacity = l === this.side ? String(1 - u) : '0';
+  }
+  drop() {
+    this.el.remove();
+  }
+}
+function handPose(camera: THREE.Camera, at: { x: number; y: number; h: number; rot: number }, view: DOMRect, faceDown: boolean): Pose {
   const c = camera as THREE.PerspectiveCamera;
   const tan = Math.tan((c.fov * Math.PI) / 360);
-  const d = (CARD_H * TRICK_SCALE * view.height) / (2 * tan * box.height);
-  const x = ((box.left + box.width / 2 - view.left) / view.width) * 2 - 1;
-  const y = 1 - ((box.top + box.height / 2 - view.top) / view.height) * 2;
+  const d = (CARD_H * TRICK_SCALE * view.height) / (2 * tan * at.h);
+  const x = ((at.x - view.left) / view.width) * 2 - 1;
+  const y = 1 - ((at.y - view.top) / view.height) * 2;
   const p = new THREE.Vector3(x * tan * c.aspect * d, y * tan * d, -d).applyMatrix4(c.matrixWorld);
   const back = new THREE.Vector3(0, 0, faceDown ? -1 : 1).applyQuaternion(c.quaternion);
-  return { p, q: facing(back, new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion)), s: TRICK_SCALE };
+  return { p, q: facing(back, new THREE.Vector3(Math.sin(at.rot), Math.cos(at.rot), 0).applyQuaternion(c.quaternion)), s: TRICK_SCALE };
 }
 
 /** where won tricks are stacked: beside the player's medallion, one across the other */
@@ -456,12 +478,14 @@ function Flying({ from, to, ms, delay = 0, arc = 0.12, way, children, onStart, o
       return;
     }
     // the Orakel rises over its place, hangs there and then comes down fast
-    const k = way === 'slam' ? inOut(clamp1(u / 0.46)) : way === 'duck' ? ease(clamp1(u / 0.6)) : inOut(u) * 0.55 + ease(u) * 0.45;
-    const h = way === 'slam' ? (u < 0.88 ? ease(clamp1(u / 0.5)) * 0.24 + Math.max(0, u - 0.5) * 0.06 : (1 - ((u - 0.88) / 0.12) ** 2) * 0.263) : Math.sin(k * Math.PI) * arc;
+    const k = way === 'slam' ? inOut(clamp1(u / 0.46)) : way === 'duck' ? ease(clamp1(u / 0.6)) : 1 - (1 - u ** 1.3) ** 3;
+    const h = way === 'slam' ? (u < 0.88 ? ease(clamp1(u / 0.5)) * 0.24 + Math.max(0, u - 0.5) * 0.06 : (1 - ((u - 0.88) / 0.12) ** 2) * 0.263) : Math.sin(Math.PI * k ** 1.5) * arc;
     o.visible = true;
     o.position.lerpVectors(a.p, to.p, k);
     o.position.y += h;
-    o.quaternion.slerpQuaternions(a.q, to.q, clamp1(k * 1.12));
+    // it keeps facing the way it was held at first and lies down on the way
+    const lie = clamp1((k - 0.04) / 0.86);
+    o.quaternion.slerpQuaternions(a.q, to.q, way ? clamp1(k * 1.12) : lie * lie * (3 - 2 * lie));
     o.scale.setScalar(a.s + (to.s - a.s) * k);
     if (way === 'slam') {
       const up = u < 0.88 ? ease(clamp1(u / 0.5)) : 1 - (u - 0.88) / 0.12;
@@ -501,6 +525,16 @@ const trickPose = (a: number, k: number, c: Card) => {
 function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrScenePlayer[]; meIdx: number; trick: Play[]; trump: orakel.Suit | null; lowest: boolean; fx: CardFx }) {
   const n = players.length;
   const { camera, gl } = useThree();
+  const veils = useRef(new Map<number, Veil>());
+  const puffs = useRef(new Map<number, number>());
+  const unveil = (id: number) => {
+    veils.current.get(id)?.drop();
+    veils.current.delete(id);
+  };
+  useEffect(() => {
+    const all = veils.current;
+    return () => all.forEach((x) => x.drop());
+  }, []);
   return (
     <group>
       {trick.map((p, k) => {
@@ -510,14 +544,14 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
         const mine = i === meIdx;
         const kind = kindOf(p.card);
         const way = kind === 'orakel' ? 'slam' : kind === 'narr' ? 'duck' : undefined;
-        let puff = 0;
         const pan = to.p.x * 1.6;
         const from = () => {
           if (!mine) return fanPose(a, pick(p.card.id, (players[i]?.count ?? 0) + 1), (players[i]?.count ?? 0) + 1);
           // the card in the hand has just been pulled up: take over exactly there
-          const el = document.querySelector<HTMLElement>(`[data-orcard="${p.card.id}"], [data-orcard="blind"][data-gone]`);
+          const el = document.querySelector<HTMLElement>(`[data-orcard="${p.card.id}"], [data-orcard="blind"]`);
           if (!el) return { ...fanPose(a, 0, 1), s: TRICK_SCALE };
-          const pose = handPose(camera, el.getBoundingClientRect(), gl.domElement.getBoundingClientRect(), el.dataset.orcard === 'blind');
+          const pose = handPose(camera, inHand(el), gl.domElement.getBoundingClientRect(), el.dataset.orcard === 'blind');
+          veils.current.set(p.card.id, new Veil(el));
           el.style.visibility = 'hidden';
           return pose;
         };
@@ -526,9 +560,8 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
             key={p.card.id}
             from={from}
             to={to}
-            ms={way === 'slam' ? 1000 : way === 'duck' ? 560 : 470}
-            delay={mine ? 130 : 0}
-            arc={mine ? 0.02 : 0.1}
+            ms={way === 'slam' ? 1000 : way === 'duck' ? 640 : mine ? 640 : 600}
+            arc={mine ? 0.045 : 0.1}
             way={way}
             onStart={() => {
               orSound('ziehen', mine ? 1 : 0.7, pan);
@@ -536,13 +569,18 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
               if (way) orSound(kind, 1, pan, way === 'slam' ? 0.6 : 0.16);
             }}
             onFly={(o, u) => {
+              const melt = way === 'slam' ? (u - 0.2) / 0.16 : (u - 0.36) / 0.24;
+              const soft = clamp1(melt);
+              if (melt < 1) veils.current.get(p.card.id)?.follow(o, camera, gl.domElement.getBoundingClientRect(), soft * soft * (3 - 2 * soft));
+              else unveil(p.card.id);
               if (way === 'slam' && u > 0.4 && u < 0.88) fx.gather(o.position);
-              else if (way === 'duck' && u > puff) {
-                puff = u + 0.13;
+              else if (way === 'duck' && u > (puffs.current.get(p.card.id) ?? 0)) {
+                puffs.current.set(p.card.id, u + 0.13);
                 fx.ghost(o, CARD_GEO, cardFace(p.card));
               } else fx.trail(kind, o.position);
             }}
             onLand={() => {
+              unveil(p.card.id);
               const before = trick.slice(0, k);
               const trumps = !!trump && p.card.suit === trump && k > 0 && orakel.trickWinner([...before, p], trump, lowest) === k;
               fx.land(p.card.id, kind, to.p, { trumps, others: before.map((b, j) => trickPose(seatAngle(players.findIndex((x) => x.id === b.player), meIdx, n), j, b.card).p) });
@@ -591,7 +629,8 @@ function Sweep({ players, meIdx, sweep, trump, fx }: { players: OrScenePlayer[];
       lifted.current = true;
       fx.over();
     }
-    if (s > 0.62 && said.current === 1) {
+    // the stack in the sound lies down after 0.80 s
+    if (s > 0.58 && said.current === 1) {
       said.current = 2;
       orSound('stich', 1, top.p.x);
     }

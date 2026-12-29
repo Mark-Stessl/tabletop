@@ -66,11 +66,11 @@ export const OR_ANIM = {
   dealBase: 700,
   trump: 900,
   bid: 320,
-  play: 480,
+  play: 680,
   /** an Orakel hangs over the table before it comes down */
   oracle: 1150,
   /** a Narr ducks away first */
-  fool: 640,
+  fool: 760,
   trick: 1350,
   scored: 3600,
   /** everyone draws a card: the highest one begins */

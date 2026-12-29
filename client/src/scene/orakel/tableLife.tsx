@@ -1,5 +1,5 @@
 // What makes Orakel's table a lived-in place: the crystal ball that takes on the colour of trump, candles between the
-// seats, the tricks everyone has taken and the stones for what they said they would take.
+// seats and the tricks everyone has taken.
 
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -144,31 +144,6 @@ export function Piles({ angle, mine, n, at, back }: { angle: number; mine: boole
             </mesh>
           </group>
         );
-      })}
-    </group>
-  );
-}
-
-const STONE = new THREE.CylinderGeometry(0.0155, 0.0185, 0.009, 6);
-const dull = new THREE.MeshStandardMaterial({ color: '#8d97dc', roughness: 0.4, emissive: '#3a45a0', emissiveIntensity: 0.5 });
-const lit = new THREE.MeshStandardMaterial({ color: '#ffcf5c', roughness: 0.25, metalness: 0.3, emissive: '#ff9a1f', emissiveIntensity: 0.75 });
-const over = new THREE.MeshStandardMaterial({ color: '#ff5a4a', roughness: 0.3, emissive: '#d11a10', emissiveIntensity: 0.8 });
-/** one stone for each trick announced; it lights up when the trick is taken, one too many is red */
-export function BidStones({ angle, mine, bid, won, top }: { angle: number; mine: boolean; bid: number | null; won: number; top: number }) {
-  const refs = useRef<(THREE.Mesh | null)[]>([]);
-  const n = bid === null ? 0 : Math.max(bid, won);
-  useFrame((_, dt) => {
-    refs.current.forEach((o) => o && o.scale.setScalar(o.scale.x + (1 - o.scale.x) * (1 - Math.exp(-dt * 9))));
-  });
-  const r = mine ? 0.3 : 0.45;
-  const row = Math.min(n, 7);
-  return (
-    <group>
-      {Array.from({ length: n }, (_, k) => {
-        const line = Math.floor(k / 7);
-        const x = ((k % 7) - (Math.min(row, n - line * 7) - 1) / 2) * 0.043 - (mine ? 0.4 : 0);
-        const q = r + line * 0.038;
-        return <mesh key={`${k}:${k < won ? (k >= bid! ? 'o' : 'w') : ''}`} ref={(o) => void (refs.current[k] = o)} geometry={STONE} material={k < won ? (k >= bid! ? over : lit) : dull} scale={k < won ? 2 : 0.4} position={[-Math.sin(angle) * q + Math.cos(angle) * x, top + 0.0035, Math.cos(angle) * q + Math.sin(angle) * x]} rotation-y={-angle} castShadow />;
       })}
     </group>
   );

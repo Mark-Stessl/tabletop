@@ -28,6 +28,31 @@ function bubble(put: (i: number, y: number, pan: number) => void, t: number, hz:
 /** the card itself touching the cloth, below everything that follows */
 const card = (k: ReturnType<typeof kit>, v = 0.5) => k.knock(0.004, [[150, 2.2, 0.7], [260, 2, 0.5], [520, 2, 0.3], [1500, 1.5, 0.12]], v, 1.6, 0, 0.1);
 
+/** Wolkenkurbel's cards: paper that sticks and slips, then the edge springs off the thumb */
+const wurf = (() => {
+  const src = readFileSync(new URL('../../client/public/wolkenkurbel/dice.js', import.meta.url), 'utf8');
+  const box: Record<string, any> = { Math, Float32Array, Object, console, performance, setTimeout };
+  box.window = box;
+  runInNewContext(`${src};this.__w = typeof wkWurf === 'undefined' ? window.wkWurf : wkWurf;`, box);
+  return box.__w as { draw(name: string, sr: number): ArrayLike<number> };
+})();
+/** lays `src` into `out` at `t`: slower by `rate`, without what lies above `high` */
+function add(out: Stereo, src: ArrayLike<number>, t: number, v: number, { rate = 1, high = 20000, pan = 0 } = {}) {
+  const o = Math.round(t * SR);
+  const c = 1 - Math.exp((-TAU * high) / SR);
+  let a = 0;
+  let b = 0;
+  for (let i = 0; ; i++) {
+    const x = i * rate;
+    const j = Math.floor(x);
+    if (j + 1 >= src.length || o + i >= out[0].length) break;
+    a += c * (src[j]! + (src[j + 1]! - src[j]!) * (x - j) - a);
+    b += c * (a - b);
+    out[0][o + i]! += b * v * (0.8 - pan * 0.5);
+    out[1][o + i]! += b * v * (0.8 + pan * 0.5);
+  }
+}
+
 const MAKE: Record<string, (take: number) => Stereo> = {
   /** it catches with a thump of air, roars up, then only crackles */
   feuer(take) {
@@ -97,15 +122,27 @@ const MAKE: Record<string, (take: number) => Stereo> = {
   },
   /** a card from the pile: the very sound of Wolkenkurbel */
   ziehen() {
-    const src = readFileSync(new URL('../../client/public/wolkenkurbel/dice.js', import.meta.url), 'utf8');
-    const box: Record<string, any> = { Math, Float32Array, Object, console, performance, setTimeout };
-    box.window = box;
-    runInNewContext(`${src};this.__w = typeof wkWurf === 'undefined' ? window.wkWurf : wkWurf;`, box);
-    const d = Float32Array.from(box.__w.draw('zupfen', SR) as ArrayLike<number>, (x) => x * 0.36);
+    const d = Float32Array.from(wurf.draw('zupfen', SR), (x) => x * 0.36);
     return [d, d];
   },
+  /** a trick is taken: the cards slip together one after another, glide over the velvet and lie down as one small stack (at 0.80).
+   * Made of the same touches as the drawing of a card; no steady hiss, nothing sharp between 2 and 5 kHz */
+  stich(take) {
+    const k = kit(1.3, 131 + take);
+    k.wind(0.3, 0.52, (u) => 0.2 * Math.sin(Math.PI * u ** 0.8) ** 2, (u) => 260 + 260 * Math.sin(Math.PI * u));
+    k.knock(0.8, [[112, 2, 0.8], [196, 2, 0.6], [342, 1.8, 0.32], [610, 1.5, 0.12]], 0.42, 1.9, 0, 0.12);
+    const under: Stereo = [new Float32Array(1.3 * SR), new Float32Array(1.3 * SR)];
+    for (let i = 0; i < 3; i++) add(under, wurf.draw('zupfen', SR), 0.01 + i * 0.085 + k.R(0, 0.012), 0.46 - i * 0.07, { rate: 0.86 + i * 0.05, high: 5200, pan: (i - 1) * 0.3 });
+    // the stack comes down: one card for the ear, the others just behind it
+    add(under, wurf.draw('zupfen', SR), 0.8 - 0.125 / 0.78, 0.7, { rate: 0.78, high: 4600 });
+    add(under, wurf.draw('zupfen', SR), 0.8 - 0.1 / 0.84, 0.3, { rate: 0.84, high: 4200, pan: 0.2 });
+    const out = k.mix({ T: 0, gap: 0, hall: 0.3, lift: 0.95, loud: 0.3, under });
+    // every take as loud as the others
+    const top = out.reduce((a, c) => c.reduce((m, x) => Math.max(m, Math.abs(x)), a), 1e-6);
+    return out.map((c) => c.map((x) => (x * 0.2) / top)) as Stereo;
+  },
 };
-const TAKES: Record<string, number> = { ziehen: 5 };
+const TAKES: Record<string, number> = { ziehen: 5, stich: 3 };
 const only = process.argv.slice(2);
 const dir = new URL('../../client/src/audio/orakel/', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 mkdirSync(dir, { recursive: true });

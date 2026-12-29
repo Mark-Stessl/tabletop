@@ -4,8 +4,8 @@ import { audioOut, getVolumes } from './sound';
 import { load } from './track';
 
 export type OrSoundName = Baked | Small;
-type Baked = 'ziehen' | 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr';
-type Small = 'legen' | 'stich' | 'dran' | 'punkte';
+type Baked = 'ziehen' | 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr' | 'stich';
+type Small = 'legen' | 'dran' | 'punkte';
 
 const FILES = import.meta.glob<string>('./orakel/*[0-9].mp3', { query: '?url', import: 'default', eager: true });
 const urlsOf = (n: string) => Object.keys(FILES).filter((k) => k.startsWith(`./orakel/${n}`)).map((k) => FILES[k]!);
@@ -17,6 +17,7 @@ const BAKED: Record<Baked, { urls: string[]; gain: number }> = {
   sonne: { urls: urlsOf('sonne'), gain: 0.72 },
   orakel: { urls: urlsOf('orakel'), gain: 0.85 },
   narr: { urls: urlsOf('narr'), gain: 0.85 },
+  stich: { urls: urlsOf('stich'), gain: 1 },
 };
 const ready = new Map<string, AudioBuffer>();
 
@@ -99,13 +100,6 @@ const land = (d: Buf, sr: number, at: number, loud = 1) => {
 };
 const KINDS: Record<Small, Kind> = {
   legen: [0.4, 0.25, 0.35, (d, sr) => land(d, sr, 0.09)],
-  // the cards are raked together and pushed over the velvet
-  stich: [1.0, 0.27, 0.35, (d, sr) => {
-    for (let k = 0; k < 3; k++) sweep(d, sr, k * 0.055, 0.13, 0.55, 4600, 6000, 0.5);
-    knock(d, sr, 0.24, 0.6, { clap: 0.8, body: 0.6 });
-    sweep(d, sr, 0.27, 0.42, 0.7, 2600, 3800, 0.45, 0.6);
-    knock(d, sr, 0.68, 0.75, { clap: 0.5, body: 1.1, hz: 1700 });
-  }],
   // knuckles on the edge of the table
   dran: [0.6, 0.17, 0.5, (d, sr) => {
     knock(d, sr, 0, 0.8, { clap: 0.1, body: 1.2, hz: 1300, deep: 1.35 });
