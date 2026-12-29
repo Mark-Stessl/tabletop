@@ -7,6 +7,7 @@
 // top maps to -z, so the bottom row reads upright for the default viewer on +z.
 
 import * as THREE from 'three';
+import { atOnce, type Steps } from '../bites';
 import type { stadtgold } from '@tabletop/shared';
 import * as G from './geometry';
 
@@ -747,7 +748,7 @@ export interface BoardPrintOptions {
 }
 
 /** Paint the whole board into a canvas (size x size px). */
-export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048, vienna = false, goSalary = 200 }: BoardPrintOptions) {
+function* paintSteps(canvas: HTMLCanvasElement, { board, lang, size = 2048, vienna = false, goSalary = 200 }: BoardPrintOptions): Steps<void> {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
@@ -766,8 +767,10 @@ export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048
   }
   ctx.globalAlpha = 1;
 
+  yield;
   drawCentre(p, L);
   for (const s of board.spaces) {
+    yield;
     if (vienna && s.index % 10 === 0) {
       const r = spaceRect(s.index);
       ctx.save();
@@ -864,10 +867,29 @@ export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048
   ctx.stroke();
 }
 
+/** the fonts on the board, the Taler sign among them, are loaded */
+export const lettered = () => document.fonts.status === 'loaded' && document.fonts.check('16px Taler');
+
+/** the last print: the board behind the lobby and the one of the match look the same */
+let kept: { key: string; canvas: HTMLCanvasElement } | null = null;
+const keyOf = ({ board, ...o }: BoardPrintOptions) => JSON.stringify([board.id, o.lang, o.size, o.goSalary, o.vienna]);
+
+/** paints it ahead of time, once its lettering is there */
+export function* printSteps(o: BoardPrintOptions): Steps<void> {
+  if (kept?.key === keyOf(o)) return;
+  const canvas = document.createElement('canvas');
+  yield* paintSteps(canvas, o);
+  kept = { key: keyOf(o), canvas };
+}
+
 /** Board print as a texture (sRGB, mipmapped, anisotropic). Dispose when done. */
 export function makeBoardTexture(o: BoardPrintOptions, anisotropy = 8): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  paintBoard(c, o);
+  let c = kept?.key === keyOf(o) ? kept.canvas : null;
+  if (!c) {
+    c = document.createElement('canvas');
+    atOnce(paintSteps(c, o));
+    if (lettered()) kept = { key: keyOf(o), canvas: c };
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = anisotropy;

@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.71.30` · 2026-12-29 · Alle: 🔴 **Fix** · Das Fenster in Spielform öffnet sich ruhiger
+
+- `v1.71.29` · 2026-12-29 · Stadtgold: 🔴 **Fix** · Die Lobby hängt nicht mehr, während das Spielbrett im Hintergrund geladen wird
+
+- `v1.71.28` · 2026-12-29 · Krone: 🔴 **Fix** · Die Lobby öffnet sich etwa dreimal so schnell; die Insel entsteht unbemerkt im Hintergrund
+
+
 - `v1.71.27` · 2026-12-29 · Alle: 🟡 **Überarbeitung** · Statt eines Vorhangs öffnet sich ein Fenster in der Form des Spiels, zum Beispiel als Krone, Schild, Ballon, Hase oder U-Boot; beim Verlassen schließt es sich wieder
 
 

@@ -11,15 +11,18 @@ import { LOW_POWER, SCENE_DPR } from '../quality';
 import { AdaptiveQuality } from '../AdaptiveQuality';
 import { Exposure } from '../Exposure';
 import { ShadowThrottle } from '../ShadowThrottle';
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { trayAt } from '../dice2/tray';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
+import { SG_COLORS, SG_TOKENS, stadtgold, type SgSeat, type SgToken } from '@tabletop/shared';
 import type { SgSceneProps } from './contract';
 import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
 import { seatAzimuth } from './geometry';
 import { cardReveal } from './cardReveal';
-import { SgBoard } from './SgBoard';
+import { inBites, Unveil } from '../bites';
+import { printSteps } from './boardTexture';
+import type { Vienna } from './vienna.js';
+import { printResolution, SgBoard } from './SgBoard';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
@@ -345,6 +348,9 @@ function previewTruth(): Truth {
   };
 }
 
+/** what SgBoard below will ask for */
+const previewPrint = (lang: 'de' | 'en') => ({ board: stadtgold.CITY_GOLD_BOARD, lang, goSalary: 200, vienna: true, size: printResolution(4096) });
+
 /** Decorative, non-interactive, slowly rotating board for menus. */
 export function SgBoardPreview({ lang = 'de', onReady, active = true }: { lang?: 'de' | 'en'; onReady?: () => void; active?: boolean } = {}) {
   // decks and end lots sit where the Vienna board has them
@@ -355,6 +361,30 @@ export function SgBoardPreview({ lang = 'de', onReady, active = true }: { lang?:
     return a;
   }, []);
   const colors = useMemo(() => Object.fromEntries(PREVIEW_PLAYERS.map((p) => [p.id, p.color])), []);
+  // print and city are made between the frames, so the lobby in front never stands still
+  const [made, setMade] = useState<Vienna | null>(null);
+  useEffect(() => {
+    let dead = false;
+    void (async () => {
+      await document.fonts?.load('16px Taler').catch(() => {});
+      await inBites(printSteps(previewPrint(lang)), () => dead);
+      const { viennaSteps } = await import('./vienna.js');
+      const city = await inBites(viennaSteps(stadtgold.CITY_GOLD_SPACES, lang), () => dead);
+      if (dead) city?.dispose();
+      else setMade(city);
+    })();
+    return () => {
+      dead = true;
+    };
+  }, [lang]);
+  // then one part after the other is set on the table
+  const [laid, setLaid] = useState(0);
+  useEffect(() => {
+    if (!made || laid > 2) return;
+    const t = setTimeout(() => setLaid(laid + 1), 60);
+    return () => clearTimeout(t);
+  }, [made, laid]);
+  if (!made) return null;
   return (
     <Canvas
       shadows
@@ -368,11 +398,12 @@ export function SgBoardPreview({ lang = 'de', onReady, active = true }: { lang?:
       <SgEnvironment lite />
       <SgBoard lang={lang} vienna />
       <Suspense fallback={null}>
-        <SgVienna animator={animator} lang={lang} />
-        <PreviewWarmup active={active} onReady={onReady} />
+        <SgVienna animator={animator} lang={lang} made={made} />
+        <Unveil group={made.board} onDone={() => {}} />
+        {laid > 2 && <PreviewWarmup active={active} onReady={onReady} />}
       </Suspense>
-      <SgProperties animator={animator} colors={colors} />
-      <SgTokens animator={animator} players={PREVIEW_PLAYERS} />
+      {laid > 0 && <SgProperties animator={animator} colors={colors} />}
+      {laid > 1 && <SgTokens animator={animator} players={PREVIEW_PLAYERS} />}
       <SgDice animator={animator} />
       <SgCamera azimuth={-Math.PI / 5} interactive={false} autoRotate />
     </Canvas>

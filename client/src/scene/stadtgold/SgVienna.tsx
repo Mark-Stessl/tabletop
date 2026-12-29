@@ -4,21 +4,21 @@ import type { Group } from 'three';
 import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
 import { play } from '../../audio/sound';
-import { makeVienna } from './vienna.js';
+import { makeVienna, type Vienna } from './vienna.js';
 
 /** how long vienna.js takes to raise a bought building */
 const BUILD_S = 2.5;
 
-export default function SgVienna({ animator, lang }: { animator: SgAnimator; lang: 'de' | 'en' }) {
+export default function SgVienna({ animator, lang, made }: { animator: SgAnimator; lang: 'de' | 'en'; made?: Vienna }) {
   const { scene, gl } = useThree();
   const root = useRef<Group>(null);
-  const city = useRef<ReturnType<typeof makeVienna> | null>(null);
+  const city = useRef<Vienna | null>(null);
   /** who owned what last frame: a space changing from free to owned starts its building */
   const owned = useRef<(string | null)[] | null>(null);
   useLayoutEffect(() => {
     owned.current = [...animator.getProps().owners];
     const group = root.current!;
-    const model = makeVienna(stadtgold.CITY_GOLD_SPACES, lang);
+    const model = made ?? makeVienna(stadtgold.CITY_GOLD_SPACES, lang);
     model.frame(animator.getProps().owners, 0, 0, 0, true);
     const previousClipping = gl.localClippingEnabled;
     gl.localClippingEnabled = true;
@@ -32,7 +32,7 @@ export default function SgVienna({ animator, lang }: { animator: SgAnimator; lan
       group.remove(model.board);
       model.dispose();
     };
-  }, [animator, lang, gl, scene]);
+  }, [animator, lang, made, gl, scene]);
 
   useFrame((_, dt) => {
     const u = (animator.clock - animator.piggyIn) / 600;

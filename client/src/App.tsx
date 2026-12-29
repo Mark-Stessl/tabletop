@@ -4,7 +4,7 @@ import { wearDice } from './ui/profile/dice';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
-import { Holding, useAnyTableUp } from './net/loading';
+import { Holding, useAnyPageUp, useAnyTableUp } from './net/loading';
 import { calmWished, Passage, usePassage } from './ui/passage/Passage';
 import { Veiled } from './ui/passage/veiled';
 import { Waiting } from './ui/Waiting';
@@ -135,6 +135,7 @@ export function App() {
   // a new match waits for every table: say mine is up, and show whom the others wait for
   const loading = r.room?.loading;
   const tableUp = useAnyTableUp();
+  const pageUp = useAnyPageUp();
   useEffect(() => {
     if (tableUp && r.playerId && loading?.includes(r.playerId)) r.ready();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,7 +225,7 @@ export function App() {
   const desk = veiled ? CUT : deskMotion;
   const room = veiled ? CUT : roomMotion;
   const failed = !r.pending && real === 'landing';
-  const there = passage?.into ? real !== 'landing' && (real !== 'krone' && real !== 'wolkenkurbel' ? true : tableUp) : true;
+  const there = passage?.into ? real !== 'landing' && (real !== 'krone' && real !== 'wolkenkurbel' ? true : pageUp) : true;
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
   const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'krone' && screen !== 'wolkenkurbel' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';

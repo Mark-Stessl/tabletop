@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Das Fenster in Spielform öffnet sich ruhiger <sub>v1.71.30</sub>
 - 🟡 Statt eines Vorhangs öffnet sich ein Fenster in der Form des Spiels, zum Beispiel als Krone, Schild, Ballon, Hase oder U-Boot; beim Verlassen schließt es sich wieder <sub>v1.71.27</sub>
 - 🟢 Ein Einladungslink öffnet sich im Tabletop-Tab, der schon offen ist; in einer Partie wirst du vorher gefragt <sub>v1.71.26</sub>
 - 🟢 Jedes Spiel hat seinen eigenen Vorhang, wenn du einen Raum betrittst oder verlässt: Burgtor, Welle, Wolken, Karten, Feuer und mehr <sub>v1.71.23</sub>
@@ -31,6 +32,7 @@
 
 <p><img src="docs/patch/krone.svg" width="100%" alt="Die zersplitterte Krone"></p>
 
+- 🔴 Die Lobby öffnet sich etwa dreimal so schnell; die Insel entsteht unbemerkt im Hintergrund <sub>v1.71.28</sub>
 - 🟡 Wellen laufen zum Land, Schiffe ziehen Schaum hinter sich her, Karte und Ziel sind besser zu unterscheiden <sub>v1.71.22</sub>
 - 🔴 Wer angegriffen wird, muss nach dem Kampf nicht mehr auf Weiter drücken <sub>v1.71.12</sub>
 - 🟡 Wer ein Land einnimmt, zieht dort seine Flagge am Mast hoch <sub>v1.71.11</sub>
@@ -51,6 +53,10 @@
 - 🟢 Neues Bild im Hauptmenü mit allen vier Elementen <sub>v1.71.3</sub>
 - 🟢 Nach der Auslosung werden die Karten sichtbar neu gemischt, der Ton beim Starten ist weg <sub>v1.71.2</sub>
 - 🔴 Zu Beginn liegt keine Karte mehr in der Hand, bevor feststeht, wer anfängt <sub>v1.71.1</sub>
+
+<p><img src="docs/patch/stadtgold.svg" width="100%" alt="Stadtgold"></p>
+
+- 🔴 Die Lobby hängt nicht mehr, während das Spielbrett im Hintergrund geladen wird <sub>v1.71.29</sub>
 
 <p><a href="docs/pages/patch-v1-71-0.md"><img src="docs/pages/patch-v1-71-0.svg" width="100%" alt="Orakel: Elemente und Himmelszeichen"></a></p>
 

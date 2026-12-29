@@ -1,10 +1,13 @@
-window.realmScene = function (THREE, K, pick, inspect, folk) {
+// Building the map takes about a second. `breathe` hands the time back in between, so whatever moves meanwhile goes on.
+window.realmScene = async function (THREE, K, pick, inspect, folk, breathe) {
   const T = THREE,
     S = new T.Scene(),
     C = new T.PerspectiveCamera(34, 1, 0.1, 300),
     R = new T.WebGLRenderer({ antialias: true }),
     $ = (s) => document.getElementById(s);
   document.body.prepend(R.domElement);
+  // asking after every shader makes the page wait for the graphics card
+  R.debug.checkShaderErrors = false;
   S.background = new T.Color(0x101c32);
   S.fog = new T.FogExp2(0x142137, 0.011);
   let seed = 893;
@@ -3385,11 +3388,15 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     $('labels').append(b);
     badges.push(b);
   }
-  K.map.forEach((a) => token(a.i));
-  inhabit();
-  bridges();
-  plant();
-  finishMap();
+  for (const a of K.map) {
+    await breathe();
+    token(a.i);
+  }
+  for (const part of [inhabit, bridges, plant, finishMap]) {
+    await breathe();
+    part();
+  }
+  await breathe();
 
   // the sea, the sky and what drifts about in them (world.js)
   const weather = window.realmSea(T, S, outlines.map((ring) => ring.map(([x, z]) => [x * scale, z * scale])), rand, wide, relief.dark);
@@ -4403,7 +4410,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   }
   let motionTime = 0,
     deadline = 0,
-    asleep = false;
+    asleep = true;
   document.addEventListener('visibilitychange', () => {
     previous = deadline = 0;
     dirty = true;
@@ -4938,6 +4945,22 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       resize();
     },
     camera: () => C,
+    // shaders and shapes go to the graphics card bit by bit, before anybody looks
+    async warm() {
+      await R.compileAsync(S, C);
+      const rest = [];
+      S.traverse((o) => o.isMesh && o.visible && !o.children.length && rest.push(o));
+      for (const o of rest) o.visible = false;
+      while (rest.length) {
+        for (let n = 0; rest.length && n < 60000; ) {
+          const o = rest.pop();
+          o.visible = true;
+          n += o.geometry.attributes.position.count;
+        }
+        await breathe(true);
+        R.render(S, C);
+      }
+    },
     // while another map lies on top this one stands still
     sleep(v) {
       if (asleep && !v) previous = deadline = 0;

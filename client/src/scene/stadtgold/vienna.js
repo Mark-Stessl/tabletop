@@ -1,5 +1,6 @@
 const END_BUILD_SCALE = .685;
 
+import { atOnce } from '../bites';
 import { cityLife } from './viennaLife';
 import { buildCorners } from './viennaCorners';
 import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, CORNER_PAD, SHOULDER, END_STRIP, END_CENTER, END_HOUSE, isEndLot as isEnd } from './cityView';
@@ -9,7 +10,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CORNER, SPACE_W, INNER_HALF, PRINT_Y, DECK_Y, spaceRect } from './geometry';
 // Generate the scenery once per mounted board. The playable outer ring stays
 // in the game's own coordinates for clicks, player slots and ownership pieces.
-export function makeVienna(spaces, lang = 'de') {
+export const makeVienna = (spaces, lang) => atOnce(viennaSteps(spaces, lang));
+/** the same in small steps, for building it between the frames */
+export function* viennaSteps(spaces, lang = 'de') {
     const board = new T.Group(), pi = Math.PI;
     const cream = 0xffefcd, ink = 0x203148, roof = 0x435575, red = 0xda4130, gold = 0xffb620, teal = 0x079880, stone = 0xb2bdc7, white = 0xfffaf0, glass = 0x214569;
     let seed = 93;
@@ -217,16 +220,16 @@ export function makeVienna(spaces, lang = 'de') {
         for (let z of [-10.87, -7.07, -1.7, 1.55, 5.94, 10.64]) {
             let d = z === 5.94 ? 1.13 : z === -7.07 ? 2.16 : 2.55;
             if (s > 0 && z === -1.7) {
-                garden(10.71, -1.7, 2.7, 2.58);
+                garden(10.71, -1.7, 2.7, 2.58); yield;
                 bench(10.65, -.86);
                 continue;
             }
-            block(10.73 * s, z, 2.49, d, 4.64 + rand() * 2.13, pick(walls), pick(roofs), Math.floor(rand() * 27));
+            block(10.73 * s, z, 2.49, d, 4.64 + rand() * 2.13, pick(walls), pick(roofs), Math.floor(rand() * 27)); yield;
         }
         for (let z of [-10.84, 10.67])
             for (let x of [1.73, 6.78])
                 if (z > 0 && x === 1.73 || z < 0 && x === 6.78) {
-                    garden(s * x, z, 3.18, 2.52);
+                    garden(s * x, z, 3.18, 2.52); yield;
                     for (let dx of [-1.17, 1.17])
                         for (let dz of [-.78, .78])
                             tree(s * x + dx, z + dz, 1.18 + rand() * .65);
@@ -254,13 +257,13 @@ export function makeVienna(spaces, lang = 'de') {
         for (let x of [5.89, 6.77, 7.72])
             tree(side * x, -9.984, .83);
     }
-    garden(6.76, -1.69, 3.04, 2.59);
+    garden(6.76, -1.69, 3.04, 2.59); yield;
     for (let x of [5.67, 7.89])
         tree(x, -.71, 1.64);
     for (let x of [-3.51, 3.51])
         for (let z of [-5.26, -8.36])
             tree(x, z, .67);
-    garden(6.76, 1.58, 3.15, 3.32);
+    garden(6.76, 1.58, 3.15, 3.32); yield;
     for (let xx of [5.66, 7.92]) {
         tree(xx, 2.52, 1.73);
         tree(xx, .58, 1.46);
@@ -269,18 +272,18 @@ export function makeVienna(spaces, lang = 'de') {
     lamp(7.46, 1.63);
     for (let x of [-6.83, -1.69, 1.69])
         block(x, -6.8, 2.78, 2.47, 6.25 + rand() * 1.52, pick(walls), pick(roofs), 2);
-    garden(-6.78, 5.97, 3.16, 1.55);
-    garden(6.78, 5.97, 3.16, 1.55);
+    garden(-6.78, 5.97, 3.16, 1.55); yield;
+    garden(6.78, 5.97, 3.16, 1.55); yield;
     for (let s of [-1, 1]) {
-        garden(s * 1.78, 5.96, 3.28, 1.58);
+        garden(s * 1.78, 5.96, 3.28, 1.58); yield;
         bench(s * 1.42, 5.89);
         for (let x of [2.77, 3.34, 5.63, 7.85])
             tree(x * s, 6.15, 1.48 + rand() * .38, .08);
     }
-    fountain(-6.77, 5.91, .73);
+    fountain(-6.77, 5.91, .73); yield;
     bench(6.64, 5.84);
-    garden(6.748, -6.78, 3.23, 3.28);
-    fountain(6.81, -6.67, .88);
+    garden(6.748, -6.78, 3.23, 3.28); yield;
+    fountain(6.81, -6.67, .88); yield;
     for (let x of [5.51, 6.53, 7.84])
         tree(x, -8.08, 1.44);
     for (let x of [5.56, 7.92])
@@ -561,7 +564,7 @@ export function makeVienna(spaces, lang = 'de') {
         for (let x of [-10.78, 10.78])
             box(x, .039, -.049, 3.031, .016, .336, cream, false);
     }
-    innerGarden();
+    innerGarden(); yield;
     for (const tree of avenueTrees)
         for (const house of footprints) {
             const dx = Math.max(0, Math.abs(tree.x - house.x) - house.halfW);
@@ -569,7 +572,7 @@ export function makeVienna(spaces, lang = 'de') {
             if (Math.hypot(dx, dz) < tree.r + .035)
                 throw Error('Tree intersects facade ' + JSON.stringify([tree, house]));
         }
-    finish();
+    finish(); yield;
     const curveR = 1.06, straight = 4.4 - curveR, leg = straight * 2 + curveR * pi / 2;
     function route(distance) {
         let side = Math.floor(distance / leg), u = distance - side * leg, arc = Math.min(pi / 2, Math.max(0, (u - straight) / curveR)), a = side * pi / 2;
@@ -609,7 +612,7 @@ export function makeVienna(spaces, lang = 'de') {
         if (k === 3)
             box(-3.677, .093, 0, .177, .054, 1.161, cream, false);
     }
-    finish();
+    finish(); yield;
     const coachMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .48 });
     function coach(x, y, z, w, h, d, radius, color) { add(new RoundedBoxGeometry(w, h, d, 4, radius), x, y, z, color, false); }
     const trams = [];
@@ -639,7 +642,7 @@ export function makeVienna(spaces, lang = 'de') {
                 box(.097 * s, 1.014 + q * .077, 0, .024, .253, .029, ink, false, 0, s * q * .883);
         }
         box(0, 1.17, 0, .061, .034, .338, ink, false);
-        finish();
+        finish(); yield;
         g.children[0].material = coachMat;
         g.traverse(m => m.castShadow = false);
         trams.push(g);
@@ -669,7 +672,7 @@ export function makeVienna(spaces, lang = 'de') {
     begin('Sparschwein', 0, 0, -.5);
     cyl(0, .15, 0, 2.406, 2.47, .3, cream, 64);
     cyl(0, .36, 0, 2.294, 2.35, .18, gold, 64);
-    finish();
+    finish(); yield;
     function porcelain() {
         const N = 98, S = N * N, h = .074, M = N - 1;
         const val = new Float32Array(S * N), ids = new Int32Array(S * N).fill(-1);
@@ -775,7 +778,7 @@ export function makeVienna(spaces, lang = 'de') {
         animal.castShadow = animal.receiveShadow = true;
         g.add(animal);
     }
-    porcelain();
+    porcelain(); yield;
     for (let s of [-1, 1]) {
         ball(s * 1.014, 2.978, 2.271, .192, .234, .17, 0x21172c, 2);
         ball(s * 1.014 - .047, 3.051, 2.42, .054, .06, .044, white, 1);
@@ -788,7 +791,7 @@ export function makeVienna(spaces, lang = 'de') {
         box(0, 4.981, .136 * s, .172, .907, .042, 0xe68c11);
         box(0, 5.377, .136 * s, .778, .182, .042, 0xe68c11);
     }
-    finish();
+    finish(); yield;
     g.scale.setScalar(1.12);
     begin('Stephansdom', -6.74, 0, -.052);
     const limestone = 0xe4c79e, slate = 0x304966;
@@ -861,7 +864,7 @@ export function makeVienna(spaces, lang = 'de') {
     ball(tx, 13.71, tz, .137, .157, .137, gold);
     box(tx, 14.01, tz, .058, .61, .058, gold);
     box(tx, 14.08, tz, .36, .067, .067, gold);
-    finish();
+    finish(); yield;
     begin('Wiener Riesenrad', 6.82, -2.14, -.066);
     const R = 4.78, Y = 5.75;
     for (let s of [-1, 1]) {
@@ -874,7 +877,7 @@ export function makeVienna(spaces, lang = 'de') {
     const wheel = g;
     cyl(0, Y, 0, .515, .515, 1.669, red, 16, pi / 2);
     cyl(0, Y, 0, .343, .343, 1.73, gold, 16, pi / 2);
-    finish();
+    finish(); yield;
     begin('Radkranz');
     const rim = g;
     wheel.add(rim);
@@ -889,7 +892,7 @@ export function makeVienna(spaces, lang = 'de') {
         for (const side of [-1, 1])
             box(x * .959, y * .959, side * .39, .599, .045, .045, 0xff7844, false, 0, a + (i % 2 ? .87 : -.87));
     }
-    finish();
+    finish(); yield;
     // Translation-only instances follow the rotating pins without tilting.
     box(0, -.168, 0, .11, .44, .121, ink, false);
     box(0, -.497, 0, 1.01, .672, .893, red, false);
@@ -1855,10 +1858,10 @@ export function makeVienna(spaces, lang = 'de') {
                     borderBed(offset, offset + 1.58, 2.2, .22, 7);
             }
             else {
-                playground(offset, i === 10);
+                playground(offset, i === 10); yield;
             }
         }
-        finish();
+        finish(); yield;
         // Use the print's centreline on all four sides. The seven full
         // lots share a uniform model scale; grass fills their side margins.
         const band = INSET - CORE_EDGE;
@@ -1927,7 +1930,7 @@ export function makeVienna(spaces, lang = 'de') {
                 borderBed(axis > 0 ? m : CORNER_PAD, axis > 0 ? CORNER_PAD : m,
                     axis > 0 ? .52 : END_WIDTH - .14, axis > 0 ? END_WIDTH - .14 : .52, 5);
             }
-            finish();
+            finish(); yield;
         } else if (!end) {
             begin('Grünstreifen', along * Math.cos(a) + center * Math.sin(a), center * Math.cos(a) - along * Math.sin(a), a);
             g.userData.vergeIndex = i;
@@ -1938,7 +1941,7 @@ export function makeVienna(spaces, lang = 'de') {
                     borderBed(side * 1.078, gate ? .351 : 0, .263, INSET - shoulder - (gate ? .845 : .143), gate ? 6 : 8);
                 }
             }
-            finish();
+            finish(); yield;
         }
     }
     function oriented(x, z, yaw, draw) {
@@ -1947,7 +1950,7 @@ export function makeVienna(spaces, lang = 'de') {
         for (const mesh of [...parts.slice(first), ...edges.slice(edge)])
             mesh.rotateY(yaw).translate(x, 0, z);
     }
-    buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, bench, sign, borderBed, oriented }, lang);
+    buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, bench, sign, borderBed, oriented }, lang); yield;
     board.position.y = PRINT_Y + .023;
     board.updateMatrixWorld(true);
     const solids = board.userData.solids = [];

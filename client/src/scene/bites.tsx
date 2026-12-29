@@ -16,7 +16,7 @@ export function atOnce<X>(steps: Steps<X>): X {
 
 const nextFrame = () => new Promise((ok) => requestAnimationFrame(ok));
 /** null when `stop` ended it early */
-async function inBites<X>(steps: Steps<X>, stop: () => boolean, ms = 5): Promise<X | null> {
+export async function inBites<X>(steps: Steps<X>, stop: () => boolean, ms = 5): Promise<X | null> {
   for (;;) {
     await nextFrame();
     if (stop()) return null;
@@ -45,6 +45,22 @@ async function warm(gl: T.WebGLRenderer, group: T.Object3D, camera: T.Camera, sc
     await nextFrame();
   }
   await compiled(gl);
+}
+/** the same for a whole scene, whatever its shape: a few materials a frame */
+export async function warmAll(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, stop: () => boolean) {
+  const seen = new Set<string>();
+  const one: T.Object3D[] = [];
+  scene.traverse((o) => {
+    const { material, isMesh } = o as T.Mesh & { isInstancedMesh?: boolean };
+    if (!material) return;
+    const key = [material].flat().map((m) => m.uuid).join() + isMesh + o.receiveShadow + o.type + !!(o as T.InstancedMesh).instanceColor;
+    if (!seen.has(key)) (seen.add(key), one.push(o));
+  });
+  while (one.length && !stop()) {
+    for (const until = performance.now() + 5; one.length && performance.now() < until; ) gl.compile(one.pop()!, camera, scene);
+    await nextFrame();
+  }
+  if (!stop()) await compiled(gl);
 }
 /** Waits until the graphics card has every program (compileAsync never ends if a material is disposed meanwhile). */
 export async function compiled(gl: T.WebGLRenderer, group?: T.Object3D, camera?: T.Camera, scene?: T.Scene) {

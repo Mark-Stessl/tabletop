@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { wolkenkurbel, type FbSeat, type RoomInfo } from '@tabletop/shared';
-import { useTableUp } from '../net/loading';
+import { usePageUp, useTableUp } from '../net/loading';
 import { setOff, setVolume, useOff, useSoundMuted, useVolumes } from '../audio/sound';
 import { GameLoading } from './LazyScene';
+import { useVeiled } from './passage/veiled';
 import { useEarned } from './MatchCoins';
 import { diceOf } from './profile/dice';
 
@@ -28,11 +29,14 @@ export function WkScreen(p: Props) {
   const page = useRef<HTMLIFrameElement>(null);
   const [booted, setBooted] = useState(false);
   const [ready, setReady] = useState(false);
+  const [built, setBuilt] = useState(false);
+  const veiled = useVeiled();
   const earned = useEarned(),
     muted = useSoundMuted(),
     volume = useVolumes(),
     off = useOff();
-  useTableUp(ready);
+  usePageUp(ready);
+  useTableUp(built);
   const latest = useRef(p);
   latest.current = p;
   useEffect(() => {
@@ -61,6 +65,8 @@ export function WkScreen(p: Props) {
           return setBooted(true);
         case 'ready':
           return setReady(true);
+        case 'built':
+          return setBuilt(true);
       }
     }
     window.addEventListener('message', handle);
@@ -80,7 +86,7 @@ export function WkScreen(p: Props) {
         onLoad={async (e) => {
           const win = e.currentTarget.contentWindow as WkWindow | null;
           // building the islands stops the page, so the loading screen fades in first
-          const [three, { DieCoat }] = await Promise.all([import('three'), import('../scene/dice/coat'), new Promise((r) => setTimeout(r, 340))]);
+          const [three, { DieCoat }] = await Promise.all([import('three'), import('../scene/dice/coat'), new Promise((r) => setTimeout(r, veiled ? 0 : 340))]);
           if (win && win === page.current?.contentWindow) win.boot?.(three, wolkenkurbel, DieCoat);
         }}
       />

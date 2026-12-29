@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { warmAll } from './bites';
 
 /** Mount inside the scene's Suspense, after everything that loads: compiles every shader up front,
  * then reports ready after a few drawn frames, so a loading screen fades out onto a scene that
@@ -10,6 +11,7 @@ export function SceneReady({ onReady }: { onReady?: () => void }) {
   const cb = useRef(onReady);
   cb.current = onReady;
   useEffect(() => {
+    gl.debug.checkShaderErrors = false; // asking after every shader makes the page wait for the graphics card
     gl.compile(scene, camera);
     frames.current = 0;
   }, [gl, scene, camera]);
@@ -22,7 +24,7 @@ export function SceneReady({ onReady }: { onReady?: () => void }) {
 
 /**
  * For the backdrop previews: the canvas starts with frameloop "never"; this compiles every shader in
- * the background (compileAsync, no stall), then lets the scene run while it is the shown backdrop and
+ * the background (a few at a time, no stall), then lets the scene run while it is the shown backdrop and
  * pauses it while another game's backdrop is shown (kept alive, so switching back is instant).
  * Reports ready after a few drawn frames.
  */
@@ -34,9 +36,8 @@ export function PreviewWarmup({ active = true, onReady }: { active?: boolean; on
   cb.current = onReady;
   useEffect(() => {
     let dead = false;
-    const r = gl as typeof gl & { compileAsync?: (s: typeof scene, c: typeof camera) => Promise<unknown> };
-    const job = r.compileAsync ? r.compileAsync(scene, camera) : Promise.resolve(gl.compile(scene, camera));
-    job
+    gl.debug.checkShaderErrors = false;
+    warmAll(gl, scene, camera, () => dead)
       .catch(() => undefined)
       .then(() => {
         if (!dead) setWarm(true);
