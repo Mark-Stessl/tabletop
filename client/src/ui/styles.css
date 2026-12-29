@@ -6422,3 +6422,13 @@ html:has(.sgl) {
 
 /* Georgia's figures hang below the line by themselves; here they all stand on it */
 *, ::before, ::after { font-feature-settings: 'lnum' !important; }
+
+/* the little window at the button while the room behind it is being built (ui/passage) */
+.passage-breath {
+  animation: passage-breath 1.1s ease-in-out infinite alternate;
+}
+@keyframes passage-breath {
+  from {
+    opacity: 0.55;
+  }
+}

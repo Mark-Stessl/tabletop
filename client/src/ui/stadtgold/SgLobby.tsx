@@ -3,7 +3,7 @@
 // below it one slim bar: room code + invite link, "+ Bot", the rules (only the host edits them,
 // everyone can read them) and the start button.
 
-import { useVeiled } from '../curtain/veiled';
+import { useVeiled } from '../passage/veiled';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';

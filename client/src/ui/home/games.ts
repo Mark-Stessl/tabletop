@@ -52,7 +52,7 @@ export interface HomeGame {
   focus: string;
 }
 
-const ALL_GAMES: HomeGame[] = [
+export const ALL_GAMES: HomeGame[] = [
   { id: 'stadtgold', name: 'Stadtgold', kind: 'brett', players: '2–8', about: 'Handel & Versteigerung', text: 'Straßen kaufen, bauen und versteigern, mitten in Wien.', color: '#f2bd4b', img: stadtgold, thumb: stadtgoldSmall, focus: '70% 55%' },
   { id: 'farbblitz', name: 'Farbblitz', kind: 'karten', players: '2–6', about: 'Karten loswerden', text: 'Werde deine Karten zuerst los, am Tisch im Wohnzimmer.', color: '#54d98c', img: farbblitz, thumb: farbblitzSmall, focus: '50% 40%' },
   { id: 'mensch', name: 'Flutwacht', kind: 'brett', players: '2–6', about: 'Würfeln & rauswerfen', text: 'Bring deine vier Boote sicher in den Leuchtturm-Hafen.', color: '#45cfc0', img: mensch, thumb: menschSmall, focus: '50% 40%' },

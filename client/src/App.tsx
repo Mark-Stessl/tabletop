@@ -5,8 +5,8 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
 import { Holding, useAnyTableUp } from './net/loading';
-import { Curtain, useCurtain, warmCurtain } from './ui/curtain/Curtain';
-import { Veiled } from './ui/curtain/veiled';
+import { calmWished, Passage, usePassage } from './ui/passage/Passage';
+import { Veiled } from './ui/passage/veiled';
 import { Waiting } from './ui/Waiting';
 import { MatchCoins } from './ui/MatchCoins';
 import { getUrlRoom, setUrlRoom } from './net/session';
@@ -102,7 +102,7 @@ const roomMotion = {
   exit: { opacity: 0, scale: 0.98, transition: { duration: 0.16 } },
 } as const;
 
-/** behind the closed curtain */
+/** under the menu while the window opens */
 const CUT = { initial: false, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, transition: { duration: 0 } } } as const;
 
 /** 3D backdrops kept alive at once (each is a WebGL context): fewer on phones */
@@ -155,8 +155,9 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r.error]);
 
-  // from the menu into a room and back: the game's curtain closes, the screens change behind it
-  const { state: curtain, begin, step } = useCurtain();
+  // from the menu into a room and back: a window in the shape of the game opens in the menu
+  const { state: passage, begin, step } = usePassage();
+  const menu = useRef<HTMLDivElement>(null);
   const inRoom = !!r.room && hasState;
   // music and effects are set per game: what you change in Seeschlacht stays in Seeschlacht
   const sgRoom = r.game === 'stadtgold' && !!r.sg;
@@ -214,14 +215,16 @@ export function App() {
     if (was.current === 'landing' && real !== 'landing' && real !== 'restoring' && r.game) begin(r.game, true);
     was.current = real;
   }, [real, r.game, begin]);
-  // the menu stays until the curtain is closed
-  const screen = curtain?.into && curtain.phase === 'closing' && real !== 'landing' ? 'landing' : real;
-  // behind it nothing needs to fade; the pages in a frame say themselves when they are drawn
-  const veiled = !!curtain;
+  const screen = real;
+  // the menu lies on top until the window is wide open, and again while it closes
+  const entering = was.current === 'landing' && real !== 'landing' && real !== 'restoring' && !!r.game && !calmWished();
+  const atMenu = real === 'landing' || !!passage || entering;
+  // under it nothing needs to fade; the pages in a frame say themselves when they are drawn
+  const veiled = !!passage || entering;
   const desk = veiled ? CUT : deskMotion;
   const room = veiled ? CUT : roomMotion;
   const failed = !r.pending && real === 'landing';
-  const there = curtain?.into ? failed || (real !== 'landing' && (real !== 'krone' && real !== 'wolkenkurbel' ? true : tableUp)) : real === 'landing';
+  const there = passage?.into ? real !== 'landing' && (real !== 'krone' && real !== 'wolkenkurbel' ? true : tableUp) : true;
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
   const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'krone' && screen !== 'wolkenkurbel' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';
@@ -242,7 +245,7 @@ export function App() {
       }
       return;
     }
-    // building it would stop the opening curtain for a moment
+    // building it would stop the opening window for a moment
     if (veiled || mounted.includes(kind)) return;
     const id = setTimeout(() => {
       const next = mounted.slice(-(MAX_BACKDROPS - 1)).concat(kind);
@@ -253,10 +256,10 @@ export function App() {
   }, [kind, showBackdrop, mounted, veiled]);
   const board3d = mounted.includes(kind) && ready3d.includes(kind);
   const leaveFor = (to: Invitation | null) => {
+    setInvite(to?.code ?? null);
     const go = () => {
       r.leave();
       if (to) openInvitation(to);
-      setInvite(to?.code ?? null);
     };
     if (r.game) begin(r.game, false, go);
     else go();
@@ -293,14 +296,11 @@ export function App() {
     setInvited(null);
   }, [invited, busy]);
 
-  // the curtain is painted while you look at the game's page, not when you click
+  // the lobby's picture is fetched while you look at the game's page, not when you click
   const next = r.game ?? landingGame;
   useEffect(() => {
     if (veiled) return;
-    const id = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => {
-      warmStills(next);
-      warmCurtain(next);
-    }), 500);
+    const id = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => warmStills(next)), 500);
     return () => clearTimeout(id);
   }, [next, veiled]);
 
@@ -342,26 +342,6 @@ export function App() {
                   Abbrechen
                 </button>
               </div>
-            </motion.div>
-          )}
-          {screen === 'landing' && (
-            <motion.div key="landing" className="screen" {...desk}>
-              <Landing
-                connection={r.connection}
-                pending={r.pending}
-                inviteCode={invite}
-                joinFailed={joinFailed}
-                resumeCode={r.lastSession && (!invite || invite === r.lastSession.code) ? r.lastSession.code : null}
-                onResume={r.resume}
-                onDismissResume={r.dismissResume}
-                onCreate={(name, game) => {
-                  begin(game, true);
-                  r.create(name, game);
-                }}
-                onJoin={r.join}
-                onDismissInvite={() => setInvite(null)}
-                onGameChange={setLandingGame}
-              />
             </motion.div>
           )}
           {screen === 'lobby' && r.room && r.state && (
@@ -589,9 +569,33 @@ export function App() {
           )}
         </AnimatePresence>
         </Holding.Provider>
+        <AnimatePresence>
+          {atMenu && (
+            <motion.div key="landing" className="fixed inset-0 z-[5] overflow-hidden" style={passage ? { zIndex: 800 } : undefined} inert={!!passage} {...desk}>
+              <div ref={menu} className="absolute inset-0 overflow-x-hidden overflow-y-auto" style={{ opacity: passage && !passage.into && passage.phase === 'wait' ? 0.001 : 1, willChange: passage ? 'transform, clip-path' : undefined }}>
+              <Landing
+                connection={r.connection}
+                pending={r.pending}
+                inviteCode={invite}
+                joinFailed={joinFailed}
+                resumeCode={r.lastSession && (!invite || invite === r.lastSession.code) ? r.lastSession.code : null}
+                onResume={r.resume}
+                onDismissResume={r.dismissResume}
+                onCreate={(name, game) => {
+                  begin(game, true);
+                  r.create(name, game);
+                }}
+                onJoin={r.join}
+                onDismissInvite={() => setInvite(null)}
+                onGameChange={setLandingGame}
+              />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>{waitingFor.length > 0 && <Waiting key="waiting" names={waitingFor} />}</AnimatePresence>
-        {curtain && <Curtain state={curtain} there={there} step={step} />}
+        {passage && <Passage state={passage} there={there} failed={failed} menu={menu} step={step} />}
         <AnimatePresence>
           {invited && inRoom && !veiled && (
             <InviteCard

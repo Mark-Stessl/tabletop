@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.27` · 2026-12-29 · Alle: 🟡 **Überarbeitung** · Statt eines Vorhangs öffnet sich ein Fenster in der Form des Spiels, zum Beispiel als Krone, Schild, Ballon, Hase oder U-Boot; beim Verlassen schließt es sich wieder
+
+
 - `v1.71.26` · 2026-12-29 · Alle: 🟢 **Neu** · Ein Einladungslink öffnet sich im Tabletop-Tab, der schon offen ist; in einer Partie wirst du vorher gefragt
 
 
