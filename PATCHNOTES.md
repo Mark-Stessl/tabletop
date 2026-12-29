@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟡 Statt eines Vorhangs öffnet sich ein Fenster in der Form des Spiels, zum Beispiel als Krone, Schild, Ballon, Hase oder U-Boot; beim Verlassen schließt es sich wieder <sub>v1.71.27</sub>
 - 🟢 Ein Einladungslink öffnet sich im Tabletop-Tab, der schon offen ist; in einer Partie wirst du vorher gefragt <sub>v1.71.26</sub>
 - 🟢 Jedes Spiel hat seinen eigenen Vorhang, wenn du einen Raum betrittst oder verlässt: Burgtor, Welle, Wolken, Karten, Feuer und mehr <sub>v1.71.23</sub>
 - 🔴 Lautstärkeregler sehen auch in Firefox richtig aus, und die Musik ist überall ähnlich laut <sub>v1.71.19</sub>

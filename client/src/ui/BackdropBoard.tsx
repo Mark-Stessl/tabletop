@@ -3,7 +3,7 @@
 // stalling while three.js starts up; on weak devices, with data saver or reduced motion the still stays.
 // Games without a live board (Schnappalarm, Eichhörnchenalarm, Zinnenwacht) always show the still.
 
-import { useVeiled } from './curtain/veiled';
+import { useVeiled } from './passage/veiled';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { LOW_POWER } from '../scene/quality';
