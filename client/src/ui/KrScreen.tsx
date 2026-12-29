@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { krone, type RoomInfo, type FbSeat } from '@tabletop/shared';
-import { useTableUp } from '../net/loading';
+import { usePageUp, useTableUp } from '../net/loading';
 import { setOff, setVolume, useOff, useSoundMuted, useVolumes } from '../audio/sound';
 import { GameLoading } from './LazyScene';
+import { useVeiled } from './passage/veiled';
 import { useEarned } from './MatchCoins';
 import { diceOf } from './profile/dice';
 
@@ -39,7 +40,7 @@ export function KrScreen(p: Props) {
     map = lands.join();
   // A page holds one map. In the lobby both stay, so changing back is instant; building one stops everything for a moment,
   // so the page in front first puts up a picture of the new map (`cover`) and the building starts once that is there.
-  const [pages, setPages] = useState([{ id: 0, map, booted: false, ready: false }]);
+  const [pages, setPages] = useState([{ id: 0, map, booted: false, ready: false, built: false }]);
   const [front, setFront] = useState(0);
   const windows = useRef(new Map<number, HTMLIFrameElement>());
   const known = pages.some((v) => v.map === map),
@@ -47,11 +48,11 @@ export function KrScreen(p: Props) {
   if (next && next.id !== front) setFront(next.id);
   useEffect(() => {
     if (known) return;
-    const wait = setTimeout(() => setPages((all) => [...all, { id: Math.max(...all.map((v) => v.id)) + 1, map, booted: false, ready: false }]), FADE_MS + 60);
+    const wait = setTimeout(() => setPages((all) => [...all, { id: Math.max(...all.map((v) => v.id)) + 1, map, booted: false, ready: false, built: false }]), FADE_MS + 60);
     return () => clearTimeout(wait);
   }, [known, map]);
   // the match needs only its own map
-  const playing = !!game && !!next;
+  const playing = !!game && !!next?.built;
   useEffect(() => {
     if (!playing) return;
     const wait = setTimeout(() => setPages((all) => all.filter((v) => v.map === map)), FADE_MS + 60);
@@ -64,7 +65,9 @@ export function KrScreen(p: Props) {
     muted = useSoundMuted(),
     volume = useVolumes(),
     off = useOff();
-  useTableUp(pages.some((v) => v.ready));
+  usePageUp(pages.some((v) => v.ready));
+  useTableUp(pages.some((v) => v.map === map && v.built));
+  const veiled = useVeiled();
   const latest = useRef(p);
   latest.current = p;
   useEffect(() => {
@@ -98,6 +101,8 @@ export function KrScreen(p: Props) {
           return v.onLeave();
         case 'drawn':
           return setPages((all) => all.map((x) => (x.id === id ? { ...x, booted: true } : x)));
+        case 'built':
+          return setPages((all) => all.map((x) => (x.id === id ? { ...x, built: true } : x)));
         case 'ready':
           return setPages((all) => all.map((x) => (x.id === id ? { ...x, ready: true } : x)));
       }
@@ -145,7 +150,7 @@ export function KrScreen(p: Props) {
           onLoad={async (e) => {
             const win = e.currentTarget.contentWindow as KroneWindow | null;
             // building the map stops the page, so the loading screen fades in first
-            const [three] = await Promise.all([import('three'), new Promise((r) => setTimeout(r, 340))]);
+            const [three] = await Promise.all([import('three'), new Promise((r) => setTimeout(r, veiled ? 0 : 340))]);
             const its = v.map.split(',') as krone.Terrain[];
             if (win && win === windows.current.get(v.id)?.contentWindow) win.boot?.(three, { ...krone, ...krone.boardOf(its), lands: its });
           }}

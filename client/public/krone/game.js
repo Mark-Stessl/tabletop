@@ -199,9 +199,21 @@ window.boot = async function (T, K, offline = false) {
       },
     };
   }
-  const folk = document.createElement('canvas').getContext('webgl2') && (await window.realmFigures(T).catch(() => null)),
-    scene = folk ? window.realmScene(T, K, pick, inspect, folk) : mapOnly(),
-    tome = window.realmTome(K, () => train(0));
+  /* The lobby does not wait for the map: a picture of it lies there until the real one is built. While the window from the
+     menu opens nothing is built at all, and if a match is waiting nothing is spared. */
+  let held = null,
+    since = performance.now();
+  const passing = () => parent.document.querySelector(held ? '[data-passage=move]' : '[data-passage]');
+  async function breathe(now) {
+    if (offline || (held && !passing()) || (!now && !passing() && performance.now() - since < 6)) return;
+    do await new Promise((r) => (document.hidden ? setTimeout(r, 30) : requestAnimationFrame(() => setTimeout(r))));
+    while (passing());
+    since = performance.now();
+  }
+  const nothing = () => {};
+  let built = false,
+    scene = Object.fromEntries(['setView', 'update', 'setSite', 'finish', 'scale', 'toggleQuality'].map((k) => [k, nothing]));
+  const tome = window.realmTome(K, () => train(0));
 
   const post = (kr, data) => parent.postMessage({ kr, data }, location.origin);
   // choosing where the men of the selected land should go
@@ -757,29 +769,38 @@ window.boot = async function (T, K, offline = false) {
     resting = 0;
   cover.id = 'cover';
   cover.alt = '';
+  if (!offline) cover.className = 'up';
   document.body.insertBefore(cover, $('labels'));
   function stageTo(to, clock) {
     const f = faction(room.seats[myIndex()] || room.seats[0]);
-    if (to === 'cover') {
-      const src = lobbyPicture(!isles, f);
+    if (to === 'cover' || !built) {
+      const src = lobbyPicture((to === 'cover') !== isles, f);
       if (cover.getAttribute('src') !== src) cover.src = src;
-      cover.decode().then(() => stageNow === 'cover' && cover.classList.add('up'), () => {});
+      cover.decode().then(() => (stageNow === 'cover' || !built) && cover.classList.add('up'), () => {});
     } else if (!room.game && to === 'on') new Image().src = lobbyPicture(!isles, f);
     if (to === stageNow) return;
     stageNow = to;
     clearTimeout(resting);
     if (to === 'on') {
       if (clock !== undefined) scene.clock = clock;
+      if (!built) return;
       scene.sleep?.(false);
       cover.classList.remove('up');
     } else resting = setTimeout(() => scene.sleep?.(true), 320);
   }
   window.kroneClock = () => scene.clock;
+  function lobbyScene() {
+    scene.setView('Halle');
+    scene.update(K.createGame(room.seats, { int: (a) => a }, K.lands), -1, [], -1, null);
+    scene.display?.(faction(room.seats[myIndex()] || room.seats[0]));
+    scene.night?.(false);
+  }
   function sync(data) {
     if (data.stage) {
       room = data;
       stageTo(data.stage, data.clock);
     }
+    if (!built && data.game) return void (held = data);
     if (lots) {
       // what happens meanwhile waits until the dice for the first turn have been read
       if (data.game?.seq) return void pending.push(data);
@@ -837,10 +858,7 @@ window.boot = async function (T, K, offline = false) {
     s = data.game;
     volumes();
     if (!s) {
-      scene.setView('Halle');
-      scene.update(K.createGame(room.seats, { int: (a) => a }, K.lands), -1, [], -1, null);
-      scene.display?.(faction(room.seats[myIndex()] || room.seats[0]));
-      scene.night?.(false);
+      lobbyScene();
       showLobby();
       return;
     }
@@ -1973,7 +1991,35 @@ window.boot = async function (T, K, offline = false) {
     if (v === 'march' && to >= 0 && s.tiles[to].owner === s.current) return send('action', { seq: s.seq, type: 'move', from: sel, to, n });
     if (['fort', 'march'].includes(v)) send('action', { seq: s.seq, type: v, from: sel, to, n, plan });
   };
-  if (offline) sync(room);
+  async function build() {
+    const folk = document.createElement('canvas').getContext('webgl2') && (await window.realmFigures(T).catch(() => null));
+    await breathe(true);
+    const made = folk ? await window.realmScene(T, K, pick, inspect, folk, breathe) : mapOnly();
+    if (scene.clock !== undefined) made.clock = scene.clock;
+    scene = made;
+    if (!held) lobbyScene();
+    if (!offline) await scene.warm?.();
+    built = true;
+    if (held) sync(held);
+    held = null;
+    // a tab in the background draws no pictures
+    if (stageNow === 'on') scene.sleep?.(false);
+    if (offline) return;
+    const done = () => {
+        clearTimeout(late);
+        if (stageNow === 'on') cover.classList.remove('up');
+        post('built');
+        new Image().src = lobbyPicture(!isles, faction(room.seats[myIndex()] || room.seats[0]));
+        post('ready');
+      },
+      late = setTimeout(done, 1500);
+    let left = 3;
+    requestAnimationFrame(function next() {
+      if (--left) requestAnimationFrame(next);
+      else done();
+    });
+  }
+  if (offline) build().then(() => sync(room));
   else {
     let shown = false;
     addEventListener('message', (e) => {
@@ -1981,14 +2027,9 @@ window.boot = async function (T, K, offline = false) {
       sync(e.data);
       if (shown) return;
       shown = true;
-      // the first pictures take longest; nobody should see the page before they are done. A tab in the background draws none.
-      const ready = () => (clearTimeout(late), post('ready')),
-        late = setTimeout(ready, 2500);
-      let left = 3;
-      requestAnimationFrame(function next() {
-        if (--left) requestAnimationFrame(next);
-        else ready();
-      });
+      // a match that already runs is shown when its table stands
+      if (!e.data.game) cover.decode().catch(nothing).then(() => post('ready'));
+      build();
     });
     post('drawn');
     if (quick) post('pace', true);

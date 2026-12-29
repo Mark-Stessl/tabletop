@@ -14,8 +14,8 @@ const { PI, cos, sin, hypot, max, min, floor } = Math;
 const INTO_MS = 950;
 const BACK_MS = 700;
 const WAIT_MAX = 9000;
-/** milliseconds a lobby gets to build before the window opens: this one has a 3D stage of its own */
-const HOLD: Partial<Record<GameId, number>> = { stadtgold: 750 };
+/** milliseconds a lobby gets to build before the window opens: these have a 3D stage of their own */
+const HOLD: Partial<Record<GameId, number>> = { stadtgold: 750, crocodoc: 420 };
 /** size of the little window that waits at the button */
 const SEED = 92;
 
@@ -191,6 +191,7 @@ export function Passage({ state, there, failed, menu, step }: { state: PassageSt
     let id = 0;
     let t = 0;
     let before = 0;
+    let still = 3;
     const finish = () => {
       cancelAnimationFrame(id);
       clearTimeout(end);
@@ -204,7 +205,8 @@ export function Passage({ state, there, failed, menu, step }: { state: PassageSt
     const end = setTimeout(finish, ms * 2 + 600);
     const frame = (at: number) => {
       // a frame that comes late makes it a little longer instead of making it jump
-      t += before ? min(at - before, 34) : 0;
+      // and the first one always does: the page is laid out anew, so the window stands still for that long
+      t += still-- > 0 ? 0 : min(at - before, 34);
       before = at;
       if (t >= ms) return finish();
       paint(c, el, game, color, from, into ? t / ms : 1 - t / ms);

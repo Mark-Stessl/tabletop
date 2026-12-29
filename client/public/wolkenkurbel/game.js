@@ -133,6 +133,8 @@ let RoundedBox = class extends BoxGeometry {
   var $ = (i) => document.querySelector(i), _h = [null, { 13: 16763742 }], canvas = $("#game"), sky = $("#sky"), skyPen = sky.getContext("2d"), PI = Math.PI, { sin: sin, cos: cos } = Math, renderer;
   try {
     renderer = new WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    // asking after every shader makes the page wait for the graphics card
+    renderer.debug.checkShaderErrors = false;
   } catch (i) {
     throw $("#err").hidden = false, i;
   }
@@ -1213,13 +1215,32 @@ let RoundedBox = class extends BoxGeometry {
     if (o === world.startPad) return openDialog("Startsteg", "Hier warten alle vor ihrem ersten Wurf. Feld 1 zählt als erster Schritt.<p>Am Start: " + (players.filter((p) => !p.pos).map((p) => esc(p.name)).join(", ") || "niemand") + "</p>", [["Zu Feld 1", () => fieldInfo(1)], ["Zurück"]]);
     if (o === world.board) fieldInfo(1 + Math.floor(hit.faceIndex / 2));
   };
-  var drawn = false;
+  var drawn = false, shown = false, warm = 0;
+  // the first picture takes longest. In the lobby it is made behind the page, its shaders compiled on the side
+  function warming() {
+    if (warm > 1 || !covered) return false;
+    if (!warm && !parent.document.querySelector("[data-passage]")) warm = 1, Promise.all([renderer.compileAsync(world.cloudLayer, camera), renderer.compileAsync(world.scene, camera)]).catch(() => {}).then(() => {
+      // then its shapes and pictures go to the graphics card a few at a time
+      let rest = [];
+      world.scene.traverse((o) => o.isMesh && o.visible && !o.children.length && rest.push(o));
+      rest.forEach((o) => (o.visible = false));
+      requestAnimationFrame(function some() {
+        rest.splice(-6).forEach((o) => (o.visible = true));
+        if (!covered) rest.splice(0).forEach((o) => (o.visible = true));
+        if (!rest.length) return (warm = 2);
+        renderer.render(world.scene, camera), requestAnimationFrame(some);
+      });
+    });
+    return true;
+  }
   function frame(i) {
     requestAnimationFrame(frame);
     let e = Math.min(0.1, (i - lastFrame) / 1e3);
     lastFrame = i;
     // nothing of the board shows behind the lobby and the winners
     if (covered && drawn) return;
+    if (covered && !shown) shown = true, post("ready");
+    if (warming()) return;
     clock += e, boeZeit += e * boe * 2.6, gustRun(e);
     let t = 1 - Math.exp(-e * 10);
     zoomNow += (zoom - zoomNow) * t, focusNow.lerp(focus, t), focusNow.distanceToSquared(focus) < 1e-8 && focusNow.copy(focus), Math.abs(zoomNow - zoom) < 1e-5 && (zoomNow = zoom);
@@ -1230,7 +1251,7 @@ let RoundedBox = class extends BoxGeometry {
       !o.moving && clock > o.rest && (r.mesh.rotation.y += turnBy(r.mesh, 0, 1) * (1 - Math.exp(-e * 5))), o.pose(clock, e, Math.abs(a) > 0.05 ? Math.sign(a) : 0);
     }
     world.tick.forEach((r) => r(clock)), renderer.autoClear = false, renderer.clear(), renderer.render(world.cloudLayer, camera), renderer.render(world.scene, camera);
-    if (!drawn) drawn = true, post("ready");
+    if (!drawn) drawn = true, shown || post("ready"), post("built");
   }
   var COLORS = K.colors;
   var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Bis zu deinem nächsten Zug treffen dich keine Karten der Gegner."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zum nächsten Feld „Karte ziehen“ und nimm dir eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."], ["🧲", "Goldmagnet", "Ziehe einen Gegner 3 Felder zurück. Das Feld dort wirkt sofort auf ihn."], ["🔁", "Goldtausch", "Tausche den Platz mit einem Gegner, der höchstens 10 Felder entfernt ist."], ["🌪", "Goldwirbel", "Alle Gegner werden 2 Felder zurückgeweht. Kein Feld löst dabei aus."], ["🎲", "Goldpropeller", "Würfle zweimal und ziehe beide Zahlen zusammen."], ["🎈", "Goldballon", "Fliege zum nächsten Ballonfeld vor dir und steig sofort ein, auch wenn der Ballon gesperrt ist. Danach würfelst du."]];

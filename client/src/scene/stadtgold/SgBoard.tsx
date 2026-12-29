@@ -7,12 +7,12 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import { stadtgold } from '@tabletop/shared';
 import { EDGE_WOOD, makeWoodTexture } from '../textures';
-import { makeBoardTexture } from './boardTexture';
+import { lettered, makeBoardTexture } from './boardTexture';
 import { BOARD_SIZE, BOARD_THICKNESS, BOARD_TOP, PRINT_SIZE, PRINT_Y, spaceAt, spaceRect } from './geometry';
 import type { SgLang } from './contract';
 
 /** Texture resolution: phones get 2048, mouse devices a sharper 3072. */
-function printResolution(maxTex: number): number {
+export function printResolution(maxTex: number): number {
   const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
   return Math.min(maxTex, coarse ? 2048 : 3072);
 }
@@ -40,6 +40,7 @@ export function SgBoard({ lang, vienna = false, boardId = 'city-gold', goSalary 
   // repaint once web fonts are ready (the first paint may have used a fallback face)
   const [fontTick, setFontTick] = useState(0);
   useEffect(() => {
+    if (lettered()) return;
     let alive = true;
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
     // the Taler sign font loads on demand: draw the print again once it is there

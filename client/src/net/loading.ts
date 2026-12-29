@@ -6,25 +6,29 @@ import { createContext, useContext, useEffect, useSyncExternalStore } from 'reac
 export const Holding = createContext(false);
 export const useHolding = () => useContext(Holding);
 
-let up = 0;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-
-/** a game screen says its 3D table is drawn */
-export function useTableUp(ready: boolean) {
-  useEffect(() => {
-    if (!ready) return;
-    up++;
-    emit();
-    return () => {
-      up--;
+function signal() {
+  let up = 0;
+  const listeners = new Set<() => void>();
+  const emit = () => listeners.forEach((l) => l());
+  const say = (ready: boolean) =>
+    useEffect(() => {
+      if (!ready) return;
+      up++;
       emit();
-    };
-  }, [ready]);
+      return () => {
+        up--;
+        emit();
+      };
+    }, [ready]);
+  const hear = () =>
+    useSyncExternalStore(
+      (l) => (listeners.add(l), () => listeners.delete(l)),
+      () => up > 0,
+    );
+  return [say, hear] as const;
 }
 
-export const useAnyTableUp = () =>
-  useSyncExternalStore(
-    (l) => (listeners.add(l), () => listeners.delete(l)),
-    () => up > 0,
-  );
+/** a game screen says its 3D table is drawn */
+export const [useTableUp, useAnyTableUp] = signal();
+/** a game in a page of its own says there is something to look at, though its table may still be under construction */
+export const [usePageUp, useAnyPageUp] = signal();

@@ -140,6 +140,8 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
         orthographic
         camera={{ position: [0, 1.6, 12], near: 0.1, far: 60, zoom: 60 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
+        // asking after every shader makes the page wait for the graphics card, just while the window opens
+        onCreated={({ gl }) => void (gl.debug.checkShaderErrors = false)}
       >
         <StageCamera zoom={zoom} />
         <hemisphereLight args={['#b9c6ff', '#140f1c', 0.75]} />
