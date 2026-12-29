@@ -1233,7 +1233,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!drawn) drawn = true, post("ready");
   }
   var COLORS = K.colors;
-  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Bis zu deinem nächsten Zug treffen dich keine Karten der Gegner."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zum nächsten +1-Kartenfeld und ziehe eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."], ["🧲", "Goldmagnet", "Ziehe einen Gegner 3 Felder zurück. Das Feld dort wirkt sofort auf ihn."], ["🔁", "Goldtausch", "Tausche den Platz mit einem Gegner, der höchstens 10 Felder entfernt ist."], ["🌪", "Goldwirbel", "Alle Gegner werden 2 Felder zurückgeweht. Kein Feld löst dabei aus."], ["🎲", "Goldpropeller", "Würfle zweimal und ziehe beide Zahlen zusammen."], ["🎈", "Goldballon", "Fliege zum nächsten Ballonfeld vor dir und steig sofort ein, auch wenn der Ballon gesperrt ist. Danach würfelst du."]];
+  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Bis zu deinem nächsten Zug treffen dich keine Karten der Gegner."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zum nächsten Feld „Karte ziehen“ und nimm dir eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."], ["🧲", "Goldmagnet", "Ziehe einen Gegner 3 Felder zurück. Das Feld dort wirkt sofort auf ihn."], ["🔁", "Goldtausch", "Tausche den Platz mit einem Gegner, der höchstens 10 Felder entfernt ist."], ["🌪", "Goldwirbel", "Alle Gegner werden 2 Felder zurückgeweht. Kein Feld löst dabei aus."], ["🎲", "Goldpropeller", "Würfle zweimal und ziehe beide Zahlen zusammen."], ["🎈", "Goldballon", "Fliege zum nächsten Ballonfeld vor dir und steig sofort ein, auch wenn der Ballon gesperrt ist. Danach würfelst du."]];
   var dialog = $("#modal");
   var held = null;
   function openDialog(i, e, t, n = false) {
@@ -1262,13 +1262,19 @@ let RoundedBox = class extends BoxGeometry {
     let c = dialog.querySelector("section > .tarot"), box = dialog.querySelector(".actions"), rest = [...dialog.querySelectorAll("section > p")].slice(0, 1), a = w.firstChild.getBoundingClientRect(), b = c.getBoundingClientRect(), h = document.createElement("h3");
     h.textContent = hint, box.prepend(...hint ? [h] : [], ...rest), dialog.querySelectorAll("section > p").forEach((p) => p.remove()), b = c.getBoundingClientRect();
     let pose = (r) => "translate(" + (r.left + r.width / 2 - b.left - b.width / 2) + "px," + (r.top + r.height / 2 - b.top - b.height / 2) + "px) scale(" + r.width / b.width + ")", ease = "cubic-bezier(.3,.75,.2,1)";
-    w.style.visibility = "hidden", calm || c.animate([{ transform: pose(a) }, { transform: "none" }], { duration: 420, easing: ease });
+    // a card that cannot be played wins its colours on the way up and loses them on the way back
+    let tone = () => ({ filter: w.classList.contains("aus") ? "grayscale(.85) brightness(.56)" : "grayscale(0) brightness(1)" }), full = { filter: "grayscale(0) brightness(1)" };
+    c.style.willChange = "transform,filter", w.style.visibility = "hidden", calm || c.animate([{ transform: pose(a), ...tone() }, { transform: "none", ...full }], { duration: 420, easing: ease });
     dialog.onclose = () => { w.style.visibility = ""; };
     dialog.back = () => {
       dialog.back = () => {}, dialog.classList.add("weg"); b = c.getBoundingClientRect();
       if (calm || !w.isConnected) return dialog.close();
       let to = w.firstChild.getBoundingClientRect(), wide = w.firstChild.offsetWidth, tilt = w.style.getPropertyValue("--tilt") || "0deg";
-      c.animate([{ transform: "none" }, { transform: pose({ left: to.left + (to.width - wide) / 2, top: to.top, width: wide, height: to.height }) + " rotate(" + tilt + ")" }], { duration: 300, easing: ease, fill: "forwards" }).finished.then(() => { w.style.visibility = "", c.style.visibility = "hidden", dialog.close(); });
+      c.animate([{ transform: "none", ...full }, { transform: pose({ left: to.left + (to.width - wide) / 2, top: to.top, width: wide, height: to.height }) + " rotate(" + tilt + ")", ...tone() }], { duration: 380, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" }).finished.then(() => {
+        // the hand card takes over in the same place and tone; only then does it react to the mouse again
+        handBox.classList.add("ruhe"), w.style.visibility = "", dialog.close(), w.blur();
+        requestAnimationFrame(() => requestAnimationFrame(() => handBox.classList.remove("ruhe")));
+      });
     };
   }
   function askFor(title, html, options) {
@@ -1412,11 +1418,49 @@ let RoundedBox = class extends BoxGeometry {
     let r = e.getBoundingClientRect(), w = e.offsetWidth ?? r.width, h = e.offsetHeight ?? r.height;
     return lean(e) ? { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h } : r;
   }
+  /** the top card of the pile is really picked up: it lies there face down, comes off towards me, turns over in the room and
+      ends in the hand. Every frame is a card in space seen by the camera, so it fits the pile at the start and the hand at the end. */
+  function drawFrom(box, tilt, html, { delay = 0, small = false } = {}) {
+    world.top.updateWorldMatrix(true, false), camera.updateMatrixWorld();
+    let g = document.createElement("div"), a = world.top.getWorldPosition(vec()), lying = world.top.getWorldQuaternion(new Quaternion()), half = innerHeight * camera.projectionMatrix.elements[5] / 2;
+    let far = 1.26 * half / box.width, b = vec(box.x / innerWidth * 2 - 1, 1 - box.y / innerHeight * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse);
+    b.multiplyScalar(-far / b.z).applyMatrix4(camera.matrixWorld);
+    let facing = camera.getWorldQuaternion(new Quaternion()).multiply(new Quaternion().setFromAxisAngle(vec(0, 0, 1), -tilt * PI / 180)), over = new Quaternion(), q = new Quaternion(), tall = 1.26 * box.height / box.width / 2;
+    // off the pile first, a hand's breadth towards me, then up to the hand
+    let near = vec().setFromMatrixColumn(camera.matrixWorld, 2).setY(0).normalize(), c1 = a.clone().addScaledVector(near, 1.5).add(vec(0, 0.35, 0)), c2 = b.clone().lerp(a, 0.42).add(vec(0, small ? 3 : 1.6, 0));
+    g.className = "aircard heim zug", g.innerHTML = '<div class="back"></div>' + html, Object.assign(g.style, { left: 0, top: 0, width: box.width + "px", height: box.height + "px", transformOrigin: "0 0" }), document.body.append(g);
+    let frames = [], front = [], back = [], p = vec(), part = (t, from, to) => { let x = Math.min(1, Math.max(0, (t - from) / (to - from))); return x * x * (3 - 2 * x); };
+    for (let k = 0; k <= 72; k++) {
+      let t = k / 72, u = t < 0.5 ? 2 ** 1.4 * t ** 2.4 : 1 - 2 ** 1.4 * (1 - t) ** 2.4, v = 1 - u, h = 0.899 + (tall - 0.899) * u;
+      p.set(0, 0, 0).addScaledVector(a, v * v * v).addScaledVector(c1, 3 * v * v * u).addScaledVector(c2, 3 * v * u * u).addScaledVector(b, u * u * u);
+      q.slerpQuaternions(lying, facing, part(t, 0.12, 0.95)).multiply(over.setFromAxisAngle(vec(0, 1, 0), small ? PI : PI * (1 - part(t, 0.24, 0.82))));
+      let seen = (x, y) => { let s = vec(x * 0.63, y * h, 0).applyQuaternion(q).add(p).project(camera); return [innerWidth * (1 + s.x) / 2, innerHeight * (1 - s.y) / 2]; };
+      let four = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => seen(x, y)), ax = four[1][0] - four[0][0], ay = four[1][1] - four[0][1], bx = four[3][0] - four[0][0], by = four[3][1] - four[0][1], up = ax * by - ay * bx > 0;
+      // edge-on for a moment it has no area
+      if (Math.abs(ax * by - ay * bx) < 60) four = four.map(([x, y], i) => [x + (i === 1 || i === 2 ? 0.8 : -0.8), y]);
+      frames.push({ transform: quadMatrix(box.width, box.height, up ? four : [four[1], four[0], four[3], four[2]]) }), front.push({ opacity: up ? 1 : 0 }), back.push({ opacity: up ? 0 : 1 });
+    }
+    let o = { duration: calm ? 30 : small ? 900 : 1080, delay: calm ? 0 : delay, fill: "both" };
+    g.children[1]?.animate(front, { ...o, easing: "steps(72,end)" }), g.firstChild.animate(back, { ...o, easing: "steps(72,end)" });
+    setTimeout(() => window.wkSound?.("zieh", small ? 0.6 : undefined), calm ? 0 : delay);
+    return g.animate(frames, o).finished.then(() => g);
+  }
+  /** somebody else draws: the card goes to their airship at the side */
+  function drawAway(k) {
+    let to = document.querySelectorAll("#ui .fleet .fly")[k]?.getBoundingClientRect();
+    if (!to?.width || calm) return world.bump = clock, window.wkSound?.("zieh", 0.6), pause(550);
+    return drawFrom({ x: to.left + to.width / 2, y: to.top + to.height / 2, width: 30, height: 45 }, 0, "", { small: true }).then((g) => { g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished.then(() => g.remove()); });
+  }
   function dealTo(i, e, t, n = 0) {
-    let pile = i === deck, s = pile ? screenBox(world.top) : boxOf(i), r = boxOf(e), l = document.createElement("div"), pick = e.classList.contains("choice");
+    if (i === deck) {
+      let r = boxOf(e), pick = e.classList.contains("choice"), tilt = pick ? lean(e) : parseFloat(e.style.getPropertyValue("--tilt")) || 0, drop = pick ? 0 : parseFloat(e.style.getPropertyValue("--drop")) || 0, turn = pick ? 0 : tilt * PI / 180;
+      e.style.visibility = "hidden";
+      // a card of the hand is fanned around its lower edge
+      return drawFrom({ x: r.left + r.width / 2 + r.height / 2 * sin(turn), y: r.top + r.height / 2 + drop + r.height / 2 * (1 - cos(turn)), width: r.width, height: r.height }, tilt, e.querySelector(".tarot").outerHTML, { delay: n }).then((g) => { e.style.visibility = "", g.remove(), window.wkSound?.("hand"); });
+    }
+    let s = boxOf(i), r = boxOf(e), l = document.createElement("div"), pick = e.classList.contains("choice");
     l.className = pick ? "aircard wahl" : "aircard", l.innerHTML = '<div class="back"></div>' + e.querySelector(".tarot").outerHTML, Object.assign(l.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }), document.body.append(l), e.style.visibility = "hidden";
-    pile && setTimeout(() => { world.bump = clock, window.wkSound?.("zieh"); }, n);
-    return flight(l, s, r, { ms: pile ? 1050 : 780, delay: n, flip: pile, spin: pile ? -6 : lean(i), mid: pick, tilt: pick ? lean(e) : parseFloat(e.style.getPropertyValue("--tilt")) || 0, drop: parseFloat(e.style.getPropertyValue("--drop")) || 0 }).then(() => {
+    return flight(l, s, r, { ms: 780, delay: n, spin: lean(i), mid: pick, tilt: pick ? lean(e) : parseFloat(e.style.getPropertyValue("--tilt")) || 0, drop: parseFloat(e.style.getPropertyValue("--drop")) || 0 }).then(() => {
       e.style.visibility = "", l.remove(), window.wkSound?.("hand");
     });
   }
@@ -1720,7 +1764,7 @@ let RoundedBox = class extends BoxGeometry {
   var say = (...t) => { says = [...says, ...t].slice(-3), window.wkUi?.(); };
   async function gain(e, from) {
     players[e.p].cards++;
-    if (e.p !== me || e.card === undefined) return world.bump = clock, window.wkSound?.("zieh", 0.6), refresh(), pause(550);
+    if (e.p !== me || e.card === undefined) return await drawAway(e.p), refresh();
     if (!picked && strayed()) cameraHome(), await pause(500);
     hand.push(e.card), drawHand();
     let w = handBox.lastElementChild, src = picked?.el ?? from, away = picked?.away ?? [], fly = dealTo(src, w, 700);

@@ -5,7 +5,8 @@ import { useState } from 'react';
 import type { SgToken } from '@tabletop/shared';
 import { DRAG_FLIP_KEY } from '../../scene/stadtgold/camConsts';
 import type { SgSceneProps } from '../../scene/stadtgold/contract';
-import { play, setVolume, useVolumes, type VolumeChannel } from '../../audio/sound';
+import { play } from '../../audio/sound';
+import { VolumeRow } from '../../audio/VolumeRow';
 import { TokenIcon } from './TokenIcon';
 
 export type CameraView = NonNullable<SgSceneProps['cameraView']>;
@@ -15,12 +16,6 @@ const VIEWS: { id: CameraView; label: string; key: string }[] = [
   { id: 'overview', label: 'Übersicht', key: 'O' },
   { id: 'topDown', label: 'Von oben', key: 'T' },
   { id: 'free', label: 'Freie Kamera', key: 'C' },
-];
-
-const CHANNELS: { id: VolumeChannel; label: string }[] = [
-  { id: 'master', label: 'Gesamt' },
-  { id: 'sfx', label: 'Effekte' },
-  { id: 'character', label: 'Figuren' },
 ];
 
 export interface ViewPlayer {
@@ -40,7 +35,6 @@ export interface ViewPanelProps {
 }
 
 export function ViewPanel({ view, player = null, players = [], myId = null, onView }: ViewPanelProps) {
-  const vol = useVolumes();
   // only a finger drag can be turned round: with a mouse the free camera looks where the mouse goes
   const touch = window.matchMedia('(hover: none)').matches;
   const [flip, setFlip] = useState(() => localStorage.getItem(DRAG_FLIP_KEY) === '1');
@@ -125,22 +119,8 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
       )}
 
       <h3 className="sg-view__title">Lautstärke</h3>
-      {CHANNELS.map((c) => (
-        <label key={c.id} className="sg-view__slider grid [grid-template-columns:1fr_2fr_2.2em] items-center gap-[8px] text-[0.9rem] max-[640px]:[grid-template-columns:1fr_1.6fr_2em]">
-          <span>{c.label}</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={Math.round(vol[c.id] * 100)}
-            style={{ '--p': `${Math.round(vol[c.id] * 100)}%` } as React.CSSProperties}
-            onChange={(e) => setVolume(c.id, Number(e.target.value) / 100)}
-            onPointerUp={() => play(c.id === 'character' ? 'cheer' : 'click')}
-            aria-valuetext={`${Math.round(vol[c.id] * 100)} %`}
-          />
-          <output className="tabular-nums text-right">{Math.round(vol[c.id] * 100)}</output>
-        </label>
+      {(['music', 'sfx', 'character'] as const).map((c) => (
+        <VolumeRow key={c} channel={c} />
       ))}
     </div>
   );

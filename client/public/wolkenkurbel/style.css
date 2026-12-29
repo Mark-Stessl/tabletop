@@ -80,10 +80,13 @@ footer{bottom:1.6%;align-items:end}
 #ui .bar button{height:50px;min-width:54px;display:flex;align-items:center;justify-content:center;border-radius:9px}#ui .bar svg{width:26px;height:26px;flex:none}
 #ui .sound{right:18px;top:92px;width:330px;padding:16px 18px;display:grid;gap:14px;opacity:0;transform:translateY(-8px) scale(.97);transform-origin:calc(100% - 90px) 0;transition:opacity .16s,transform .2s var(--out);visibility:hidden}
 #ui .sound.open{opacity:1;transform:none;visibility:visible;pointer-events:auto}
-#ui .sound label{display:grid;grid-template-columns:104px 1fr 32px;align-items:center;gap:10px;font-size:16px;font-weight:700}#ui .sound output{text-align:right;font-variant-numeric:lining-nums tabular-nums}
-#ui .sound input{appearance:none;width:100%;height:26px;margin:0;background:none;cursor:pointer}
+#ui .kanal{display:grid;grid-template-columns:128px minmax(0,1fr) 34px;align-items:center;gap:10px;font-size:16px;font-weight:700}#ui .sound output{text-align:right;font-variant-numeric:lining-nums tabular-nums}
+#ui .kanal button{display:flex;align-items:center;gap:8px;margin-left:-6px;padding:6px;border-radius:8px;font:inherit;transition:opacity .16s}#ui .kanal button:hover{background:#ffffff1c}#ui .kanal [aria-pressed=false],#ui .kanal [aria-pressed=false]+input{opacity:.5}
+#ui .sound input{appearance:none;min-width:0;width:100%;height:26px;margin:0;background:none;cursor:pointer}
 #ui .sound input::-webkit-slider-runnable-track{height:10px;border-radius:5px;border:2px solid #2a150a;background:linear-gradient(90deg,#ffc84e var(--v),#2f190b var(--v))}
 #ui .sound input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a70,#d8402f 55%,#a62a1d);border:2px solid #2a150a}
+#ui .sound input::-moz-range-track{box-sizing:border-box;height:10px;border-radius:5px;border:2px solid #2a150a;background:linear-gradient(90deg,#ffc84e var(--v),#2f190b var(--v))}
+#ui .sound input::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a70,#d8402f 55%,#a62a1d);border:2px solid #2a150a}
 #ui .race{position:absolute;left:18px;top:176px;bottom:214px;width:176px}
 #ui .line{position:absolute;left:84px;top:-28px;bottom:-52px;width:4px;border-radius:2px;background:var(--rope)}
 #ui .star{position:absolute;left:62px;top:-62px;width:48px;filter:drop-shadow(0 0 10px #ffd36a)}
@@ -121,6 +124,7 @@ footer{bottom:1.6%;align-items:end}
 #ui .leave b{display:block;width:0;opacity:0;overflow:hidden;white-space:nowrap;font-size:17px;text-align:right;transition:width .42s cubic-bezier(.32,.72,0,1),opacity .28s ease}
 #ui .leave.sure{background:#b52d20;color:#fff}#ui .leave.sure:hover{background:#cc3626!important}#ui .leave.sure b{width:72px;opacity:1}
 .wing>.tarot{transition:transform .26s var(--out),filter .3s!important}#hand .wing.aus>.tarot{filter:grayscale(.85) brightness(.56)}#hand .wing.aus:is(:hover,:focus-visible)>.tarot{filter:grayscale(.6) brightness(.8)}
+#hand.ruhe .wing{pointer-events:none}#hand.ruhe .wing>.tarot{transition:none!important}
 #hand .wing:is(:hover,:focus-visible)>.tarot{transform:translateY(-34%) scale(1.32)!important}
 #modal{background:var(--wood);border:4px solid #38200f;border-radius:18px;box-shadow:inset 0 1px 0 #e0a86a88,0 18px 50px #000c;opacity:0;transform:translateY(10px) scale(.97);transition:opacity .22s,transform .26s var(--out),display .26s allow-discrete,overlay .26s allow-discrete}
 #modal[open]{opacity:1;transform:none}@starting-style{#modal[open]{opacity:0;transform:translateY(10px) scale(.97)}}
@@ -155,7 +159,7 @@ html.wirft,html.wirft *{cursor:grabbing!important}.wirft #ui .cube{opacity:0}#ui
 #ui[hidden],#ui [hidden]{display:none!important}
 #ui .again{position:fixed;left:50%;bottom:34px;translate:-50% 0;pointer-events:auto;display:flex;align-items:center;height:2.3em;padding:0 1.6em;border-radius:.6em;font:700 32px Georgia;color:#2a1607;background:linear-gradient(#ffeaa0,#f0ab3c);border:3px solid #38200f;box-shadow:inset 0 2px 0 #ffffff80,0 6px 0 #a1610f,0 6px 0 3px #38200f,0 0 26px 4px #ffd35c88;transition:translate .14s var(--out),filter .14s;animation:ergebnis .6s var(--out) .5s backwards,lockt 2.2s ease-in-out 1.2s infinite}#ui .again:hover{translate:-50% -3px;filter:brightness(1.07)}#ui .again:active{translate:-50% .2em}
 @keyframes ergebnis{from{opacity:0;transform:translateY(60px)}}@keyframes lockt{50%{box-shadow:inset 0 2px 0 #ffffff80,0 6px 0 #a1610f,0 6px 0 3px #38200f,0 0 56px 16px #ffd35ccc}}
-.choice:disabled{opacity:1}.aircard.heim>*{backface-visibility:visible}.aircard.heim>.back{transform:none}.aircard.wahl>.tarot{box-shadow:0 20px 40px #000a}
+.choice:disabled{opacity:1}.aircard.heim>*{backface-visibility:visible}.aircard.heim>.back{transform:none}.aircard.zug{will-change:transform}.aircard.wahl>.tarot{box-shadow:0 20px 40px #000a}
 #notice .stempel{position:absolute;left:50%;top:56%;translate:-50% -50%;rotate:-13deg;padding:.12em .5em;border:5px solid #e2301f;border-radius:10px;background:#fff1dcf2;color:#d3241a;font:700 34px/1.15 Georgia;letter-spacing:.03em;text-transform:uppercase;opacity:0}
 /* the fields a card lets you choose from */
 #ziele{position:fixed;inset:0;z-index:15;pointer-events:none}#ziele.weg button{pointer-events:none;opacity:0;transition:opacity .28s}#ziele.weg .gewaehlt{opacity:0;scale:1.35;transition:opacity .3s,scale .3s var(--out)}

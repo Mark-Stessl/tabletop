@@ -61,11 +61,13 @@ window.boot = async function (T, K, offline = false) {
     timer,
     focusId = 0;
   const rng = { int: (a, b) => a + Math.floor(Math.random() * (b - a + 1)) };
+  /** a channel can be off for now while its slider keeps its place */
+  const silent = (k) => !!room.muted || !!room.off?.includes(k);
   function volumes() {
     for (let [k, a] of Object.entries(audio)) {
       let v = room.volume || { master: 1, music: 1, sfx: 1 };
       a.volume = a.loud =
-        (k === 'hall' ? 0.26 : k === 'win' ? 0.55 : 0.68) * v.master * (k === 'hall' || k === 'win' ? v.music : v.sfx);
+        (k === 'hall' ? 0.15 : k === 'win' ? 0.42 : 0.68) * (k === 'hall' || k === 'win' ? (silent('music') ? 0 : v.music) : silent('sfx') ? 0 : v.sfx);
       a.muted = muted || !!room.muted;
     }
     if (!audio.hall.volume) audio.hall.pause();
@@ -673,7 +675,7 @@ window.boot = async function (T, K, offline = false) {
     '<button role="switch" aria-checked="' + !!on + '" data-do="' + a + '"><span>' + label + '</span><i class="switch"></i></button>';
   const loud = (k) => Math.round((room.volume?.[k] ?? 1) * 100);
   const slider = (k, label) =>
-    '<label class="vol"><span>' + label + '</span><input type="range" min="0" max="100" data-vol="' + k + '" value="' + loud(k) + '" style="--v:' + loud(k) + '%"><output>' + loud(k) + '</output></label>';
+    '<div class="vol' + (silent(k) ? ' off' : '') + '"><button data-off="' + k + '" aria-pressed="' + !silent(k) + '" title="' + label + (silent(k) ? ' einschalten' : ' ausschalten') + '">' + label + '</button><input type="range" min="0" max="100" aria-label="' + label + '" data-vol="' + k + '" value="' + loud(k) + '" style="--v:' + loud(k) + '%"><output>' + (silent(k) ? 'Aus' : loud(k)) + '</output></div>';
   // two or three words side by side, with one marker that glides to the chosen one
   const choice = (list, on) =>
     '<div class="views" style="--n:' + list.length + ';--i:' + Math.max(0, list.findIndex(([a]) => a === on)) + '">' +
@@ -682,7 +684,7 @@ window.boot = async function (T, K, offline = false) {
   function paintMenu() {
     morph(
       menu,
-      '<h2>Einstellungen</h2><section><h3>Ton</h3>' + slider('music', 'Musik') + slider('sfx', 'Geräusche') + '</section><section><h3>Ansicht</h3>' +
+      '<h2>Einstellungen</h2><section><h3>Ton</h3>' + slider('music', 'Musik') + slider('sfx', 'Effekte') + '</section><section><h3>Ansicht</h3>' +
       (scene.flat ? '' : choice([['Tisch', 'Tisch'], ['Karte', 'Karte'], ['Halle', 'Meer']], view) + choice([['day', 'Tag'], ['night', 'Nacht']], night ? 'night' : 'day')) +
       toggle('army', 'Alle Truppenzahlen', $('labels').classList.contains('all')) +
       toggle('fast', 'Kurze Kämpfe', quick) +
@@ -719,9 +721,23 @@ window.boot = async function (T, K, offline = false) {
     const v = +e.target.value;
     e.target.style.setProperty('--v', v + '%');
     e.target.nextElementSibling.textContent = v;
+    e.target.parentElement.classList.remove('off');
+    e.target.previousElementSibling.setAttribute('aria-pressed', true);
+    room.muted = false;
+    room.off = (room.off ?? []).filter((x) => x !== k);
     room.volume = { master: 1, music: 1, sfx: 1, ...room.volume, [k]: v / 100 };
     volumes();
     if (!offline) post('volume', { channel: k, value: v / 100 });
+  });
+  menu.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-off]')?.dataset.off;
+    if (!k) return;
+    const off = !silent(k);
+    room.muted = false;
+    room.off = (room.off ?? []).filter((x) => x !== k).concat(off ? [k] : []);
+    volumes();
+    paintMenu();
+    if (!offline) post('off', { channel: k, off });
   });
   // browsers let music start only after the first press
   addEventListener('pointerup', () => s && audio.hall.paused && play('hall'));
@@ -872,6 +888,7 @@ window.boot = async function (T, K, offline = false) {
   }
   // two links of a chain, cut like everything else here
   const LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick" pathLength="1" d="m5 12.6 4.6 4.6L19.2 7.4"/><path class="links" d="M10 14.5 14.5 10M8.6 11.2 6 13.8a3.6 3.6 0 0 0 0 5l.2.2a3.6 3.6 0 0 0 5 0l2.6-2.6M15.4 12.8 18 10.2a3.6 3.6 0 0 0 0-5L17.8 5a3.6 3.6 0 0 0-5 0l-2.6 2.6"/></svg>';
+  const SIGN = Object.entries({"isle":"<path d=\"M3 17c3-2 5-2 9 0s6 2 9 0M6 13l6-8 6 8z\"/>","isles":"<path d=\"M3 20c3-2 5-2 9 0s6 2 9 0M8 7l4-5 4 5zM2 15l4-5 4 5zM14 15l4-5 4 5z\"/>","crown":"<path d=\"M3 7l4.5 4L12 4l4.500 7L21 7l-2 12H5z\"/>","swords":"<path d=\"M4 4l13 13M20 4L7 17M14 19l5-5M10 19l-5-5M18 18l2 2M6 18l-2 2\"/>"}).reduce((o, [k, d]) => ({ ...o, [k]: '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>' }), {});
   const CROWN = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
   function showLobby() {
     $('hud').hidden = $('finale').hidden = true;
@@ -897,18 +914,18 @@ window.boot = async function (T, K, offline = false) {
       (offline
         ? ''
         : '<div class="maps"><h2>Karte</h2>' +
-          [['Klassisch', 'Eine Insel', false], ['Sieben Inseln', 'Größer und länger', true]]
+          [['Klassisch', 'Eine Insel', false, 'isle'], ['Sieben Inseln', 'Größer und länger', true, 'isles']]
             .map(
-              ([name, text, on]) =>
-                '<button data-do="map' + Number(on) + '" class="' + (on === !!room.isles ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.isles) + '"' + (room.host ? '' : ' disabled') + '><b>' + name + '</b><small>' + text + '</small></button>',
+              ([name, text, on, sign]) =>
+                '<button data-do="map' + Number(on) + '" class="' + (on === !!room.isles ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.isles) + '"' + (room.host ? '' : ' disabled') + '>' + SIGN[sign] + '<b>' + name + '</b><small>' + text + '</small></button>',
             )
             .join('') +
           '</div>') +
-      '<div class="maps"><h2>Ziel</h2>' +
-      [['Krönung', K.target + ' Splitter sammeln', false], ['Eroberung', 'Alle Gegner besiegen', true]]
+      '<div class="maps aim"><h2>Ziel</h2>' +
+      [['Krönung', K.target + ' Splitter sammeln', false, 'crown'], ['Eroberung', 'Alle Gegner besiegen', true, 'swords']]
         .map(
-          ([name, text, on]) =>
-            '<button data-do="mode' + Number(on) + '" class="' + (on === !!room.conquest ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.conquest) + '"' + (room.host ? '' : ' disabled') + '><b>' + name + '</b><small>' + text + '</small></button>',
+          ([name, text, on, sign]) =>
+            '<button data-do="mode' + Number(on) + '" class="' + (on === !!room.conquest ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.conquest) + '"' + (room.host ? '' : ' disabled') + '>' + SIGN[sign] + '<b>' + name + '</b><small>' + text + '</small></button>',
         )
         .join('') +
       '</div>' +

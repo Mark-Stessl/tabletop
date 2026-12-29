@@ -1,7 +1,7 @@
 import {chamber} from './chamber.js'
 import {paintShield} from './arms.js'
 import * as T from 'three'
-import {trayDie} from './die'
+import {tableDie} from './die'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {entries,nodes,edges,courts,goal,grove,refuges} from './rules.js'
@@ -455,7 +455,7 @@ export function world(canvas,onPick,cue,onThrow){
   sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00013
   const sky=new T.HemisphereLight(0xfff9ee,0xc2bccb,1.71)
   scene.add(sun,sky)
-  const {room,tick}=landscape(scene)
+  const land=group(scene),{room,tick}=landscape(land)
   const tiles=nodes.map(({x,z},i)=>{
     const y=z===0?.077:0
     const base=group(scene,x,y,z)
@@ -476,14 +476,14 @@ export function world(canvas,onPick,cue,onThrow){
   const men=colors.map((_,i)=>Array.from({length:5},()=>knight(scene,i)))
   const blocks=Array.from({length:11},()=>fence(scene))
   const draw=()=>renderer.render(scene,camera)
-  // the die has its tray on the table, to the right of the board
-  const die=trayDie(renderer,scene,ortho,new T.Vector3(14.4,-.844,1.7),onThrow)
+  // the whole table is there to throw the die on
+  const die=tableDie(renderer,scene,ortho,-.844,land,()=>[...men.flat(),...blocks],onThrow)
   let zoom=1,angle=0,tilt=.933,pan=new T.Vector3(),targets=[]
-  let last=0,frame,dist=30
+  let last=0,frame,dist=30,resting=false
   let before=0
   function burn(t){
     const moves=die.tick(Math.min(.05,Math.max(0,(t-before)/1000)));before=t
-    if(moves||t-last>50){
+    if(!resting&&(moves||t-last>50)){
       if(t-last>50){tick(t/1000);last=t}
       draw()
     }
@@ -758,7 +758,7 @@ export function world(canvas,onPick,cue,onThrow){
     attacker.rotation.set(0,heading,0);other.rotation.set(0,0,0)
     if(barrier)other.visible=false
   }
-  return {destroy(){cancelAnimationFrame(frame);removeEventListener('resize',resize);canvas.onwheel=canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;die.dispose();renderer.dispose()},die,sync,magnify,setPan(v){panMode=v;if(v&&camera===perspective)view(false)},home:()=>view(false),stube:()=>view(true),
+  return {destroy(){cancelAnimationFrame(frame);removeEventListener('resize',resize);canvas.onwheel=canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;die.dispose();renderer.dispose()},die,sync,magnify,setPan(v){panMode=v;if(v&&camera===perspective)view(false)},home:()=>view(false),rest(on){resting=on},stube:()=>view(true),
     async place(k){
       const o=blocks.find(b=>!b.visible),end=target(k)
       o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0)
@@ -801,3 +801,5 @@ export function world(canvas,onPick,cue,onThrow){
       }
     }}
 }
+// used by podium.js
+export {group,mesh,box,cyl,lump,batch,masonry,curtain,crag,woods,cottage,knight,ashlar}

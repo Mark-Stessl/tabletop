@@ -95,7 +95,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   useEffect(() => {
     if (playing) {
       prepareTrack(victoryUrl);
-      return startTrack(musicUrl, 0.09, 4);
+      return startTrack(musicUrl, 0.21, 4);
     }
     if (celebrating) return startTrack(victoryUrl, 0.56, 0.025, false);
   }, [playing, celebrating]);

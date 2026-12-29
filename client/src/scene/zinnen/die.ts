@@ -1,5 +1,6 @@
-// The die on its tray beside the castle: it can be picked up and thrown, or tossed by a button. The room rolls the
-// number; the flight is worked out when it leaves the hand, and the pips are laid so that this number ends on top.
+// The die on the table: it can be picked up and thrown anywhere, or tossed by a button. The room rolls the number; the
+// flight is worked out when it leaves the hand, and the pips are laid so that this number ends on top. The whole table
+// is its ground: it bounces off the castle, trees and knights, and afterwards goes back to its place beside the board.
 import * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { play } from '../../audio/sound';
@@ -8,21 +9,47 @@ import { loadPhysics } from '../dice/physics';
 import { chooseFaceOffset, topLocalAxis } from '../dice/steer';
 import { DIE_FACE_NORMALS } from '@tabletop/shared';
 
-/** inside of the tray: half its width and depth, and its cut corners */
-const W = 1.95, D = 2.75, CUT = 0.75, RIM = 0.3, HIGH = 0.5;
-const G = 62, STEP = 1 / 120, HAND = 2, MAX_STEPS = 460;
+/** the table around the board: half its width and depth, up to an invisible rim */
+const W = 16.7, D = 8.8, CELL = 0.2;
+/** the die rests on the table here, right of the board */
+const HOME = new THREE.Vector3(13.9, 0.53, 2.2);
+const G = 62, STEP = 1 / 120, HAND = 3.3, MAX_STEPS = 460;
 /** the flight waits so long before its end for a number that has not come yet */
 const WAIT_S = 0.4;
-const outline = (more: number): [number, number][] => {
-  const w = W + more, d = D + more, c = CUT + more * 0.586;
-  return [[-w + c, -d], [w - c, -d], [w, -d + c], [w, d - c], [w - c, d], [-w + c, d], [-w, d - c], [-w, -d + c]];
-};
-const path = <T extends THREE.Path>(p: T, more: number) => (outline(more).forEach(([x, z], i) => (i ? p.lineTo(x, z) : p.moveTo(x, z))), p.closePath(), p);
-const band = (inner: number, outer: number) => {
-  const s = path(new THREE.Shape(), outer);
-  s.holes.push(path(new THREE.Path(), inner));
-  return s;
-};
+/** how often a throw is worked out anew when the die would end up leaning on something */
+const TRIES = 14;
+/** it lies this long where it fell before it goes back */
+const LIE_S = 1.1, BACK_S = 0.75;
+/** how high everything standing on the table is, on a grid of CELL, seen from above */
+function ground(scene: THREE.Object3D, floor: number) {
+  const nx = Math.round((2 * W) / CELL), nz = Math.round((2 * D) / CELL), high = new Float32Array((nx + 1) * (nz + 1));
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.geometry.attributes.position) return;
+    const at = m.geometry.attributes.position, idx = m.geometry.index, n = idx ? idx.count : at.count;
+    for (let i = 0; i + 2 < n; i += 3) {
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(at, idx ? idx.getX(i + k) : i + k).applyMatrix4(m.matrixWorld));
+      const top = Math.max(a.y, b.y, c.y);
+      // neither the floor of the room nor what hangs from its ceiling
+      if (top < floor + 0.02 || Math.min(a.y, b.y, c.y) > 4.5) continue;
+      const x0 = Math.max(0, Math.ceil((Math.min(a.x, b.x, c.x) + W) / CELL)), x1 = Math.min(nx, Math.floor((Math.max(a.x, b.x, c.x) + W) / CELL));
+      const z0 = Math.max(0, Math.ceil((Math.min(a.z, b.z, c.z) + D) / CELL)), z1 = Math.min(nz, Math.floor((Math.max(a.z, b.z, c.z) + D) / CELL));
+      const area = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+      if (Math.abs(area) < 1e-9) continue;
+      for (let ix = x0; ix <= x1; ix++)
+        for (let iz = z0; iz <= z1; iz++) {
+          const x = ix * CELL - W, z = iz * CELL - D;
+          const u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / area, v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / area;
+          if (u < 0 || v < 0 || u + v > 1) continue;
+          const y = u * a.y + v * b.y + (1 - u - v) * c.y - floor, k = ix * (nz + 1) + iz;
+          if (y > high[k]! && y < 6) high[k] = y;
+        }
+    }
+  });
+  return { nx, nz, high };
+}
 const SPOTS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 /** the castle's own die: old bone with dark red pips, all six faces in one picture as on the skins */
 function bone() {
@@ -63,10 +90,11 @@ interface Flight {
   next: number;
   done: () => void;
 }
-export type TrayDie = ReturnType<typeof trayDie>;
+export type TrayDie = ReturnType<typeof tableDie>;
 
-/** `at`: the middle of the tray on the table */
-export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, at: THREE.Vector3, onThrow: () => void) {
+/** `floor`: the height of the table top; `land`: all that stands there for good; `pieces`: what stands on the board just now */
+export function tableDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, floor: number, land: THREE.Object3D, pieces: () => THREE.Object3D[], onThrow: () => void) {
+  const at = new THREE.Vector3(0, floor, 0);
   const root = new THREE.Group();
   root.position.copy(at);
   scene.add(root);
@@ -78,10 +106,7 @@ export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
     root.add(m);
     return m;
   };
-  const cloth = lay(new THREE.ShapeGeometry(path(new THREE.Shape(), 0.1)), new THREE.MeshStandardMaterial({ color: '#6e1f26', roughness: 0.96 }), 0.03);
-  lay(new THREE.ExtrudeGeometry(band(0, RIM), { depth: HIGH, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 3 }), new THREE.MeshStandardMaterial({ color: '#66371e', roughness: 0.62 }), 0);
-  lay(new THREE.ExtrudeGeometry(band(RIM * 0.38, RIM * 0.62), { depth: 0.02, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: '#e6b55e', roughness: 0.4, metalness: 0.35 }), HIGH + 0.035);
-  // glows softly on the cloth while the die waits for me
+  // glows softly under it while the die waits for me
   const halo = lay(new THREE.RingGeometry(0.86, 1.02, 48), new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0, depthWrite: false }), 0.05);
   halo.castShadow = halo.receiveShadow = false;
 
@@ -91,31 +116,33 @@ export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
   const coat = new DieCoat(gl, 1, 0.15, { scene, camera }, false, true);
   pip.add(own, coat.group);
   die.add(pip);
+  // easier to take hold of than the die itself
+  const grip = new THREE.Mesh(new THREE.SphereGeometry(0.95), new THREE.MeshBasicMaterial());
+  grip.visible = false;
+  die.add(grip);
   root.add(die);
-  die.position.set(0.3, 0.53, 0.5);
+  die.position.copy(HOME);
   die.rotation.y = 0.4;
   pip.quaternion.copy(chooseFaceOffset(6, die.quaternion, pip.quaternion));
 
-  let phys: { world: RAPIER_NS.World; body: RAPIER_NS.RigidBody } | null = null;
+  let phys: { world: RAPIER_NS.World; body: RAPIER_NS.RigidBody; stand: RAPIER_NS.Collider[] } | null = null;
   const loading = loadPhysics().then(({ R }) => {
     const world = new R.World({ x: 0, y: -G, z: 0 });
     world.timestep = STEP;
     const solid = (d: RAPIER_NS.ColliderDesc, friction: number, bounce: number) => world.createCollider(d.setFriction(friction).setRestitution(bounce));
-    solid(R.ColliderDesc.cuboid(20, 1, 20).setTranslation(0, -0.97, 0), 0.6, 0.3);
-    solid(R.ColliderDesc.cuboid(20, 1, 20).setTranslation(0, 8, 0), 0.2, 0.2);
-    outline(0).forEach(([x, z], i, all) => {
-      const [x2, z2] = all[(i + 1) % all.length]!;
-      const a = Math.atan2(z2 - z, x2 - x), out = 0.5;
-      solid(
-        R.ColliderDesc.cuboid(Math.hypot(x2 - x, z2 - z) / 2 + 0.6, 5, out)
-          .setTranslation((x + x2) / 2 + Math.sin(a) * out, 4, (z + z2) / 2 - Math.cos(a) * out)
-          .setRotation({ x: 0, y: Math.sin(-a / 2), z: 0, w: Math.cos(-a / 2) }),
-        0.15, 0.45,
-      );
-    });
+    solid(R.ColliderDesc.cuboid(20, 1, 12).setTranslation(0, -0.97, 0), 0.6, 0.3);
+    solid(R.ColliderDesc.cuboid(20, 1, 12).setTranslation(0, 14, 0), 0.2, 0.2);
+    for (const k of [-1, 1]) {
+      solid(R.ColliderDesc.cuboid(1, 8, 12).setTranslation(k * (W + 1), 7, 0), 0.15, 0.45);
+      solid(R.ColliderDesc.cuboid(20, 8, 1).setTranslation(0, 7, k * (D + 1)), 0.15, 0.45);
+    }
+    const { nx, nz, high } = ground(land, floor);
+    solid(R.ColliderDesc.heightfield(nz, nx, high, { x: 2 * W, y: 1, z: 2 * D }).setTranslation(0, 0.02, 0), 0.6, 0.3);
+    // knights and barriers, put in place before every throw
+    const stand = pieces().map(() => solid(R.ColliderDesc.cylinder(0.6, 0.36).setTranslation(0, -9, 0), 0.3, 0.35));
     const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setLinearDamping(0.08).setAngularDamping(0.35).setCcdEnabled(true).setCanSleep(false));
     world.createCollider(R.ColliderDesc.roundCuboid(0.41, 0.41, 0.41, 0.09).setDensity(1.2).setFriction(0.5).setRestitution(0.36), body);
-    phys = { world, body };
+    phys = { world, body, stand };
   });
   loading.catch(() => undefined);
 
@@ -123,11 +150,14 @@ export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
   let value: number | null = null;
   let hold: { to: THREE.Vector3; far: number; x: number; y: number } | null = null;
   let mine = false, dead = false, glow = 0, clock = 0, shaken = 0, lively = 0;
+  /** how long it has been lying away from its place, and where from */
+  let lying = 0;
+  const from = new THREE.Vector3(), turned = new THREE.Quaternion();
   const speed = new THREE.Vector3(), spin = new THREE.Vector3(), tmp = new THREE.Vector3(), tq = new THREE.Quaternion();
   const rnd = (n: number) => (Math.random() - 0.5) * 2 * n;
 
-  /** the whole flight from where the die is now until it lies flat */
-  function fly(v: THREE.Vector3, w: THREE.Vector3): Promise<void> {
+  /** the whole flight from where the die is now until it lies flat; `null` when it ends up leaning on something */
+  function tryOut(v: THREE.Vector3, w: THREE.Vector3): Pick<Flight, 'poses' | 'hits'> | null {
     const { world, body } = phys!;
     body.setTranslation(die.position, true);
     body.setRotation(die.quaternion, true);
@@ -142,25 +172,43 @@ export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
       const hit = Math.hypot(b.x - a.x, b.y - a.y + G * STEP, b.z - a.z);
       if (hit > 2 && ++knocked > 5) (knocked = 0), hits.push({ at: i * STEP, strength: Math.min(1, hit / 20) });
       still = Math.hypot(b.x, b.y, b.z) < 0.08 && Math.hypot(s.x, s.y, s.z) < 0.15 ? still + 1 : 0;
-      if (still < 8) continue;
-      if (topLocalAxis(poses[i]!.q).up > 0.985) break;
-      still = 0;
-      body.applyImpulse({ x: -Math.sign(t.x) * 2, y: 4, z: -Math.sign(t.z) * 2 }, true);
+      // flat, and not up on a roof
+      if (still >= 8) return topLocalAxis(poses[i]!.q).up > 0.985 && t.y < 1.75 ? { poses, hits } : null;
     }
+    return null;
+  }
+  /** `vary`: how freely another try may differ in direction */
+  function fly(v: THREE.Vector3, w: THREE.Vector3, vary: number): Promise<void> {
+    pieces().forEach((o, i) => phys!.stand[i]?.setTranslation(o.visible ? { x: o.position.x, y: o.position.y - floor + 0.6, z: o.position.z } : { x: 0, y: -9, z: 0 }));
+    let way: ReturnType<typeof tryOut> = null;
+    for (let i = 0; i < TRIES && !way; i++) {
+      const k = Math.min(1, i / 4) * vary, turn = rnd(k), c = Math.cos(turn), s = Math.sin(turn), more = 1 + rnd(0.6 * k);
+      way = tryOut(new THREE.Vector3((v.x * c - v.z * s) * more, v.y, (v.x * s + v.z * c) * more), w.clone().addScalar(rnd(i ? 3 : 0)));
+    }
+    // nowhere to lie: straight back to its place
+    way ??= { poses: Array.from({ length: 80 }, (_, i) => home(die.position.clone(), die.quaternion.clone(), i / 79)), hits: [{ at: 79 * STEP, strength: 0.4 }] };
+    lying = 0;
     return new Promise((done) => {
       flight?.done();
-      flight = { poses, hits, t: 0, next: 0, done };
+      flight = { ...way!, t: 0, next: 0, done };
       if (value !== null) settleOn(value);
     });
+  }
+  /** the way back beside the board, in an arc over whatever stands between; it keeps the side that is up */
+  function home(p: THREE.Vector3, q: THREE.Quaternion, u: number): Pose {
+    const e = u * u * (3 - 2 * u), up = topLocalAxis(q).axis.applyQuaternion(q);
+    const flat = new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(0, 1, 0)).multiply(q);
+    return { p: p.clone().lerp(HOME, e).setY(p.y + (HOME.y - p.y) * e + 2.1 * Math.sin(Math.PI * e)), q: q.clone().slerp(flat, e) };
   }
   /** lays the pips so that `n` is on top at the end of the flight (or where the die lies) */
   function settleOn(n: number) {
     pip.quaternion.copy(chooseFaceOffset(n, flight ? flight.poses.at(-1)!.q : die.quaternion, pip.quaternion));
   }
   function toss() {
-    const a = Math.atan2(-die.position.z, -die.position.x) + rnd(die.position.length() > 1.2 ? 0.6 : Math.PI), far = 6 + Math.random() * 3;
+    // from the edge of the table over the board, a little different every time
+    const a = Math.atan2(rnd(4) - die.position.z, rnd(5) - die.position.x), far = 9 + Math.random() * 7;
     play('diceHand', { strength: 0.6 });
-    return fly(tmp.set(Math.cos(a) * far, 15 + Math.random() * 3, Math.sin(a) * far).clone(), spin.set(Math.sin(a) * 14 + rnd(6), rnd(7), -Math.cos(a) * 14 + rnd(6)).clone());
+    return fly(new THREE.Vector3(Math.cos(a) * far, 17 + Math.random() * 4, Math.sin(a) * far), new THREE.Vector3(Math.sin(a) * 14 + rnd(6), rnd(7), -Math.cos(a) * 14 + rnd(6)), 1.1);
   }
   let landed: Promise<void> = Promise.resolve();
   const start = (go: () => Promise<void>) => {
@@ -171,13 +219,13 @@ export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const point = (ray: THREE.Ray, to: THREE.Vector3) => {
     plane.constant = -(at.y + HAND);
-    if (ray.intersectPlane(plane, tmp)) to.set(THREE.MathUtils.clamp(tmp.x - at.x, 0.75 - W, W - 0.75), HAND, THREE.MathUtils.clamp(tmp.z - at.z, 0.75 - D, D - 0.75));
+    if (ray.intersectPlane(plane, tmp)) to.set(THREE.MathUtils.clamp(tmp.x, 0.75 - W, W - 0.75), HAND, THREE.MathUtils.clamp(tmp.z, -4.6, D - 0.75));
   };
   const free = () => mine && !flight && !!phys;
 
   return {
     /** whether a press at this ray takes the die */
-    over: (ray: THREE.Raycaster) => free() && ray.intersectObjects([cloth, own], false).length > 0,
+    over: (ray: THREE.Raycaster) => free() && ray.intersectObject(grip, false).length > 0,
     may(on: boolean) {
       mine = on;
       if (!on) hold = null;
@@ -186,6 +234,7 @@ export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
       return !!hold;
     },
     take(ray: THREE.Ray, x: number, y: number) {
+      lying = 0;
       hold = { to: new THREE.Vector3(0, HAND, 0), far: 0, x, y };
       point(ray, hold.to);
       speed.set(0, 0, 0);
@@ -204,8 +253,8 @@ export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
       hold = null;
       if (!free()) return;
       if (!sure || !flung) return start(toss);
-      speed.clampLength(0, 22);
-      start(() => fly(speed.clone(), spin.set(speed.z * 1.5 + rnd(6), rnd(6), -speed.x * 1.5 + rnd(6)).clone()));
+      speed.clampLength(0, 26);
+      start(() => fly(speed.clone(), spin.set(speed.z * 1.5 + rnd(6), rnd(6), -speed.x * 1.5 + rnd(6)).clone(), 0.5));
     },
     /** the button: the same as a click on the die */
     roll() {
@@ -261,12 +310,21 @@ export function trayDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
           play('diceSettle', { strength: 0.25 });
           f.done();
         }
+      } else if (die.position.distanceToSquared(HOME) > 0.01) {
+        // the board must be clear for the move
+        if (!lying) (from.copy(die.position), turned.copy(die.quaternion));
+        lying += dt;
+        const u = Math.min(1, Math.max(0, (lying - LIE_S) / BACK_S)), pose = home(from, turned, u);
+        die.position.copy(pose.p);
+        die.quaternion.copy(pose.q);
+        lively = 0.5;
+        if (u === 1) (lying = 0, die.position.copy(HOME), play('diceSettle', { strength: 0.15 }));
       }
       const want = free() && !hold ? 0.62 + 0.3 * Math.sin(clock * 3.4) : 0;
       glow += (want - glow) * (1 - Math.exp(-dt * 7));
       halo.material.opacity = glow;
       halo.visible = glow > 0.01;
-      halo.position.set(die.position.x, 0.05, die.position.z);
+      halo.position.set(die.position.x, die.position.y - 0.48, die.position.z);
       const covered = coat.cover;
       coat.tick(dt);
       own.visible = coat.cover < 1;

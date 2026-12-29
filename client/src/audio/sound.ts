@@ -111,6 +111,7 @@ export interface PlayOptions {
 
 const STORAGE_KEY = 'tabletop.sound';
 const VOLUME_KEY = 'tabletop.volumes';
+const OFF_KEY = 'tabletop.off';
 const DEFAULT_VOLUMES: Volumes = { master: 1, ambient: 0.6, sfx: 1, character: 0.8, music: 1 };
 /** about -6 dB below the old 0.85 */
 const MASTER_GAIN = 0.45;
@@ -119,43 +120,35 @@ const ROOM_SEND = 0.14;
 // ---------------------------------------------------------------------------------------------
 // muted state (shared with React via useSyncExternalStore)
 
-/** each game keeps its own volumes and mute (suffix of the storage keys); '' is the landing page and lobbies */
-let scope = '';
-const vKey = () => VOLUME_KEY + scope;
-const mKey = () => STORAGE_KEY + scope;
+// One setting for all games: what is chosen in one of them holds in every other.
 let muted = readMuted();
+/** where the sliders stand */
 let volumes = readVolumes();
+/** channels switched off for now; their sliders keep their place */
+let off = readOff();
+/** what is really heard */
+let heard = mix();
 
-/** switch to the sound settings of a game (null: the landing page); no-op when already there */
-export function setSoundScope(game: string | null) {
-  const next = game ? `.${game}` : '';
-  if (next === scope) return;
-  scope = next;
-  muted = readMuted();
-  volumes = readVolumes();
-  applyLevels();
-  listeners.forEach((l) => l());
-}
-
-function readVolumes(): Volumes {
+function readOff(): readonly VolumeChannel[] {
   try {
-    const v = JSON.parse(localStorage.getItem(vKey()) ?? '{}') as Partial<Volumes>;
-    const out = { ...DEFAULT_VOLUMES };
-    for (const k of Object.keys(out) as VolumeChannel[]) if (typeof v[k] === 'number') out[k] = clamp01(v[k]!);
-    return out;
+    const list: unknown = JSON.parse(localStorage.getItem(OFF_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((c): c is VolumeChannel => c in DEFAULT_VOLUMES) : [];
   } catch {
-    return { ...DEFAULT_VOLUMES };
+    return [];
   }
 }
 
-export function getVolumes(): Volumes {
-  return volumes;
+function mix(): Volumes {
+  const out = { ...volumes };
+  for (const c of off) out[c] = 0;
+  return out;
 }
 
-export function setVolume(ch: VolumeChannel, value: number) {
-  volumes = { ...volumes, [ch]: clamp01(value) };
+function changed() {
+  heard = mix();
   try {
-    localStorage.setItem(vKey(), JSON.stringify(volumes));
+    localStorage.setItem(VOLUME_KEY, JSON.stringify(volumes));
+    localStorage.setItem(OFF_KEY, JSON.stringify(off));
   } catch {
     /* private mode */
   }
@@ -163,9 +156,45 @@ export function setVolume(ch: VolumeChannel, value: number) {
   listeners.forEach((l) => l());
 }
 
-export function useVolumes(): Volumes {
-  return useSyncExternalStore(subscribe, getVolumes, getVolumes);
+function readVolumes(): Volumes {
+  try {
+    const v = JSON.parse(localStorage.getItem(VOLUME_KEY) ?? '{}') as Partial<Volumes>;
+    const out = { ...DEFAULT_VOLUMES };
+    // the overall slider is gone
+    delete v.master;
+    for (const k of Object.keys(out) as VolumeChannel[]) if (typeof v[k] === 'number') out[k] = clamp01(v[k]!);
+    return out;
+  } catch {
+    return { ...DEFAULT_VOLUMES };
+  }
 }
+
+/** what is heard: 0 for a channel that is switched off */
+export function getVolumes(): Volumes {
+  return heard;
+}
+
+export function setVolume(ch: VolumeChannel, value: number) {
+  volumes = { ...volumes, [ch]: clamp01(value) };
+  // pulling the slider of a silent channel means it should be heard again
+  if (muted) setMuted(false);
+  off = off.filter((c) => c !== ch);
+  changed();
+}
+
+/** silences one channel for now, or lets it be heard again as loud as before */
+export function setOff(ch: VolumeChannel, silent: boolean) {
+  if (off.includes(ch) === silent && !muted) return;
+  if (muted) setMuted(false);
+  off = silent ? [...off, ch] : off.filter((c) => c !== ch);
+  changed();
+}
+
+const sliders = () => volumes;
+const silenced = () => off;
+/** where the sliders stand, also those of silent channels */
+export const useVolumes = (): Volumes => useSyncExternalStore(subscribe, sliders, sliders);
+export const useOff = (): readonly VolumeChannel[] => useSyncExternalStore(subscribe, silenced, silenced);
 
 /** master gains follow mute + slider */
 function applyLevels() {
@@ -173,15 +202,15 @@ function applyLevels() {
   const t = ctx.currentTime;
   if (master) {
     master.gain.cancelScheduledValues(t);
-    master.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * volumes.master, t, 0.02);
+    master.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * heard.master, t, 0.02);
   }
-  bright?.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * volumes.master, t, 0.02);
+  bright?.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * heard.master, t, 0.02);
 }
 const listeners = new Set<() => void>();
 
 function readMuted(): boolean {
   try {
-    return localStorage.getItem(mKey()) === 'off';
+    return localStorage.getItem(STORAGE_KEY) === 'off';
   } catch {
     return false;
   }
@@ -195,7 +224,7 @@ export function setMuted(value: boolean) {
   if (value === muted) return;
   muted = value;
   try {
-    localStorage.setItem(mKey(), value ? 'off' : 'on');
+    localStorage.setItem(STORAGE_KEY, value ? 'off' : 'on');
   } catch {
     /* private mode: keep it for this session only */
   }
@@ -249,7 +278,7 @@ function ensureContext() {
 function build(c: AudioContext) {
   // master: gain -> warm top roll-off -> gentle compressor (slow enough not to pump) -> out
   master = c.createGain();
-  master.gain.value = muted ? 0 : MASTER_GAIN * volumes.master;
+  master.gain.value = muted ? 0 : MASTER_GAIN * heard.master;
   const tone = c.createBiquadFilter();
   tone.type = 'lowpass';
   tone.frequency.value = 6000;
@@ -1214,7 +1243,7 @@ export function play(name: SoundName, opts: PlayOptions = {}) {
     VOICES[name]({
       c: ctx,
       t,
-      v: Math.max(0, opts.volume ?? 1) * (CHARACTER_SOUNDS.has(name) ? volumes.character : volumes.sfx) * rnd(0.88, 1.12),
+      v: Math.max(0, opts.volume ?? 1) * (CHARACTER_SOUNDS.has(name) ? heard.character : heard.sfx) * rnd(0.88, 1.12),
       p: rnd(0.95, 1.05),
       rr: nextVariant(name),
       s: clamp01(opts.strength ?? DEFAULT_STRENGTH[name] ?? 0.5),

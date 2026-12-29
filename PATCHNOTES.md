@@ -12,23 +12,30 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Lautstärkeregler sehen auch in Firefox richtig aus, und die Musik ist überall ähnlich laut <sub>v1.71.19</sub>
+- 🟢 Lautstärke gilt jetzt für alle Spiele zusammen, und Musik, Effekte oder Umgebung lassen sich per Klick kurz ausschalten <sub>v1.71.18</sub>
 - 🔴 Die Leertaste würfelt jetzt überall, wo gewürfelt wird, auch in Zinnenwacht, Eichhörnchen und Wolkenkurbel <sub>v1.71.9</sub>
 - 🔴 Der Würfel im Profil springt beim Anklicken nicht mehr, der Wurf läuft flüssig <sub>v1.71.5</sub>
 - 🟢 Würfel ausprobieren: Im Profil öffnet sich ein Fenster mit Wurfschale, in dem du jeden Würfel mit seinem Effekt werfen kannst <sub>v1.71.4</sub>
 
 <p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
 
+- 🔴 Graue Karten gehen ohne Ruck zurück in die Hand, Goldanker ist klarer erklärt, in der Lobby läuft nur Musik <sub>v1.71.21</sub>
+- 🟡 Karten werden wirklich vom Stapel genommen und drehen sich auf dem Weg in die Hand um <sub>v1.71.20</sub>
 - 🔴 Der Goldanker spricht vom nächsten +1-Kartenfeld, und der Startwürfel hat keine helle Ecke mehr <sub>v1.71.14</sub>
 - 🟡 Karten, die du gerade nicht spielen kannst, sind ausgegraut. Ballon und Sturm wählst du direkt am Feld <sub>v1.71.13</sub>
 
 <p><img src="docs/patch/krone.svg" width="100%" alt="Die zersplitterte Krone"></p>
 
+- 🟡 Wellen laufen zum Land, Schiffe ziehen Schaum hinter sich her, Karte und Ziel sind besser zu unterscheiden <sub>v1.71.22</sub>
 - 🔴 Wer angegriffen wird, muss nach dem Kampf nicht mehr auf Weiter drücken <sub>v1.71.12</sub>
 - 🟡 Wer ein Land einnimmt, zieht dort seine Flagge am Mast hoch <sub>v1.71.11</sub>
 - 🟢 Neues Ziel in der Lobby: Eroberung. Es gibt keine Splitter, sondern mehr Rekruten, und das letzte Haus mit Land gewinnt <sub>v1.71.10</sub>
 
 <p><img src="docs/patch/zinnenwacht.svg" width="100%" alt="Zinnenwacht"></p>
 
+- 🟢 Der Würfel fliegt über den ganzen Tisch, die Würfelschale ist weg <sub>v1.71.17</sub>
+- 🟡 Siegerpodest mit vier Türmen, Fahnen und Feuerwerk in deiner Farbe <sub>v1.71.16</sub>
 - 🟢 Hintergrundgeräusche haben einen eigenen Regler und lassen sich ausschalten <sub>v1.71.8</sub>
 - 🟢 Vor der Partie wird gewürfelt, wer beginnt, und du wirfst deinen Würfel selbst auf dem Tisch (mit deinem Skin) <sub>v1.71.7</sub>
 

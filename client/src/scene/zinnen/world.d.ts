@@ -16,6 +16,8 @@ export interface World {
   magnify(step: number): void;
   setPan(on: boolean): void;
   home(): void;
+  /** stops drawing while the winners' page covers the board */
+  rest(on: boolean): void;
   stube(): void;
   place(at: number): Promise<void>;
   walk(g: Shown, man: Man, path: number[]): Promise<void>;

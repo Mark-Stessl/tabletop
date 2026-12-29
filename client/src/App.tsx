@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { setSoundScope } from './audio/sound';
 import { useAccount } from './net/account';
 import { wearDice } from './ui/profile/dice';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
@@ -151,7 +150,6 @@ export function App() {
 
   const inRoom = !!r.room && hasState;
   // music and effects are set per game: what you change in Seeschlacht stays in Seeschlacht
-  useEffect(() => setSoundScope(r.game ?? null), [r.game]);
   const sgRoom = r.game === 'stadtgold' && !!r.sg;
   const fbRoom = r.game === 'farbblitz' && !!r.fb;
   const hpRoom = r.game === 'hoppel' && !!r.hp;

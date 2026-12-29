@@ -1,6 +1,6 @@
 // Plays Glutruine's sounds: stones, treasure and turns are computed in stones.ts; the dragon, the blocked move,
 // the victory, the fire and the wind are files in public/glutruine/sound. They go through the app's sound master, so mute and the
-// "Effekte" slider work; fire and wind under the game follow "Musik".
+// "Effekte" slider work; fire and wind under the game follow "Umgebung".
 
 import type { drachenhort } from '@tabletop/shared';
 import { audioOut, getVolumes, subscribeSound } from '../../audio/sound';
@@ -246,7 +246,7 @@ export function startWind(): () => void {
     }
     if (!waiting.size) clearInterval(light);
   }, 300);
-  const level = () => g.gain.setTargetAtTime(document.hidden ? 0 : 0.25 * getVolumes().music, ctx.currentTime, 0.6);
+  const level = () => g.gain.setTargetAtTime(document.hidden ? 0 : 0.42 * getVolumes().ambient, ctx.currentTime, 0.6);
   level();
   const unsub = subscribeSound(level);
   document.addEventListener('visibilitychange', level);

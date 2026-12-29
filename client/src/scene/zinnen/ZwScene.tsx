@@ -187,6 +187,11 @@ export default function ZwScene(props: Props) {
     st.current.w?.die.may(props.mayRoll);
   }, [props.mayRoll]);
   useEffect(() => {
+    // once the winners' page has faded in
+    const t = setTimeout(() => st.current.w?.rest(props.game.phase === 'gameOver'), props.game.phase === 'gameOver' ? 6000 : 0);
+    return () => clearTimeout(t);
+  }, [props.game.phase]);
+  useEffect(() => {
     st.current.w?.die.wear(props.skin);
   }, [props.skin]);
   useEffect(() => {
