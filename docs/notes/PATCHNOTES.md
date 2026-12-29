@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.6` · 2026-12-29 · Orakel: 🟢 **Neu** · Kommt jemand in die Lobby, zündet ein leises Streichholz seine Kerze an
+
+
 - `v1.71.5` · 2026-12-29 · Alle: 🔴 **Fix** · Der Würfel im Profil springt beim Anklicken nicht mehr, der Wurf läuft flüssig
 
 - `v1.71.4` · 2026-12-29 · Alle: 🟢 **Neu** · Würfel ausprobieren: Im Profil öffnet sich ein Fenster mit Wurfschale, in dem du jeden Würfel mit seinem Effekt werfen kannst

@@ -17,6 +17,7 @@
 
 <p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
 
+- 🟢 Kommt jemand in die Lobby, zündet ein leises Streichholz seine Kerze an <sub>v1.71.6</sub>
 - 🟢 Neues Bild im Hauptmenü mit allen vier Elementen <sub>v1.71.3</sub>
 - 🟢 Nach der Auslosung werden die Karten sichtbar neu gemischt, der Ton beim Starten ist weg <sub>v1.71.2</sub>
 - 🔴 Zu Beginn liegt keine Karte mehr in der Hand, bevor feststeht, wer anfängt <sub>v1.71.1</sub>

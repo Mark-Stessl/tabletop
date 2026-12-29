@@ -84,7 +84,6 @@ export type SoundName =
   | 'orDeal' // a harp run up the scale while the cards fly out
   | 'orTrick' // a rolled bell chord when a trick is taken
   | 'orTurn' // a rising celesta arpeggio with a shimmer tail
-  | 'orJoin' // a candle catches fire: a soft whoosh and a bell
   | 'orScore'; // stardust falling: a cascade of little bells
 
 /** Character sound families (CharacterDef.voice), index = opts.note of 'step'. */
@@ -408,7 +407,6 @@ const GROUP_OF: Record<SoundName, Group> = {
   orDeal: 'music',
   orTrick: 'music',
   orTurn: 'music',
-  orJoin: 'ui',
   orScore: 'music',
 };
 
@@ -1185,13 +1183,6 @@ const VOICES: Record<SoundName, Voice> = {
     const o = out(x, 0.12 * x.v, 1.5, 2);
     [5, 6, 8, 10].forEach((k, i) => bell(o, t + i * 0.1, MAGIC[k]!, 0.75, 1.1));
     for (let i = 0; i < 6; i++) bell(o, t + 0.45 + i * 0.07, MAGIC[12 - (i % 3)]!, 0.18, 0.5);
-  },
-  orJoin(x) {
-    // a candle catches: a soft "fwoomp" and one warm bell
-    const { t, p } = x;
-    const o = out(x, 0.1 * x.v, 1.1, 1.2);
-    burst(o, t, { freq: 260 * p, freqTo: 1400 * p, type: 'lowpass', q: 0.4, decay: 0.32, gain: 0.7, attack: 0.07 });
-    bell(o, t + 0.16, MAGIC[5 + x.rr]!, 0.6, 1);
   },
   orScore(x) {
     // stardust: little bells falling down the scale

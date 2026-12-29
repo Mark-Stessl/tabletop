@@ -63,6 +63,14 @@ const even = (s: Stereo, peak: number): Stereo => {
   const top = s.reduce((a, c) => c.reduce((m, x) => Math.max(m, Math.abs(x)), a), 1e-6);
   return s.map((c) => c.map((x) => (x * peak) / top)) as Stereo;
 };
+/** takes the hiss off: what is left is warm air */
+const warm = (s: Stereo, hz: number): Stereo => {
+  const c = 1 - Math.exp((-TAU * hz) / SR);
+  return s.map((ch) => {
+    const y = [0, 0, 0];
+    return ch.map((x) => y.reduce((v, _, i) => (y[i] = y[i]! + c * (v - y[i]!)), x));
+  }) as Stereo;
+};
 const blank = (s: number): Stereo => [new Float32Array(s * SR), new Float32Array(s * SR)];
 
 const MAKE: Record<string, (take: number) => Stereo> = {
@@ -192,6 +200,13 @@ const MAKE: Record<string, (take: number) => Stereo> = {
   ziehen() {
     const d = Float32Array.from(wurf.draw('zupfen', SR), (x) => x * 0.36);
     return [d, d];
+  },
+  /** somebody comes into the lobby: a match is struck and lights their candle. Quiet, with soft edges, and gone within a second */
+  kerze(take) {
+    const k = kit(1.3, 401 + take);
+    k.lay(like('370362'), 0, 0.95, { a: 0, b: 0.32, rate: take ? 0.84 : 0.9, wet: 0.12, rise: 0.02, fall: 0.18 });
+    k.lay(like('398448'), 0.1, 0.4, { b: 0.6, rate: take ? 0.78 : 0.72, wet: 0.16, rise: 0.08, fall: 0.68, high: 2600 });
+    return even(warm(k.mix({ T: 0, gap: 0, hall: 0.3, lift: 1, loud: 0.1 }), 5600), 0.075);
   },
   /** the pile is mixed: twice it is halved and the halves run into each other, then it is squared up (times: MIX in openingTime.ts) */
   mischen(take) {
