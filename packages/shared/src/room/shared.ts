@@ -29,7 +29,7 @@ export const DELAYS = {
   seBot: 1400, // Seeschlacht: a bot places / shoots this long after the table has shown the last move
   ecBot: 1300, // Eichhörnchenalarm: a bot rolls / pulls this long after the table has shown the last move
   zwBot: 1400, // Zinnenwacht: a bot rolls / moves this long after the table has shown the last move
-  orBot: 1000, // Orakel: a bot bids / plays this long after the table has shown the last move
+  orBot: 380, // Orakel: a bot bids / plays this long after the table has shown the last move
   wkBot: 900, // Wolkenkurbel: a bot moves this long after the table has shown the last move
   dbBot: 1600, // Donnerbalken: a bot moves this long after the table has shown the last move, pointing first
 };

@@ -43,6 +43,12 @@ const PARTS: [string, ReactNode][] = [
     <>Die Kartenbilder sind mit ChatGPT von OpenAI erstellt. Einige Profilbilder sind Ausschnitte daraus.</>,
   ],
   [
+    'Geräusche in Orakel',
+    <>
+      Am Computer berechnet, Feuer, Wasser und Blätter nach Messungen an gemeinfreien Aufnahmen von {link('https://freesound.org', 'Freesound')} ({link(CC0, 'CC0')}). Die einzelnen Aufnahmen stehen in der {link('https://github.com/Mark-Stessl/tabletop/blob/main/scripts/sounds/SOURCES.md', 'Liste der Geräusche')}.
+    </>,
+  ],
+  [
     'Bilder in Donnerbalken',
     <>Karten und Raumdekoration sind mit ChatGPT von OpenAI erstellt und von uns bearbeitet. Die Köpfe der Gäste sind Ausschnitte aus den Karten.</>,
   ],

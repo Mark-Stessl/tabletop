@@ -67,30 +67,14 @@ const blank = (s: number): Stereo => [new Float32Array(s * SR), new Float32Array
 
 const MAKE: Record<string, (take: number) => Stereo> = {
   // ---- I announce my tricks
-  /** A: a stone is pressed into its setting and lies down on the velvet */
-  ansageA(take) {
+  /** a stone is pressed into its setting and lies down on the velvet */
+  ansage(take) {
     const k = kit(0.8, 151 + take);
     velvet(k, 0.012, 0.13);
     gem(k, 0.004, 0.7, 0, k.R(0.94, 1.04));
     gem(k, 0.062 + k.R(0, 0.012), 0.36, 0.1, k.R(1.1, 1.2));
     velvet(k, 0.074, 0.07, 0.1);
     return even(k.mix({ T: 0, gap: 0, hall: 0.35, lift: 0.95, loud: 0.5 }), 0.2);
-  },
-  /** B: a seal goes into warm wax: a soft heavy press, then it comes off */
-  ansageB(take) {
-    const k = kit(0.9, 161 + take);
-    k.knock(0.006, [[76, 2.4, 1], [138, 2.1, 0.7], [246, 1.8, 0.35], [430, 1.7, 0.3], [790, 1.5, 0.2]], 0.7, 1.5, 0, 0.14);
-    k.wind(0.02, 0.2, (u) => 0.16 * Math.sin(Math.PI * u ** 0.6), (u) => 700 - 350 * u);
-    k.knock(0.27 + k.R(0, 0.02), [[420, 2.2, 0.6], [860, 2.4, 0.4], [1500, 2, 0.14]], 0.16, 1.1, 0, 0.14);
-    return even(k.mix({ T: 0, gap: 0, hall: 0.4, lift: 0.95, loud: 0.5 }), 0.24);
-  },
-  /** C: the crystal ball breathes in and answers with two heartbeats */
-  ansageC(take) {
-    const k = kit(1.3, 171 + take);
-    k.wind(0, 0.75, (u) => 0.5 * Math.sin(Math.PI * u ** 0.6) ** 1.6, (u) => 260 + 520 * Math.sin(Math.PI * u ** 0.7));
-    k.drum(0.05, 58, 0.34, 0, 0.35);
-    k.drum(0.25, 52, 0.24, 0, 0.35);
-    return even(k.mix({ T: 0, gap: 0, hall: 0.8, lift: 0.95, loud: 0.5 }), 0.24);
   },
   /** one stone set down on the cloth */
   stein(take) {
@@ -100,31 +84,8 @@ const MAKE: Record<string, (take: number) => Stereo> = {
     return even(k.mix({ T: 0, gap: 0, hall: 0.3, lift: 0.95, loud: 0.5 }), 0.15);
   },
   // ---- the round is counted: the bid was met
-  /** A: a hand full of stones is poured out for me, thinning towards the end */
-  trefferA(take) {
-    const k = kit(1.5, 201 + take);
-    velvet(k, 0.01, 0.2);
-    for (let i = 0; i < 22; i++) {
-      const u = i / 22;
-      const t = 0.02 + 0.82 * u ** 1.45 + k.R(0, 0.018);
-      const v = 0.42 * (1 - u * 0.7) * k.R(0.55, 1);
-      gem(k, t, v, k.R(-0.55, 0.55), k.R(0.8, 1.22));
-      if (i % 3 === 0) velvet(k, t + 0.006, v * 0.7, k.R(-0.3, 0.3));
-    }
-    return even(k.mix({ T: 0, gap: 0, hall: 0.6, lift: 0.95, loud: 0.6 }), 0.27);
-  },
-  /** B: a short run-up on the skins and one round blow */
-  trefferB(take) {
-    const k = kit(1.8, 211 + take);
-    k.drum(0.0, 104, 0.2, -0.3, 0.4);
-    k.drum(0.085, 104, 0.28, 0.3, 0.4);
-    k.drum(0.17, 92, 0.4, 0, 0.4);
-    k.group(0.27, 0.75, 4, 54);
-    k.wind(0.27, 1, (u) => 0.22 * (1 - u) ** 2, (u) => 900 - 500 * u);
-    return even(k.mix({ T: 0, gap: 0, hall: 1, lift: 0.95, loud: 0.6 }), 0.34);
-  },
-  /** C: the cards run through the fingers and are set down with a flat hand */
-  trefferC(take) {
+  /** the cards run through the fingers and are set down with a flat hand */
+  treffer(take) {
     const k = kit(1.3, 221 + take);
     const under = blank(1.3);
     for (let i = 0; i < 11; i++) add(under, wurf.draw('zupfen', SR), 0.5 * (i / 11) ** 0.82 + k.R(0, 0.008), 0.2 + 0.26 * (i / 11), { rate: 1.05 + i * 0.035, high: 6000, pan: (i / 11 - 0.5) * 0.9 });
@@ -133,30 +94,8 @@ const MAKE: Record<string, (take: number) => Stereo> = {
     return even(k.mix({ T: 0, gap: 0, hall: 0.5, lift: 0.95, loud: 0.5, under }), 0.28);
   },
   // ---- and it was missed
-  /** A: a stone falls out of its setting, hops shorter and shorter and lies still */
-  danebenA(take) {
-    const k = kit(1.3, 231 + take);
-    let t = 0.01;
-    let d = 0.19 + take * 0.015;
-    for (let i = 0; i < 9; i++) {
-      const v = 0.5 * 0.72 ** i;
-      gem(k, t, v * 0.6, -0.3 + i * 0.07, 0.72 + i * 0.012);
-      k.knock(t, [[210, 2.6, 0.8], [395, 2.6, 0.5], [720, 2.2, 0.22]], v, 0.9, -0.3 + i * 0.07, 0.15);
-      t += d;
-      d *= 0.7;
-    }
-    return even(k.mix({ T: 0, gap: 0, hall: 0.5, lift: 0.95, loud: 0.5 }), 0.22);
-  },
-  /** B: a slack skin and the air goes out */
-  danebenB(take) {
-    const k = kit(1.5, 241 + take);
-    k.drum(0.005, 47, 0.42, 0, 0.3);
-    k.knock(0.004, [[132, 1.4, 0.6], [240, 1.3, 0.3]], 0.4, 3, 0, 0.1);
-    k.wind(0.06, 0.95, (u) => 0.42 * Math.sin(Math.PI * u ** 0.4) * (1 - u), (u) => 640 * (1 - u) ** 1.2 + 130);
-    return even(k.mix({ T: 0, gap: 0, hall: 0.6, lift: 0.95, loud: 0.5 }), 0.26);
-  },
-  /** C: the cards slip out of the hand and fall flat */
-  danebenC(take) {
+  /** the cards slip out of the hand and fall flat */
+  daneben(take) {
     const k = kit(1.2, 251 + take);
     const under = blank(1.2);
     for (let i = 0; i < 4; i++) add(under, wurf.draw('zupfen', SR), 0.02 + i * 0.12 + k.R(0, 0.02), 0.42 - i * 0.05, { rate: 0.82 - i * 0.07, high: 3600, pan: 0.3 - i * 0.2 });

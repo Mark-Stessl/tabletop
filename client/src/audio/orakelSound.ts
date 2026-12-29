@@ -18,16 +18,12 @@ const BAKED: Record<Baked, { urls: string[]; gain: number }> = {
   orakel: { urls: urlsOf('orakel'), gain: 0.85 },
   narr: { urls: urlsOf('narr'), gain: 0.85 },
   stich: { urls: urlsOf('stich'), gain: 1 },
-  ansage: { urls: urlsOf('ansageA'), gain: 1 },
+  ansage: { urls: urlsOf('ansage'), gain: 1 },
   stein: { urls: urlsOf('stein'), gain: 1 },
-  treffer: { urls: urlsOf('trefferA'), gain: 1 },
-  daneben: { urls: urlsOf('danebenA'), gain: 1 },
+  treffer: { urls: urlsOf('treffer'), gain: 1 },
+  daneben: { urls: urlsOf('daneben'), gain: 1 },
   himmel: { urls: urlsOf('himmel'), gain: 1 },
   schnuppe: { urls: urlsOf('schnuppe'), gain: 1 },
-};
-/** preview only: another version of a sound */
-export const tryOrSound = (name: 'ansage' | 'treffer' | 'daneben', version: string) => {
-  BAKED[name].urls = urlsOf(name + version);
 };
 const ready = new Map<string, AudioBuffer>();
 

@@ -533,6 +533,10 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
     veils.current.get(id)?.drop();
     veils.current.delete(id);
   };
+  // a card that has left the table leaves no veil behind
+  useEffect(() => {
+    for (const id of [...veils.current.keys()]) if (!trick.some((p) => p.card.id === id)) unveil(id);
+  });
   useEffect(() => {
     const all = veils.current;
     return () => all.forEach((x) => x.drop());
@@ -553,6 +557,8 @@ function Trick({ players, meIdx, trick, trump, lowest, fx }: { players: OrSceneP
           const el = document.querySelector<HTMLElement>(`[data-orcard="${p.card.id}"], [data-orcard="blind"]`);
           if (!el) return { ...fanPose(a, 0, 1), s: TRICK_SCALE };
           const pose = handPose(camera, inHand(el), gl.domElement.getBoundingClientRect(), el.dataset.orcard === 'blind');
+          // the flight may start twice (a picture still loading): the first veil would hang in the air for good
+          unveil(p.card.id);
           veils.current.set(p.card.id, new Veil(el));
           // not by its style: Motion writes that anew when the other cards close the gap, and the card stood in the hand again
           el.dataset.away = '';

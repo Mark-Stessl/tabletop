@@ -22,7 +22,7 @@ const star = (x: number, y: number, r: number, inner = 0.4) =>
 const CRESCENT = 'M8 -34a35 35 0 1 0 26 47A29 29 0 0 1 8 -34Z';
 
 /** the picture of a sign; `live`: it plays its little scene once, otherwise it only breathes */
-function SkyArt({ sky, live }: { sky: orakel.Sky; live?: boolean }) {
+export function SkyArt({ sky, live }: { sky: orakel.Sky; live?: boolean }) {
   const go = (delay: number, duration: number) => (live ? { delay, duration, ease: EASE_OUT } : { duration: 0 });
   return (
     <svg viewBox={sky === 'wandelstern' ? '-58 -58 116 116' : sky === 'sonnenwende' ? '-52 -50 104 104' : '-46 -46 92 92'} className="block size-full overflow-visible" aria-hidden>

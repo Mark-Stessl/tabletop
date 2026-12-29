@@ -4,7 +4,7 @@
 
 import { OR_SIGNS, type OrSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { OR_MAX_PLAYERS, OR_MIN_PLAYERS, SUITS, animTime, applyAction, botAction, createGame, eventsFor, isError, viewFor, type Action, type GameEvent, type State, type Suit } from '../orakel';
+import { OR_MAX_PLAYERS, OR_MIN_PLAYERS, OR_ROUNDS, SUITS, animTime, applyAction, botAction, createGame, eventsFor, isError, viewFor, type Action, type GameEvent, type State, type Suit } from '../orakel';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -221,6 +221,7 @@ export class OrakelModule implements GameModule<OrRoom> {
     const { state, events } = createGame(
       room.seats.map((s) => ({ id: s.id, name: s.name, sign: s.color })),
       room.rng,
+      { rounds: OR_ROUNDS, skies: true },
     );
     room.busyUntil = 0;
     this.commitResult(room, state, events);

@@ -1,5 +1,22 @@
 # Patch notes
 
+# 🚀 `v1.71.0` · 2026-12-29 · Orakel: Elemente und Himmelszeichen
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Jede gespielte Karte wirkt wie ihr Element: Feuer brennt, Wasser spritzt, Wald wächst, die Sonne strahlt, das Orakel schlägt ein, der Narr weicht aus
+- 🟢 **Neu** · Jede zweite Runde steht unter einem Himmelszeichen: Doppelmond, Sonnenwende, Wandelstern oder Sternschnuppe
+- 🟢 **Neu** · Zu Beginn zieht jeder eine Karte, die höchste gibt zuerst
+- 🟢 **Neu** · Eigene Sounds für Ansagen, Karten, Stiche und Punkte
+- 🟡 **Überarbeitung** · Eine Partie dauert jetzt 10 Runden und die Bots spielen zügiger
+- 🟡 **Überarbeitung** · Neues Regelbuch mit fünf Seiten und Bildern zu allem
+- 🟡 **Überarbeitung** · Stiche sind geschliffene Steine in Messing, Sternzeichen liegen als Medaillen auf dem Tisch
+- 🔴 **Fix** · Karten gleiten flüssig aus der Hand auf den Tisch und bleiben nicht mehr hängen
+
+---
+
+
 - `v1.70.116` · 2026-12-29 · Orakel: 🟢 **Neu** · „Nachtorakel“ läuft im Spiel und „Sternenaufgang“ am Siegerpodium
 
 - `v1.70.115` · 2026-12-29 · Mensch: 🟢 **Neu** · „Kurs auf Sieg“ spielt jetzt am Siegerpodium

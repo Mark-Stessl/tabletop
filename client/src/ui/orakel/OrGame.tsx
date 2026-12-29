@@ -27,6 +27,7 @@ import { OrTurnPlaque } from './OrTurnPlaque';
 import { OrOpening, openingCards } from './OrOpening';
 import { OPENING } from './openingTime';
 import { OrRoundEnd } from './OrRoundEnd';
+import { OrRules } from './OrRules';
 import { SkyBadge, SkyReveal } from './OrSky';
 import { BRASS, BRASS_BTN, BRASS_FRAME, CornerStars } from './brass';
 import { FbConfetti } from '../farbblitz/FbConfetti';
@@ -693,101 +694,3 @@ function BidStars({ bid, tricks, asking }: { bid: number | null; tricks: number;
 }
 
 /** example cards for the rules: one of each suit, an Orakel and a Narr */
-const RULE_CARDS = [6, 25, 28, 48, 52, 56].map(orakel.cardById);
-
-function OrRules({ onClose }: { onClose: () => void }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [onClose]);
-  const steps: [string, string, string][] = [
-    ['Geben', 'Der Geber teilt aus', 'Runde 1 bringt jedem 1 Karte, Runde 2 zwei, und so weiter. Der Geber wechselt jede Runde reihum. Runde 1 ist blind: niemand sieht seine Karte, bis sie liegt.'],
-    ['Trumpf', 'Die oberste Karte entscheidet', 'Sie liegt offen auf dem Stapel und gibt die Trumpffarbe vor. Ein Narr: kein Trumpf. Ein Orakel: der Geber wählt die Farbe.'],
-    ['Ansagen', 'Wie viele Stiche holst du?', 'Reihum, der Geber zuletzt. Zusammen müssen die Ansagen mindestens so viele Stiche sein, wie es Karten gibt: der Geber muss auffüllen, mehr ist erlaubt.'],
-    ['Spielen', 'Farbe bedienen', 'Wer ausspielt, gibt die Farbe vor. Hast du sie, musst du sie spielen. Orakel und Narr darfst du immer legen.'],
-  ];
-  return (
-    <motion.div className="or-rules" {...RULES_VEIL} onClick={onClose}>
-      <motion.div className={`or-rules__card ${BRASS_FRAME}`} {...RULES_CARD} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Spielregeln">
-        <button className="sticky top-[0] z-[3] [justify-self:end] grid [place-items:center] w-[36px] h-[36px] m-[-10px_-6px_-36px_0] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.45)] [background:rgba(12,_10,_36,_0.85)] [color:#f2dfae] cursor-pointer [-webkit-backdrop-filter:blur(8px)] [backdrop-filter:blur(8px)] [transition:transform_0.15s_ease,_border-color_0.15s_ease,_box-shadow_0.15s_ease] hover:[border-color:#f2dfae] hover:[box-shadow:0_0_16px_-4px_rgba(233,_199,_123,_0.8)] hover:[transform:rotate(90deg)] active:[transform:scale(0.92)] max-[640px]:w-[32px] max-[640px]:h-[32px] max-[640px]:m-[-6px_-2px_-32px_0]" onClick={onClose} aria-label="Regeln schließen" title="Schließen">
-          <XIcon size={16} />
-        </button>
-        <header className="orr__head grid [justify-items:center] gap-[6px] text-center">
-          <span className="grid [place-items:center] w-[52px] h-[52px] rounded-[50%] [color:#9cc8ff] [background:radial-gradient(circle_at_40%_35%,_#23408a,_#0b1230)] [box-shadow:0_0_0_1px_rgba(233,_199,_123,_0.5),_0_0_30px_-4px_rgba(90,_150,_255,_0.7)]" aria-hidden>
-            <OrakelOrb />
-          </span>
-          <h2>So spielst du Orakel</h2>
-          <p>Sag voraus, wie viele Stiche du holst – und triff genau.</p>
-        </header>
-
-        <section className="orr__sec">
-          <h3>Das Deck · 60 Karten</h3>
-          <div className="flex justify-center gap-[6px] p-[6px_0_2px] max-[640px]:gap-[4px]">
-            {RULE_CARDS.map((c, i) => (
-              <motion.span key={c.id} className="orr__mini" initial={{ opacity: 0, y: 10, rotate: 0 }} animate={{ opacity: 1, y: 0, rotate: (i - 2.5) * 3 }} transition={{ delay: 0.1 + i * 0.05 }}>
-                <OrCard card={c} small />
-              </motion.span>
-            ))}
-          </div>
-          <p className="orr__note">
-            Wald, Stern, Feuer und Sonne von 1 bis 13. Dazu 4 <b>Orakel</b> – sie holen immer den Stich – und 4 <b>Narren</b>, die nie gewinnen.
-          </p>
-        </section>
-
-        <section className="orr__sec">
-          <h3>Eine Runde</h3>
-          <ol className="orr__steps [list-style:none] m-[0] p-[0] grid gap-[10px]">
-            {steps.map(([tag, title, text], i) => (
-              <li key={tag}>
-                <span className="grid [place-items:center] w-[32px] h-[32px] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.6)] [background:rgba(233,_199,_123,_0.1)] [color:#f6dc98] [font:800_16px/1_var(--font-display)]">{i + 1}</span>
-                <div>
-                  <small>{tag}</small>
-                  <b>{title}</b>
-                  <p>{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="orr__sec">
-          <h3>Wer holt den Stich?</h3>
-          <ol className="orr__rank [list-style:none] m-[0] p-[0] grid gap-[6px]">
-            <li>
-              <i>1</i>das erste <b>Orakel</b>
-            </li>
-            <li>
-              <i>2</i>sonst der höchste <b>Trumpf</b>
-            </li>
-            <li>
-              <i>3</i>sonst die höchste Karte der <b>ausgespielten Farbe</b>
-            </li>
-          </ol>
-          <p className="orr__note">Liegen nur Narren, holt der erste Narr den Stich.</p>
-        </section>
-
-        <section className="orr__sec">
-          <h3>Punkte</h3>
-          <div className="orr__score grid [grid-template-columns:1fr_1fr] gap-[10px] max-[760px]:[grid-template-columns:1fr]">
-            <div data-good>
-              <b>Genau getroffen</b>
-              <span>20 + 10 pro Stich</span>
-              <small>2 angesagt, 2 geholt → +40</small>
-            </div>
-            <div>
-              <b>Daneben</b>
-              <span>−10 pro Stich Abstand</span>
-              <small>1 angesagt, 3 geholt → −20</small>
-            </div>
-          </div>
-          <p className="orr__note">Nach der letzten Runde gewinnt, wer die meisten Punkte hat.</p>
-        </section>
-
-        <button className="or-pill or-pill--go" onClick={onClose}>
-          Verstanden
-        </button>
-      </motion.div>
-    </motion.div>
-  );
-}

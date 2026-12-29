@@ -4,9 +4,9 @@
 // Rules
 // - 3–6 players. 60 cards: 1–13 in four suits (Wald, Stern, Feuer, Sonne), 4 Orakel (always win),
 //   4 Narren (always lose).
-// - Round r deals r cards to everyone; a game has 60 / players rounds (all of them, always).
+// - Round r deals r cards to everyone; a game has 60 / players rounds, in a room 10 (OR_ROUNDS).
 // - The next card of the deck is turned up for trump: a suit is trump; a Narr means no trump; an
-//   Orakel lets the dealer pick a suit. In the last round every card is dealt: no trump.
+//   Orakel lets the dealer pick a suit. When every card is dealt (round 60 / players): no trump.
 // - Bids, one after another from the dealer's left, the dealer last: how many tricks you will take.
 //   Together the bids must reach at least the number of cards dealt: the dealer, bidding last, has
 //   to bid at least the tricks still missing (exactly equal is allowed).
@@ -17,6 +17,7 @@
 // - The first Orakel takes the trick, else the highest trump, else the highest card of the led suit;
 //   only Narren: the first Narr.
 // - Scoring: exactly your bid: 20 + 10 per trick; otherwise −10 per trick you are off.
+// - In a room every second round stands under a sky sign that changes one rule (Sky).
 
 import type { Rng } from '../stadtgold/rng';
 
@@ -54,6 +55,8 @@ const DECK = makeDeck();
 export const cardById = (id: number): Card => DECK[id]!;
 
 export const roundsFor = (players: number) => Math.floor(DECK_SIZE / players);
+/** rounds of a game in a room: long enough to turn it around, short enough for one evening's table */
+export const OR_ROUNDS = 10;
 
 /** rounds played blind: hands stay face down until a card is played */
 export const isBlind = (round: number) => round === 1;

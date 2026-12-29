@@ -528,29 +528,8 @@
       max-[640px]:p-[calc(var(--safe-t)_+_10px)_10px_calc(var(--safe-b)_+_10px)];
   }
 
-  .orr__sec {
-    @apply grid
-      gap-[10px]
-      pt-[14px]
-      [border-top:1px_solid_rgba(233,_199,_123,_0.18)];
-  }
 
-  .orr__note {
-    @apply m-[0]
-      [color:rgba(226,_230,_255,_0.82)]
-      text-[14px]
-      [line-height:1.5];
-  }
 
-  .orr__mini {
-    @apply block
-      w-[54px]
-      h-[76px]
-      max-[760px]:w-[44px]
-      max-[760px]:h-[62px]
-      max-[640px]:w-[40px]
-      max-[640px]:h-[56px];
-  }
 
   .or-plaque {
     @apply relative

@@ -256,7 +256,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             </div>
           )}
           <p className="orl__hint">
-            <NumberFlow value={count} /> von {orakel.OR_MAX_PLAYERS} Spielern · {count < orakel.OR_MIN_PLAYERS ? `mindestens ${orakel.OR_MIN_PLAYERS}` : `${orakel.roundsFor(count)} Runden`}
+            <NumberFlow value={count} /> von {orakel.OR_MAX_PLAYERS} Spielern · {count < orakel.OR_MIN_PLAYERS ? `mindestens ${orakel.OR_MIN_PLAYERS}` : `${orakel.OR_ROUNDS} Runden`}
           </p>
         </div>
 
