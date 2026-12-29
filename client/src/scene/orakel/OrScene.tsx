@@ -47,6 +47,8 @@ export interface OrSceneProps {
   trumpCard: Card | null;
   trump: orakel.Suit | null;
   dealKey: number;
+  /** what I am dealt, in the order of the hand (null: a card nobody may see) */
+  myHand?: (Card | null)[];
   /** filled with the deck's place on screen (px), so the hand can be dealt from there */
   deckAt?: { current: { x: number; y: number } | null };
   round: number;
@@ -113,6 +115,7 @@ export function OrScene(props: OrSceneProps) {
         {props.opening && <Opening draw={props.opening} fx={fx} poses={props.opening.cards.map((_, i) => ({ ...flat(seatPos(seatAngle(i, meIdx, n), 0.235), 0), p: seatPos(seatAngle(i, meIdx, n), 0.235).setY(TOP + 0.001) }))} />}
         {props.deckAt && <DeckProbe at={props.deckAt} />}
         {!props.whole && <Hands players={props.players} meIdx={props.meIdx} dealer={props.dealer} round={props.round} dealKey={props.dealKey} />}
+        {!props.whole && !!props.myHand?.length && <MyDeal key={props.dealKey} cards={props.myHand} seat={(meIdx - props.dealer - 1 + 2 * n) % n} seats={n} round={props.round} />}
         <Trick players={players} meIdx={meIdx} trick={props.trick} trump={props.trump} lowest={!!props.lowest} fx={fx} />
         {sweep && <Sweep key={sweep.key} players={players} meIdx={meIdx} sweep={sweep} trump={props.trump} star={!!props.star} fx={fx} />}
         <SceneReady onReady={props.onReady} />
@@ -411,13 +414,14 @@ class Veil {
   private h: number;
   private v = new THREE.Vector3();
   private w3 = new THREE.Vector3();
-  private side = 0;
-  constructor(from: HTMLElement) {
+  /** `side`: which way up its picture is seen (-1: with the picture of the card, 1: with its back; 0: as it lies at first) */
+  constructor(from: HTMLElement, private side = 0) {
     this.w = from.offsetWidth;
     this.h = from.offsetHeight;
     this.el = from.cloneNode(true) as HTMLElement;
     this.el.removeAttribute('data-orcard');
     this.el.removeAttribute('data-playable');
+    this.el.removeAttribute('data-wait');
     this.el.setAttribute('aria-hidden', 'true');
     Object.assign(this.el.style, { position: 'fixed', left: '0', top: '0', margin: '0', width: `${from.offsetWidth}px`, height: `${this.h}px`, transformOrigin: '0 0', transition: 'none', animation: 'none', pointerEvents: 'none', zIndex: '9' });
     (from.closest('.or-game') ?? document.body).appendChild(this.el);
@@ -830,17 +834,96 @@ function Deck({ players, round, trumpCard, dealKey, mix }: { players: number; ro
 }
 
 const DEAL_FLY = orakel.OR_ANIM.dealFly / 1000;
+const DECK_YAW = new THREE.Quaternion().setFromAxisAngle(UP, 0.12);
+/** the middle of the top card while `cards` still lie on the pile */
+const pileTop = (cards: number) => DECK_AT.clone().setY(TOP + cards * 0.0006 + 0.0008);
+const TURNED = new THREE.Quaternion();
+const Z = new THREE.Vector3(0, 0, 1);
+/**
+ * A card is picked off the pile: it lies there exactly like the top one, comes up, and only then swings over to its place.
+ * `to` with the picture towards whoever looks at it; `over` 0 face down .. 1 turned over.
+ */
+function offPile(o: THREE.Object3D, from: THREE.Vector3, to: Pose, u: number, lift: number, over: number) {
+  const k = u < 0.5 ? 2 ** 1.2 * u ** 2.2 : 1 - 2 ** 1.2 * (1 - u) ** 2.2;
+  const v = 1 - k;
+  o.position.set(0, 0, 0).addScaledVector(from, v * v * v + 3 * v * v * k).addScaledVector(to.p, 3 * v * k * k + k * k * k);
+  o.position.y += 3 * v * k * lift * (v + 0.35);
+  const lie = clamp1((u - 0.1) / 0.84);
+  o.quaternion.slerpQuaternions(DECK_YAW, to.q, lie * lie * (3 - 2 * lie)).multiply(TURNED.setFromAxisAngle(Z, Math.PI * (1 - over)));
+  o.scale.setScalar(TRICK_SCALE + (to.s - TRICK_SCALE) * k);
+}
+/** my own cards: real ones from the pile, each flies to the very place in my hand where it will be held (the hand is in the HUD) */
+function MyDeal({ cards: given, seat, seats, round }: { cards: (Card | null)[]; seat: number; seats: number; round: number }) {
+  const { camera, gl } = useThree();
+  const [cards] = useState(given);
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  const from = useRef(0);
+  const held = useRef<HTMLElement[]>([]);
+  const veils = useRef(new Map<number, Veil>());
+  const landed = useRef(new Set<number>());
+  useEffect(() => {
+    from.current = performance.now();
+    held.current = [...document.querySelectorAll<HTMLElement>('.or-hand [data-wait]')];
+    const all = veils.current;
+    return () => {
+      all.forEach((x) => x.drop());
+      all.clear();
+    };
+  }, []);
+  useFrame(() => {
+    if (!from.current || landed.current.size === cards.length) return;
+    const s = (performance.now() - from.current) / 1000;
+    cards.forEach((c, i) => {
+      const o = refs.current[i];
+      const el = held.current[i];
+      if (!o || landed.current.has(i)) return;
+      const turn = i * seats + seat;
+      const at = s - orakel.OR_ANIM.dealBase / 1000 - (turn * orakel.dealGap(seats * round)) / 1000;
+      if (at <= 0) return;
+      const u = clamp1(at / DEAL_FLY);
+      if (u >= 1 || !el?.isConnected) {
+        landed.current.add(i);
+        o.visible = false;
+        el?.removeAttribute('data-wait');
+        veils.current.get(i)?.drop();
+        veils.current.delete(i);
+        return;
+      }
+      const view = gl.domElement.getBoundingClientRect();
+      o.visible = true;
+      const over = clamp1((u - 0.2) / 0.56);
+      offPile(o, pileTop(orakel.DECK_SIZE - turn), handPose(camera, inHand(el), view, false), u, 0.1, c ? over * over * (3 - 2 * over) : 0);
+      // the picture of the hand melts in on the way, so nothing changes when the card arrives
+      const melt = clamp1((u - 0.5) / 0.26);
+      if (melt <= 0) return;
+      let veil = veils.current.get(i);
+      if (!veil) veils.current.set(i, (veil = new Veil(el, c ? -1 : 1)));
+      o.updateMatrixWorld();
+      veil.follow(o, camera, view, 1 - melt * melt * (3 - 2 * melt));
+      if (melt >= 1) o.visible = false;
+    });
+  });
+  return (
+    <group>
+      {cards.map((c, i) => (
+        <group key={i} ref={(o) => void (refs.current[i] = o)} visible={false}>
+          <CardMesh card={c} />
+        </group>
+      ))}
+    </group>
+  );
+}
 /** the other players' cards: upright fans of backs at their seats, dealt from the deck; when one is played the rest close up */
 function Hands({ players, meIdx, dealer, round, dealKey }: { players: OrScenePlayer[]; meIdx: number; dealer: number; round: number; dealKey: number }) {
   const n = players.length;
   return (
     <group>
-      {players.map((p, i) => (i === meIdx ? null : <Fan key={`${p.id}:${dealKey}`} angle={seatAngle(i, meIdx, n)} seat={(i - dealer - 1 + 2 * n) % n} seats={n} gap={orakel.dealGap(n * round) / 1000} count={p.count} />))}
+      {players.map((p, i) => (i === meIdx ? null : <Fan key={`${p.id}:${dealKey}`} angle={seatAngle(i, meIdx, n)} seat={(i - dealer - 1 + 2 * n) % n} seats={n} gap={orakel.dealGap(n * round) / 1000} pile={orakel.DECK_SIZE} count={p.count} />))}
     </group>
   );
 }
 /** `seat`: the how manieth to get a card, counted from the dealer's left */
-function Fan({ angle, seat, seats, gap, count }: { angle: number; seat: number; seats: number; gap: number; count: number }) {
+function Fan({ angle, seat, seats, gap, pile, count }: { angle: number; seat: number; seats: number; gap: number; pile: number; count: number }) {
   const refs = useRef<(THREE.Group | null)[]>([]);
   // how many were dealt: the hand of this round never grows again
   const [full] = useState(count);
@@ -870,11 +953,10 @@ function Fan({ angle, seat, seats, gap, count }: { angle: number; seat: number; 
       const u = clamp1((t.current - leaves(id)) / DEAL_FLY);
       const f = 1 - Math.exp(-d * 11);
       if (u < 1) {
-        const e = ease(u);
-        o.position.lerpVectors(DECK_AT, to.p, e);
-        o.position.y += Math.sin(e * Math.PI) * 0.09;
-        o.quaternion.slerpQuaternions(FACE_DOWN, to.q, e);
-        o.scale.setScalar(to.s);
+        offPile(o, pileTop(pile - id * seats - seat), to, u, 0.12, 1);
+        // its back stays up on the way: a fan shows me the backs
+        const lie = clamp1((u - 0.1) / 0.84);
+        o.quaternion.slerpQuaternions(PILE_DOWN, to.q, lie * lie * (3 - 2 * lie));
       } else {
         to.p.y += Math.sin(breath.current * 1.3 + k * 0.25) * 0.0016;
         o.position.lerp(to.p, f);
@@ -893,3 +975,5 @@ function Fan({ angle, seat, seats, gap, count }: { angle: number; seat: number; 
   );
 }
 export const FACE_DOWN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);
+/** as the top card lies on the pile */
+export const PILE_DOWN = DECK_YAW.clone().multiply(FACE_DOWN);

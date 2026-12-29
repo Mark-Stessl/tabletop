@@ -8,7 +8,7 @@ import type { orakel } from '@tabletop/shared';
 import { orSound } from '../../audio/orakelSound';
 import { OPENING } from '../../ui/orakel/openingTime';
 import type { CardFx } from './cardFx';
-import { CardMesh, DECK_AT, FACE_DOWN, clamp1, ease, inOut, type Pose } from './OrScene';
+import { CardMesh, DECK_AT, PILE_DOWN, clamp1, ease, inOut, type Pose } from './OrScene';
 
 export interface OpeningDraw {
   /** one card per player, in the order of the seats */
@@ -58,7 +58,7 @@ export function Opening({ draw, poses, fx }: { draw: OpeningDraw; poses: Pose[];
       o.position.y += Math.sin(Math.PI * k) * 0.17 * (back ? 0 : 1) + Math.sin(Math.PI * back) * 0.1 + win * (0.05 + Math.sin(s * 2.4) * 0.004) - low * 0.0004;
       // it turns over between a tenth and three quarters of the way
       const turn = back ? 1 - clamp1(back / 0.7) : inOut(clamp1((u - 0.12) / 0.62));
-      o.quaternion.slerpQuaternions(FACE_DOWN, to.q, turn);
+      o.quaternion.slerpQuaternions(PILE_DOWN, to.q, turn);
       o.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(win * 0.3, Math.sin(Math.PI * k) * (back ? 0 : 0.35), 0)));
       o.scale.setScalar(to.s * (1 + win * 0.22 - low * 0.08));
     });

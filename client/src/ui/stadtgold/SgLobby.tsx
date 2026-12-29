@@ -3,6 +3,7 @@
 // below it one slim bar: room code + invite link, "+ Bot", the rules (only the host edits them,
 // everyone can read them) and the start button.
 
+import { useVeiled } from '../curtain/veiled';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
@@ -47,7 +48,8 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   const [rulesOpen, setRulesOpen] = useState(false);
   // the 3D stage is built once the hall has finished sliding in (its code is fetched meanwhile),
   // so the opening animation is not fighting the scene for the processor
-  const [stageOn, setStageOn] = useState(false);
+  const veiled = useVeiled();
+  const [stageOn, setStageOn] = useState(veiled);
   useEffect(() => {
     loadStage();
     const t = setTimeout(() => setStageOn(true), 700);
