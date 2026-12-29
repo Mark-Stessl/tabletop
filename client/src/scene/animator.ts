@@ -302,7 +302,6 @@ export class SceneAnimator {
         steps.push({ kind: 'action', action: e.action, field: e.field, color: e.color, piece: e.piece, done: e.done, target });
       } else if (e.type === 'captured') steps.push({ kind: 'fly', color: e.color, piece: e.piece });
       else if (e.type === 'finished') steps.push({ kind: 'sound', name: 'finish' });
-      else if (e.type === 'gameOver') steps.push({ kind: 'sound', name: 'gameOver' });
     });
 
     if (steps.length === 0) {
@@ -438,7 +437,7 @@ export class SceneAnimator {
     if (!this.sounds) return;
     if (step.kind === 'sound') {
       // the arpeggio follows the last hop; the game-over flourish lets it ring first
-      this.cue(now + (step.name === 'gameOver' ? 650 : 60), step.name);
+      this.cue(now + 60, step.name);
     } else if (step.kind === 'roll') {
       // the die's own flight plays its bounces and the settle knock (Dice.tsx)
     } else if (step.kind === 'action') {

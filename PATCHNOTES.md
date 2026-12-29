@@ -35,8 +35,13 @@
 - 🔴 Rausgeworfene Boote segeln ruckelfrei nach Hause, Wörter auf den Feldern berühren den Rand nicht mehr <sub>v1.70.100</sub>
 - 🟡 Startfelder leuchten ganz in ihrer Farbe mit erhöhtem Ring, neue Bilder im Hauptmenü und in der Lobby <sub>v1.70.99</sub>
 
+<p><img src="docs/patch/mensch.svg" width="100%" alt="Mensch ärgere dich nicht"></p>
+
+- 🟢 „Kurs auf Sieg“ spielt jetzt am Siegerpodium <sub>v1.70.115</sub>
+
 <p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
 
+- 🟢 „Nachtorakel“ läuft im Spiel und „Sternenaufgang“ am Siegerpodium <sub>v1.70.116</sub>
 - 🟢 Neues Bild im Hauptmenü mit dem Samttisch <sub>v1.70.101</sub>
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>

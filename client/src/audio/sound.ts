@@ -85,8 +85,7 @@ export type SoundName =
   | 'orTrick' // a rolled bell chord when a trick is taken
   | 'orTurn' // a rising celesta arpeggio with a shimmer tail
   | 'orJoin' // a candle catches fire: a soft whoosh and a bell
-  | 'orScore' // stardust falling: a cascade of little bells
-  | 'orOver'; // a big bell chord that blooms and fades
+  | 'orScore'; // stardust falling: a cascade of little bells
 
 /** Character sound families (CharacterDef.voice), index = opts.note of 'step'. */
 export const VOICE_FAMILIES = ['tap', 'heavy', 'mech', 'glass', 'air', 'engine', 'slither', 'squeak', 'hop'] as const;
@@ -411,7 +410,6 @@ const GROUP_OF: Record<SoundName, Group> = {
   orTurn: 'music',
   orJoin: 'ui',
   orScore: 'music',
-  orOver: 'music',
 };
 
 /** sounds on the character slider (everything else is SFX) */
@@ -1200,15 +1198,6 @@ const VOICES: Record<SoundName, Voice> = {
     const { t } = x;
     const o = out(x, 0.08 * x.v, 1.4, 1.8);
     for (let i = 0; i < 10; i++) bell(o, t + i * rnd(0.05, 0.08), MAGIC[12 - i]!, 0.3 + rnd(0, 0.2), 0.6);
-  },
-  orOver(x) {
-    // a big bell chord that blooms: low E, then E minor turning to E major at the top
-    const { t } = x;
-    const o = out(x, 0.11 * x.v, 1.6, 3.2);
-    tone(o, t, { freq: MAGIC[0]! / 2, decay: 2.6, gain: 0.4, attack: 0.05 });
-    [0, 2, 5, 7, 10].forEach((k, i) => bell(o, t + i * 0.12, MAGIC[k]!, 0.6, 2));
-    bell(o, t + 0.75, note(11), 0.55, 2.2); // G#5: the bright turn
-    bell(o, t + 0.85, MAGIC[10]!, 0.5, 2.2);
   },
 };
 

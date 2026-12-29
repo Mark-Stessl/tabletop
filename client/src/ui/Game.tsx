@@ -16,8 +16,9 @@ import { FLAT_VIEW } from '../scene/quality';
 import { SoundToggle } from '../audio/SoundToggle';
 import { TopDownButton } from './TopDownButton';
 import { play } from '../audio/sound';
-import { startTrack } from '../audio/track';
+import { prepareTrack, startTrack } from '../audio/track';
 import musicUrl from '../audio/mensch/music.mp3?url';
+import victoryUrl from '../audio/mensch/kurs-auf-sieg.mp3?url';
 
 /** the music sits softly behind the dice and pawns */
 const MUSIC_GAIN = 0.42;
@@ -174,10 +175,13 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
     if (f) showFlash(f);
   }, [showFlash, pushBadge]);
 
-  // soft folk music while the board is open
+  // soft folk music while the game runs, the victory tune once the podium is up
+  const over = state.phase === 'finished';
   useEffect(() => {
+    if (over) return startTrack(victoryUrl, 0.7, 0.02, false);
+    prepareTrack(victoryUrl);
     return startTrack(musicUrl, MUSIC_GAIN, 4);
-  }, []);
+  }, [over]);
 
   // react to what just happened
   useEffect(() => {
