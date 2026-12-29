@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { orakel, OR_SIGNS, type OrSeat, type OrSign, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
+import { lightCandle, prepareCandle } from '../../audio/orakelSound';
 import { BotIcon, BackIcon, HostChip, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, XIcon } from '../common';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
 import { BRASS, BRASS_BTN } from './brass';
@@ -67,11 +68,12 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
   const host = seats.find((s) => s.id === room.hostId);
   const me = seats.find((s) => s.id === playerId);
 
+  useEffect(() => void prepareCandle(), []);
   const seen = useRef<Set<string> | null>(null);
   const ids = seats.map((s) => s.id).join(',');
   useEffect(() => {
     const now = new Set(ids ? ids.split(',') : []);
-    if (seen.current && [...now].some((id) => !seen.current!.has(id))) play('orJoin');
+    if (seen.current && [...now].some((id) => !seen.current!.has(id))) lightCandle();
     seen.current = now;
   }, [ids]);
 

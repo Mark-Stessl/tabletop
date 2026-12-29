@@ -4,7 +4,7 @@ import { audioOut, getVolumes } from './sound';
 import { load } from './track';
 
 export type OrSoundName = Baked | Small;
-type Baked = 'ziehen' | 'mischen' | 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr' | 'stich' | 'ansage' | 'stein' | 'treffer' | 'daneben' | 'himmel' | 'schnuppe';
+type Baked = 'ziehen' | 'mischen' | 'wald' | 'stern' | 'feuer' | 'sonne' | 'orakel' | 'narr' | 'stich' | 'ansage' | 'stein' | 'treffer' | 'daneben' | 'himmel' | 'schnuppe' | 'kerze';
 type Small = 'legen' | 'dran';
 
 const FILES = import.meta.glob<string>('./orakel/*[0-9].mp3', { query: '?url', import: 'default', eager: true });
@@ -25,6 +25,8 @@ const BAKED: Record<Baked, { urls: string[]; gain: number }> = {
   daneben: { urls: urlsOf('daneben'), gain: 1 },
   himmel: { urls: urlsOf('himmel'), gain: 1 },
   schnuppe: { urls: urlsOf('schnuppe'), gain: 1 },
+  // baked very quiet; this makes up for the master volume
+  kerze: { urls: urlsOf('kerze'), gain: 2.2 },
 };
 const ready = new Map<string, AudioBuffer>();
 
@@ -137,6 +139,16 @@ function take(ctx: AudioContext, name: Small, k: number): AudioBuffer {
 }
 
 /** calculates everything in small steps while the table is loading, so the first card does not stall */
+/** the match of the lobby, loaded before the first guest comes in; true once it can be heard */
+export async function prepareCandle() {
+  const out = audioOut();
+  if (!out) return false;
+  await Promise.all(BAKED.kerze.urls.map(async (u) => ready.has(u) || ready.set(u, await load(out.ctx, u)))).catch(() => undefined);
+  return true;
+}
+/** somebody comes in: a match lights their candle */
+export const lightCandle = () => void prepareCandle().then((there) => there && orSound('kerze'));
+
 export function prepareOrSounds() {
   const jobs = (Object.keys(KINDS) as Small[]).flatMap((n) => Array.from({ length: TAKES }, (_, k) => [n, k] as const));
   let dead = false;
