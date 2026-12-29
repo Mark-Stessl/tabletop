@@ -10,6 +10,8 @@ import { Veiled } from './ui/curtain/veiled';
 import { Waiting } from './ui/Waiting';
 import { MatchCoins } from './ui/MatchCoins';
 import { getUrlRoom, setUrlRoom } from './net/session';
+import { blinkTitle, openInvitation, takeInvitations, type Invitation } from './net/oneTab';
+import { InviteCard } from './ui/Invitations';
 import { Landing, loadGame } from './ui/Landing';
 import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
@@ -137,7 +139,7 @@ export function App() {
     if (tableUp && r.playerId && loading?.includes(r.playerId)) r.ready();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tableUp, loading]);
-  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.ec?.seats ?? r.zw?.seats ?? r.dh?.seats ?? r.or?.seats ?? r.kr?.seats ?? r.wk?.seats ?? r.db?.seats ?? [];
+  const seated: { id: string; name: string; isBot?: boolean }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.ec?.seats ?? r.zw?.seats ?? r.dh?.seats ?? r.or?.seats ?? r.kr?.seats ?? r.wk?.seats ?? r.db?.seats ?? [];
   const waitingFor = tableUp ? seated.filter((p) => p.id !== r.playerId && loading?.includes(p.id)).map((p) => p.name) : [];
 
   useEffect(() => {
@@ -250,14 +252,47 @@ export function App() {
     return () => clearTimeout(id);
   }, [kind, showBackdrop, mounted, veiled]);
   const board3d = mounted.includes(kind) && ready3d.includes(kind);
-  const leave = () => {
+  const leaveFor = (to: Invitation | null) => {
     const go = () => {
       r.leave();
-      setInvite(null);
+      if (to) openInvitation(to);
+      setInvite(to?.code ?? null);
     };
     if (r.game) begin(r.game, false, go);
     else go();
   };
+  const leave = () => leaveFor(null);
+  // an invite link opened in a new tab lands here; in a room you are asked first
+  const [invited, setInvited] = useState<Invitation | null>(null);
+  const framed = r.kr ?? r.wk ?? r.db;
+  const busy = real !== 'landing' || r.pending || veiled;
+  const now = useRef({ busy, code: null as string | null });
+  now.current = { busy, code: r.room?.code ?? null };
+  useEffect(() => {
+    let still = () => {};
+    const stop = takeInvitations(
+      () => now.current.code,
+      (inv) => {
+        still();
+        still = blinkTitle(`● Einladung · ${inv.code}`);
+        if (now.current.busy) return setInvited(inv);
+        openInvitation(inv);
+        setInvite(inv.code);
+      },
+    );
+    return () => {
+      still();
+      stop();
+    };
+  }, []);
+  // the room ended meanwhile: no need to ask any more
+  useEffect(() => {
+    if (!invited || busy) return;
+    openInvitation(invited);
+    setInvite(invited.code);
+    setInvited(null);
+  }, [invited, busy]);
+
   // the curtain is painted while you look at the game's page, not when you click
   const next = r.game ?? landingGame;
   useEffect(() => {
@@ -557,6 +592,21 @@ export function App() {
 
         <AnimatePresence>{waitingFor.length > 0 && <Waiting key="waiting" names={waitingFor} />}</AnimatePresence>
         {curtain && <Curtain state={curtain} there={there} step={step} />}
+        <AnimatePresence>
+          {invited && inRoom && !veiled && (
+            <InviteCard
+              key={invited.code}
+              code={invited.code}
+              playing={framed ? !!framed.game : !/lobby/i.test(real)}
+              host={r.room?.hostId === r.playerId && seated.some((p) => p.id !== r.playerId && !p.isBot)}
+              onStay={() => setInvited(null)}
+              onSwitch={() => {
+                setInvited(null);
+                leaveFor(invited);
+              }}
+            />
+          )}
+        </AnimatePresence>
         <ConnectionBanner visible={r.connection === 'reconnecting' && (inRoom || r.restoring)} />
         <MatchCoins room={r} />
         <Toaster

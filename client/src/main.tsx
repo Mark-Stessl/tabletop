@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { handOver } from './net/oneTab';
+import { Elsewhere } from './ui/Invitations';
 import { installKeyPress } from './ui/keyPress';
 import '@fontsource/fredoka/latin-700.css';
 import './ui/tailwind.css';
@@ -22,8 +24,14 @@ window.addEventListener('vite:preloadError', (e) => {
 });
 
 installKeyPress();
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById('root')!);
+const app = () =>
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+// an invite link in a new tab goes to the Tabletop that is already open
+handOver()
+  .catch(() => null)
+  .then((how) => (how ? root.render(<Elsewhere how={how} onHere={app} />) : app()));

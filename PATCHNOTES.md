@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Ein Einladungslink öffnet sich im Tabletop-Tab, der schon offen ist; in einer Partie wirst du vorher gefragt <sub>v1.71.26</sub>
 - 🟢 Jedes Spiel hat seinen eigenen Vorhang, wenn du einen Raum betrittst oder verlässt: Burgtor, Welle, Wolken, Karten, Feuer und mehr <sub>v1.71.23</sub>
 - 🔴 Lautstärkeregler sehen auch in Firefox richtig aus, und die Musik ist überall ähnlich laut <sub>v1.71.19</sub>
 - 🟢 Lautstärke gilt jetzt für alle Spiele zusammen, und Musik, Effekte oder Umgebung lassen sich per Klick kurz ausschalten <sub>v1.71.18</sub>

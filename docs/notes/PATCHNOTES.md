@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.26` · 2026-12-29 · Alle: 🟢 **Neu** · Ein Einladungslink öffnet sich im Tabletop-Tab, der schon offen ist; in einer Partie wirst du vorher gefragt
+
+
 - `v1.71.25` · 2026-12-29 · Wolkenkurbel: 🔴 **Fix** · Beim Ziehen verzerrt sich die Karte nicht mehr zur Seite
 
 - `v1.71.24` · 2026-12-29 · Orakel: 🟡 **Überarbeitung** · Karten werden beim Austeilen wirklich vom Stapel genommen und landen genau in deiner Hand
