@@ -237,10 +237,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 className="or-pill or-pill--go relative overflow-hidden [box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_#f6dc98,_0_0_26px_-4px_rgba(246,220,152,0.8)]! disabled:[box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_rgba(233,199,123,0.45)]!"
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
-                onClick={() => {
-                  play('orClick');
-                  onStart();
-                }}
+                onClick={onStart}
               >
                 Karten mischen
                 {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.5),transparent)]" />}

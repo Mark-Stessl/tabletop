@@ -193,6 +193,17 @@ const MAKE: Record<string, (take: number) => Stereo> = {
     const d = Float32Array.from(wurf.draw('zupfen', SR), (x) => x * 0.36);
     return [d, d];
   },
+  /** the pile is mixed: twice it is halved and the halves run into each other, then it is squared up (times: MIX in openingTime.ts) */
+  mischen(take) {
+    const k = kit(2.4, 311 + take);
+    const under = blank(2.4);
+    for (const p of [0, 0.98]) {
+      add(under, wurf.draw('zupfen', SR), p + 0.02, 0.4, { rate: 0.8, high: 4400, pan: 0.2 });
+      for (let i = 0; i < 22; i++) add(under, wurf.draw('zupfen', SR), p + 0.36 + 0.46 * (i / 22) + k.R(0, 0.008), 0.17 + 0.1 * Math.sin((Math.PI * i) / 21), { rate: 1.02 + i * 0.012 + k.R(-0.04, 0.04), high: 5400, pan: i % 2 ? 0.35 : -0.35 });
+      k.knock(p + 0.93, [[112, 2, 0.8], [196, 2, 0.55], [342, 1.8, 0.3], [610, 1.5, 0.12]], 0.2, 1.7, 0, 0.12);
+    }
+    return even(k.mix({ T: 0, gap: 0, hall: 0.35, lift: 0.95, loud: 0.4, under }), 0.24);
+  },
   /** a trick is taken: the cards slip together one after another, glide over the velvet and lie down as one small stack (at 0.80).
    * Made of the same touches as the drawing of a card; no steady hiss, nothing sharp between 2 and 5 kHz */
   stich(take) {

@@ -16,7 +16,7 @@ export interface OpeningDraw {
   /** who drew the highest */
   first: number;
 }
-const PILE = 0.03;
+const PILE = 0.037;
 
 export function Opening({ draw, poses, fx }: { draw: OpeningDraw; poses: Pose[]; fx: CardFx }) {
   const refs = useRef<(THREE.Group | null)[]>([]);

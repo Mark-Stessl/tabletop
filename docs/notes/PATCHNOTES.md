@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.71.3` · 2026-12-29 · Orakel: 🟢 **Neu** · Neues Bild im Hauptmenü mit allen vier Elementen
+
+- `v1.71.2` · 2026-12-29 · Orakel: 🟢 **Neu** · Nach der Auslosung werden die Karten sichtbar neu gemischt, der Ton beim Starten ist weg
+
+- `v1.71.1` · 2026-12-29 · Orakel: 🔴 **Fix** · Zu Beginn liegt keine Karte mehr in der Hand, bevor feststeht, wer anfängt
+
+
 # 🚀 `v1.71.0` · 2026-12-29 · Orakel: Elemente und Himmelszeichen
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

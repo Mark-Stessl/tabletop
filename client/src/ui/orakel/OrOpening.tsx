@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { orakel } from '@tabletop/shared';
 import { EASE_OUT } from '../common';
+import { OPENING } from './openingTime';
 import { SIGN_COLOR, SignIcon } from './OrIcons';
 
 /** a card for everyone, the highest for `first`; `seed` is something all players see */
@@ -27,6 +28,11 @@ export function OrOpening({ winner, after }: { winner: { name: string; sign: str
     const id = setTimeout(() => setKnown(true), after);
     return () => clearTimeout(id);
   }, [after]);
+  const [mixing, setMixing] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setMixing(true), OPENING.mix * 1000);
+    return () => clearTimeout(id);
+  }, []);
   const color = SIGN_COLOR[winner.sign] ?? '#e9c77b';
   return (
     <motion.div className="pointer-events-none absolute inset-x-0 top-[26px] z-[30] grid justify-items-center text-center" role="status" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10, transition: { duration: 0.25 } }} transition={{ duration: 0.4, ease: EASE_OUT }}>
@@ -45,6 +51,11 @@ export function OrOpening({ winner, after }: { winner: { name: string; sign: str
           </motion.div>
         )}
       </AnimatePresence>
+      {mixing && (
+        <motion.span className="mt-[10px] block [color:#cdd5f5] [font:600_17px/1.3_var(--font-display)] [text-shadow:0_1px_8px_#000]" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
+          Die Karten werden neu gemischt
+        </motion.span>
+      )}
     </motion.div>
   );
 }

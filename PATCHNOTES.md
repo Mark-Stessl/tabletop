@@ -8,6 +8,14 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
+
+- 🟢 Neues Bild im Hauptmenü mit allen vier Elementen <sub>v1.71.3</sub>
+- 🟢 Nach der Auslosung werden die Karten sichtbar neu gemischt, der Ton beim Starten ist weg <sub>v1.71.2</sub>
+- 🔴 Zu Beginn liegt keine Karte mehr in der Hand, bevor feststeht, wer anfängt <sub>v1.71.1</sub>
+
 <p><a href="docs/pages/patch-v1-71-0.md"><img src="docs/pages/patch-v1-71-0.svg" width="100%" alt="Orakel: Elemente und Himmelszeichen"></a></p>
 
 <p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
