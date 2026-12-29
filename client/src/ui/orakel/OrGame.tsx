@@ -96,7 +96,13 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   }, [over]);
   // a new game: everyone draws a card, the highest one begins
   const holding = useHolding();
-  const fresh = sceneReady && !holding && latest.seq === 0 && latest.round === 1;
+  const start = latest.seq === 0 && latest.round === 1;
+  // the draw has been shown; the first player may still be thinking
+  const [opened, setOpened] = useState(false);
+  const fresh = sceneReady && !holding && start && !opened;
+  useEffect(() => {
+    if (!start) setOpened(false);
+  }, [start]);
   const [opening, setOpening] = useState(false);
   // phones: the score card is folded into a small chip in the top left corner
   const [scoreOpen, setScoreOpen] = useState(false);
@@ -106,11 +112,14 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   // it runs to its end, whatever the others already do
   useEffect(() => {
     if (!opening) return;
-    const id = setTimeout(() => setOpening(false), orakel.OR_ANIM.opening);
+    const id = setTimeout(() => {
+      setOpened(true);
+      setOpening(false);
+    }, orakel.OR_ANIM.opening);
     return () => clearTimeout(id);
   }, [opening]);
   // nothing gives away beforehand who it will be
-  const intro = opening || fresh || (!sceneReady && latest.seq === 0 && latest.round === 1);
+  const intro = opening || fresh || (!sceneReady && start);
   // the one after the dealer bids and plays first
   const first = (latest.dealer + 1) % latest.players.length;
   const draw = useMemo(() => (opening ? { first, cards: openingCards(latest.players.map((p) => p.id), first, latest.trumpCard?.id ?? 0) } : null), [opening]); // eslint-disable-line react-hooks/exhaustive-deps
