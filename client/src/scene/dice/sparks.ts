@@ -32,6 +32,10 @@ function textureOf(c: HTMLCanvasElement) {
   }
   return t;
 }
+/** paints a skin's pictures and brings them to the graphics card, for a die that changes skins all the time */
+export function warmSparks(gl: THREE.WebGLRenderer, skin: number) {
+  if (SPARKS[skin]) for (const c of [sheetOf(skin), markOf(skin)]) gl.initTexture(textureOf(c));
+}
 const LIGHT = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
 const size2 = new THREE.Vector4();
 

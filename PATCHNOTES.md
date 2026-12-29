@@ -10,6 +10,11 @@
 
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
+<p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
+
+- 🔴 Der Würfel im Profil springt beim Anklicken nicht mehr, der Wurf läuft flüssig <sub>v1.71.5</sub>
+- 🟢 Würfel ausprobieren: Im Profil öffnet sich ein Fenster mit Wurfschale, in dem du jeden Würfel mit seinem Effekt werfen kannst <sub>v1.71.4</sub>
+
 <p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
 
 - 🟢 Neues Bild im Hauptmenü mit allen vier Elementen <sub>v1.71.3</sub>

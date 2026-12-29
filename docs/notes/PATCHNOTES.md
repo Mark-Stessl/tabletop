@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.71.5` · 2026-12-29 · Alle: 🔴 **Fix** · Der Würfel im Profil springt beim Anklicken nicht mehr, der Wurf läuft flüssig
+
+- `v1.71.4` · 2026-12-29 · Alle: 🟢 **Neu** · Würfel ausprobieren: Im Profil öffnet sich ein Fenster mit Wurfschale, in dem du jeden Würfel mit seinem Effekt werfen kannst
+
+
 - `v1.71.3` · 2026-12-29 · Orakel: 🟢 **Neu** · Neues Bild im Hauptmenü mit allen vier Elementen
 
 - `v1.71.2` · 2026-12-29 · Orakel: 🟢 **Neu** · Nach der Auslosung werden die Karten sichtbar neu gemischt, der Ton beim Starten ist weg
