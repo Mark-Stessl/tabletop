@@ -879,18 +879,6 @@
       active:enabled:[box-shadow:0_1px_0_#4c240e];
   }
 
-  .hp-over-veil {
-    @apply fixed
-      inset-0
-      z-[80]
-      grid
-      [place-items:center]
-      p-[16px]
-      [background:rgba(40,_30,_20,_0.4)]
-      [-webkit-backdrop-filter:blur(4px)]
-      [backdrop-filter:blur(4px)];
-  }
-
   .hp-rules-veil {
     @apply fixed
       inset-0
@@ -901,12 +889,6 @@
       [background:rgba(40,_30,_20,_0.4)]
       [-webkit-backdrop-filter:blur(4px)]
       [backdrop-filter:blur(4px)];
-  }
-
-  .hp-over__acorn {
-    @apply inline-grid
-      mb-[4px]
-      [filter:drop-shadow(0_6px_12px_rgba(232,_180,_58,_0.55))];
   }
 
   .hpl__block {

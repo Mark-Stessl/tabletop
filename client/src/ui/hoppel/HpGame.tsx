@@ -26,12 +26,11 @@ import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { cardUrl } from '../../scene/hoppel/cardArt';
 import { afterTable } from '../../scene/hoppel/hpQueue';
-import { HpRules, StumpSide } from './HpRules';
+import { HpRules } from './HpRules';
 import { goalWord, setHpMap, theGoal } from '../../scene/hoppel/hpMap';
 import { AcornIcon, RabbitIcon } from './HpIcons';
 import { HpPick, type Option } from './HpPick';
 import { cardHelp, cardTitle, RabbitFace, SKILLS, WHOM } from './HpSkills';
-import { FbConfetti } from '../farbblitz/FbConfetti';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
 type View = hoppel.View;
@@ -85,11 +84,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const busy = sentSeq === g.seq || showing || intro;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
-  const woodland = hp.map !== 'bach';
   const podium = !playing && !showing;
   useEffect(() => {
-    if (!woodland || playing) {
-      if (woodland) prepareTrack(victoryUrl);
+    if (playing) {
+      prepareTrack(victoryUrl);
       return startTrack(musicUrl, MUSIC_GAIN, 4);
     }
     if (!podium) return;
@@ -97,7 +95,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     let stop: (() => void) | undefined;
     const cancel = afterTable(0, () => { stop = startTrack(victoryUrl, 0.53, 0.02, false); });
     return () => { cancel(); stop?.(); };
-  }, [woodland, playing, podium]);
+  }, [playing, podium]);
   useEffect(() => setSentSeq(-1), [error?.id]);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
@@ -261,7 +259,6 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         else if (e.type === 'out') setTimeout(() => toast(e.player === myId ? 'Du hast keine Hasen mehr – du bist raus.' : `${name(e.player)} ist raus.`), ms);
         else if (e.type === 'startRoll') setIntro(true);
         else if (e.type === 'reshuffled') toast('Der Stapel ist leer – die Karten werden neu gemischt.');
-        else if (!woodland && e.type === 'won') setTimeout(() => play(e.player === myId ? 'finish' : 'gameOver'), ms);
       }
       if (myTurn && !wasMyTurn.current && !hp.events.some((e) => e.type === 'startRoll'))
         afterTable(ms, () => {
@@ -307,7 +304,6 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const ranking = [...g.players].sort(
     (a, b) => Number(b.id === g.winner) - Number(a.id === g.winner) || rabbitsLeft(b).length - rabbitsLeft(a).length || Math.max(0, ...rabbitsLeft(b)) - Math.max(0, ...rabbitsLeft(a)),
   );
-  const revealAt = (place: number) => (woodland ? 1.74 : 0.9 + (ranking.length - 1) * 0.28) - place * 0.28;
 
   return (
     <div className="hp-game [--hp-paper:#fffaf1] [--hp-ink:#4a3a32] [--hp-ink-2:#8a7466] [--hp-sage:#7fb08a] [--hp-coral:#ef7a5e] [--hp-shadow:0_4px_0_rgba(74,_58,_50,_0.22),_0_16px_30px_-18px_rgba(40,_30,_20,_0.55)] fixed inset-0 overflow-hidden [--hp-wood:#f4c88a] [--hp-wood-2:#e8a95e] [--hp-bark:#9a4f24] [--hp-bark-2:#6e3517] [--hp-moss:#4f8a3e] [--hp-gold:#e8b43a] [--hp-grain:repeating-linear-gradient(176deg,_transparent_0_7px,_rgba(130,_66,_22,_0.07)_7px_8px,_transparent_8px_15px,_rgba(255,_240,_210,_0.18)_15px_16px)] select-none [-webkit-user-select:none] [--hp-rings:repeating-radial-gradient(circle_at_50%_45%,_transparent_0_9px,_rgba(150,_80,_28,_0.11)_9px_10.5px,_transparent_10.5px_15px,_rgba(150,_80,_28,_0.06)_15px_16px),_radial-gradient(circle_at_50%_45%,_#fce8c3,_#f3cd91_70%,_#e8b577)] [--hp-barkface:repeating-linear-gradient(90deg,_#7a3f1c_0_6px,_#5a2c12_6px_8px,_#8e4c24_8px_13px,_#4c240e_13px_14.5px,_#7a3f1c_14.5px_19px)] [--hp-sapwood:inset_0_0_0_3px_#eab676,_inset_0_0_0_5px_#b8743c,_inset_0_0_14px_6px_rgba(160,_90,_30,_0.16)]">
@@ -497,76 +493,12 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>{rules && <HpRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
 
       <AnimatePresence>
-        {podium && woodland && (
+        {podium && (
           <WaldlichtPodium
             places={ranking.map(p => ({ hero: heroOf(p), name: p.name, seat: g.players.indexOf(p), color: p.color, left: rabbitsLeft(p).length, total: p.rabbits.length, me: p.id === myId }))}
             again={isHost ? onAgain : undefined}
             back={onLeave}
           />
-        )}
-        {podium && !woodland && (
-          <motion.div className="hp-over-veil" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
-            <motion.div
-              className="hp-over hp-stump"
-              style={{ ['--pc' as string]: winner?.color ?? '#e8b43a' }}
-              initial={{ y: 24, scale: 0.9, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.6, type: 'spring', duration: 0.5, bounce: 0.35 } }}
-            >
-              <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto [&::-webkit-scrollbar-thumb]:[background:rgba(154,_79,_36,_0.4)_padding-box] [&::-webkit-scrollbar-track]:[margin:30px_0] p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
-              <div aria-hidden className="h-[18px] m-[-26px_-28px_14px] [background:repeating-conic-gradient(#2a1a0c_0_25%,#fff4dc_0_50%)_0_0/18px_18px] [border-top:2px_solid_#5a3218] [border-bottom:2px_solid_#5a3218] rounded-t-[30px]" />
-              <motion.span className="hp-over__acorn" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
-                <AcornIcon size={56} />
-              </motion.span>
-              <p className="hp-over__eyebrow m-[0] [color:#8a7466] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Spielende · Zieleinlauf</p>
-              <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? `Du hast ${theGoal()} erreicht!` : `${winner?.name ?? '?'} gewinnt!`}</p>
-              <ol className="m-[0_0_14px] p-[0] grid gap-[8px] [list-style:none] text-left w-full">
-                {ranking.map((p, place) => {
-                  const first = place === 0;
-                  return (
-                    <motion.li
-                      key={p.id}
-                      initial={{ opacity: 0, x: -18, scale: 0.96 }}
-                      animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: revealAt(place), type: 'spring', duration: 0.5, bounce: 0.3 } }}
-                      className={`grid items-center gap-[10px] rounded-[16px] [background:rgba(255,246,226,0.8)] [box-shadow:0_2px_0_#c79a5e] data-[first]:[background:linear-gradient(#fff3c8,#ffe08a)] data-[first]:[box-shadow:0_0_0_3px_#e0b020,0_5px_0_#b98a14] ${first ? '[grid-template-columns:38px_56px_minmax(0,1fr)_auto] p-[12px_14px_12px_10px]' : '[grid-template-columns:30px_42px_minmax(0,1fr)_auto] p-[8px_12px_8px_8px]'}`}
-                      data-first={first || undefined}
-                    >
-                      <b className={`grid place-items-center rounded-[9px] [color:#3a2410] [box-shadow:inset_0_-3px_0_#0002] ${first ? 'size-[38px] text-[22px] [background:#ffcf3a]' : 'size-[30px] text-[17px] [background:#d8c29a]'}`}>{place + 1}</b>
-                      <span className={`grid place-items-center rounded-full [color:#fff] ${first ? 'size-[56px] [box-shadow:0_0_0_3px_#fff,0_0_0_6px_#e0b020]' : 'size-[42px]'}`} style={{ background: p.color }}>
-                        <RabbitFace skill={heroOf(p)} size={first ? 46 : 34} />
-                      </span>
-                      <span className="min-w-0">
-                        <span className={`block truncate [font-weight:800] ${first ? 'text-[20px]' : 'text-[16px]'}`}>{first ? '♛ ' : ''}{p.name}{p.id === myId && <small className="ml-[6px] text-[12px] [font-weight:600] [color:#8a5a30]">Du</small>}</span>
-                        {first && <span className="block text-[12px] [font-weight:600] [color:#8a5a30]">mit dem {WHOM[heroOf(p)]} gewonnen</span>}
-                      </span>
-                      <span className="flex gap-[2px]" aria-label={`${rabbitsLeft(p).length} von ${p.rabbits.length} Hasen übrig`}>
-                        {p.rabbits.map((r, k) => (
-                          <span key={k} style={{ color: r === hoppel.FELL ? 'rgba(74,42,18,0.2)' : first ? '#e0a010' : p.color }}>
-                            <RabbitIcon size={first ? 17 : 13} />
-                          </span>
-                        ))}
-                      </span>
-                    </motion.li>
-                  );
-                })}
-              </ol>
-              <CoinLine className="[color:#4a2611]" />
-              <div className="flex justify-center items-center gap-[10px] flex-wrap">
-                {isHost ? (
-                  <button className="hp-pill hp-pill--go" onClick={onAgain}>
-                    Nochmal spielen
-                  </button>
-                ) : (
-                  <span className="muted small">Warten, bis der Host neu startet…</span>
-                )}
-                <button className="hp-pill" onClick={onLeave}>
-                  Verlassen
-                </button>
-              </div>
-              </div>
-              <StumpSide />
-            </motion.div>
-            <FbConfetti delay={revealAt(0)} />
-          </motion.div>
         )}
       </AnimatePresence>
     </div>

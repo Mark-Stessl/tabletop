@@ -6,7 +6,7 @@
 .hp-v6-sky{position:relative;text-align:center;padding-top:12px}
 .hp-v6-sky small{display:block;letter-spacing:.18em;color:#8a5a30;font-size:clamp(10px,1.6vw,12px);text-transform:uppercase;font-weight:800}
 .hp-v6-sky h1{font:700 clamp(24px,5vw,34px)/1.15 'Fredoka','Trebuchet MS',sans-serif;margin:4px 12px 0;color:#4a2a12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hp-v6-sky canvas{display:block;width:100%;aspect-ratio:232/136}
+.hp-v6-sky canvas{display:block;width:100%;aspect-ratio:232/144}
 .hp-v6-rows{list-style:none;margin:0;padding:6px 14px 4px;display:grid;gap:7px}
 .hp-v6-rows li{display:grid;grid-template-columns:30px 40px minmax(0,1fr) auto;align-items:center;gap:10px;border-radius:16px;padding:7px 12px 7px 8px;background:rgba(255,246,226,.82);box-shadow:0 2px 0 #c79a5e}
 .hp-v6-rows li:first-child{grid-template-columns:38px 52px minmax(0,1fr) auto;padding:10px 14px 10px 10px;background:linear-gradient(#fff3c8,#ffe08a);box-shadow:0 0 0 3px #e0b020,0 5px 0 #b98a14}

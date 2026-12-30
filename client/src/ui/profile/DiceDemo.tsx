@@ -71,7 +71,7 @@ export default function DiceDemo({ skin, onClose }: { skin: number; onClose: () 
         <header className="flex items-center justify-between p-[14px_14px_0_22px]">
           <h2 className="![margin:0] !text-[20px] ![color:#f4ead0] [font-family:Georgia,serif]">{DICE[id]!.name}</h2>
           <button type="button" aria-label="Schließen" onClick={onClose} className="grid size-[40px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffffff14] p-0 text-[#f4ead0] [transition:background-color_0.16s,scale_0.16s] hover:bg-[#ffffff2b] active:[scale:0.94]">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" className="block" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>

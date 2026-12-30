@@ -3817,8 +3817,7 @@ html:has(.sgl) {
 }
 
 /* rules */
-.hp-rules,
-.hp-over {
+.hp-rules {
   position: relative;
   width: min(520px, 100%);
   max-height: calc(100dvh - 32px);
@@ -3842,11 +3841,6 @@ html:has(.sgl) {
   color: #6f5c50;
   font-size: 14px;
   line-height: 1.45;
-}
-
-/* game over */
-.hp-over {
-  text-align: center;
 }
 
 /* lobby */
@@ -4003,9 +3997,8 @@ html:has(.sgl) {
   box-shadow: inset 0 0 0 2px #eab676, 0 3px 0 #3f1d0a, 0 0 0 5px color-mix(in srgb, var(--pc) 45%, transparent);
 }
 
-/* rule book and game over: a stump, cut top and bark side */
-.hp-rules.hp-stump,
-.hp-over.hp-stump {
+/* rule book: a stump, cut top and bark side */
+.hp-rules.hp-stump {
   width: min(560px, 100%);
   max-height: none;
   overflow: visible;
@@ -4015,9 +4008,6 @@ html:has(.sgl) {
   outline: none;
   box-shadow: none;
   filter: drop-shadow(0 26px 26px rgba(0, 0, 0, 0.45));
-}
-.hp-over.hp-stump {
-  width: min(480px, 100%);
 }
 .hp-stump__side svg {
   display: block;
@@ -4040,15 +4030,8 @@ html:has(.sgl) {
   background: radial-gradient(circle, #e8b43a 0 40%, #f3cd91 44%);
   box-shadow: none;
 }
-.hp-stump .hp-rules__keys,
-.hp-stump .hp-over__eyebrow {
+.hp-stump .hp-rules__keys {
   color: #9a5a2e;
-}
-.hp-over .hp-pill:not(.hp-pill--go) {
-  background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
-  border: 2px solid var(--hp-bark);
-  color: #4a2611;
-  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 3px 0 var(--hp-bark-2);
 }
 
 /* the big hanging sign: my turn, my rabbit fell */

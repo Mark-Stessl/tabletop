@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.71.39` · 2026-12-30 · Alle: 🔴 **Fix** · Der Würfel im Profil springt nicht mehr, wenn man das Ausprobieren öffnet oder schließt.
+
+- `v1.71.38` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Buddler trägt seine Schaufel am Gurt auf dem Rücken.
+
+- `v1.71.37` · 2026-12-30 · Hoppelstumpf: 🟢 **Neu** · Das Siegerpodium gibt es jetzt auch beim Bachlauf, und die Bilder zeigen die neuen Hasen.
+
+
 - `v1.71.36` · 2026-12-30 · Alle: 🔴 **Fix** · Die Startwürfel sind an den Ecken nicht mehr durchsichtig.
 
 - `v1.71.35` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Startplätze stehen frei neben der Schlucht, und Hasen hoppeln nicht mehr durcheinander durch.

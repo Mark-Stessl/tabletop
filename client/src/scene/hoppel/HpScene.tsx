@@ -1668,7 +1668,6 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         // the rascal's landing sends the other one off as it comes down
         if (e.shoved) t += shoveAt(e.shoved, t - A.hop * 0.45);
         t += dropAt(e.drop, t);
-        if (hpMap() === 'bach' && e.path[e.path.length - 1] === hoppel.TOP) play('finish', { delay: Math.max(0, (t - nowMs()) / 1000) });
       }
     }
     const spent = game.players.map((p) => p.used);

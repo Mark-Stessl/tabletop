@@ -47,8 +47,10 @@ interface Table {
   /** `now`: without fading over */
   skin(id: number, now?: boolean): void;
   flip(): void;
-  /** Draws from here on. True: the wanted die is in the picture already; otherwise `seen` tells once it is. */
-  start(seen: () => void): boolean;
+  /** a picture of how it lies right now */
+  still(): HTMLCanvasElement;
+  /** Draws from here on; `on`: goes on from where it stopped. True: the wanted die is in the picture already; otherwise `seen` tells once it is. */
+  start(seen: () => void, on?: boolean): boolean;
   stop(): void;
   /** the tray to throw it in, on the same canvas (stop the table first) */
   tray(): Promise<Tray>;
@@ -217,14 +219,31 @@ async function build(start: number): Promise<Table | null> {
     },
     skin: (id, now) => coat.set(id, now),
     flip,
-    start(tell) {
+    still() {
+      gl.render(scene, camera);
+      const c = document.createElement('canvas');
+      c.width = cv.width;
+      c.height = cv.height;
+      c.getContext('2d')!.drawImage(cv, 0, 0);
+      c.className = 'absolute inset-0 size-full';
+      return c;
+    },
+    start(tell, again) {
       cancelAnimationFrame(frame);
       on = true;
-      born = last = performance.now();
-      thrown = -9;
-      act = false;
-      die.scale.setScalar(1);
-      ring.material.opacity = 0;
+      born = performance.now();
+      if (again) {
+        // a throw in the air flies on
+        const gap = (born - last) / 1000;
+        thrown += gap;
+        since += gap;
+      } else {
+        thrown = -9;
+        act = false;
+        die.scale.setScalar(1);
+        ring.material.opacity = 0;
+      }
+      last = born;
       fit();
       frame = requestAnimationFrame(draw);
       const there = !coat.waiting;
@@ -232,9 +251,11 @@ async function build(start: number): Promise<Table | null> {
       else {
         // its picture is shown until then: the die takes over in the same pose
         seen = tell;
-        yaw = 0.62;
-        pull = 0;
-        rest = up(5);
+        if (!again) {
+          yaw = 0.62;
+          pull = 0;
+          rest = up(5);
+        }
       }
       return there;
     },
@@ -251,15 +272,24 @@ export default function DiceStage({ skin, roll = 0, away = false, className }: {
   const place = useRef<HTMLSpanElement>(null);
   const wanted = useRef(skin);
   wanted.current = skin;
+  const leaving = useRef(away);
+  leaving.current = away;
   const thrown = useRef(roll);
   /** what it starts with: its picture stands in until the die is drawn */
   const [start] = useState(skin);
   const [drawn, setDrawn] = useState(false);
+  /** how it lay when it left for the tray: stays in its place until it is back */
+  const still = useRef<HTMLCanvasElement | null>(null);
 
   useLayoutEffect(() => {
-    if (away) return setDrawn(false);
+    if (away) return setDrawn(!!still.current);
     const host = place.current!;
     let mine: Table | null = null, gone = false;
+    const back = () => {
+      still.current?.remove();
+      still.current = null;
+      setDrawn(true);
+    };
     const put = (t: Table | null) => {
       if (!t || gone) return;
       mine = t;
@@ -271,11 +301,11 @@ export default function DiceStage({ skin, roll = 0, away = false, className }: {
         t.canvas.style.transition = 'opacity 0.22s ease-out';
         t.canvas.style.opacity = '1';
         // the picture stays below until the die has faded in over it
-        setTimeout(() => !gone && setDrawn(true), 240);
-      });
+        setTimeout(() => !gone && back(), 240);
+      }, !!still.current);
       if (!there) return;
       t.canvas.style.opacity = '1';
-      setDrawn(true);
+      back();
     };
     if (ready) put(ready);
     else void prepareTable(skin).then(put);
@@ -284,6 +314,10 @@ export default function DiceStage({ skin, roll = 0, away = false, className }: {
       // the next one may have taken it over already
       if (mine?.canvas.parentNode !== host) return;
       mine.stop();
+      if (leaving.current) {
+        still.current?.remove();
+        host.append((still.current = mine.still()));
+      }
       mine.canvas.remove();
     };
   }, [away]); // eslint-disable-line react-hooks/exhaustive-deps

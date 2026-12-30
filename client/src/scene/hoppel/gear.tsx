@@ -41,6 +41,7 @@ const G = {
   tip: new THREE.CylinderGeometry(5 * mm, 5 * mm, 1.6 * mm, 16, 1, false, -Math.PI / 2, Math.PI),
   patch: new THREE.SphereGeometry(3.7 * mm, 16, 10),
   strap: new THREE.TorusGeometry(13 * mm, 0.6 * mm, 6, 32),
+  sling: new THREE.TorusGeometry(13.4 * mm, 0.9 * mm, 6, 36),
   plaster: new THREE.BoxGeometry(6 * mm, 1.8 * mm, 0.8 * mm),
 };
 
@@ -93,7 +94,7 @@ function headParts(skill: number, used: boolean, eyes: V3): Part[] {
   return [];
 }
 
-/** carried beside the body: where, how turned, and its parts */
+/** carried on the body: where, how turned, and its parts */
 function bodyParts(skill: number, used: boolean): { at: V3; turn: V3; parts: Part[] } | null {
   if (skill === hoppel.HEAVY && !used)
     return {
@@ -107,9 +108,11 @@ function bodyParts(skill: number, used: boolean): { at: V3; turn: V3; parts: Par
     };
   if (skill === hoppel.DIGGER)
     return {
-      at: [-16, 20, -9],
-      turn: [0, 0, 0.32],
+      // across the back, the blade over the shoulder, on a strap round the chest
+      at: [0, 19, -13.7],
+      turn: [0, 0, 0.85],
       parts: [
+        { g: G.sling, m: M.wood, at: [0, -1, 14.3], turn: [0, Math.PI / 2, 0], size: [1.04, 1.02, 1] },
         { g: G.stick, m: M.wood },
         { g: G.blade, m: M.steel, at: [0, 24, 0] },
         { g: G.tip, m: M.steel, at: [0, 30, 0], turn: [Math.PI / 2, Math.PI, 0] },

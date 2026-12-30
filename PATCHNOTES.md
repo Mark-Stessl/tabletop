@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Der Würfel im Profil springt nicht mehr, wenn man das Ausprobieren öffnet oder schließt. <sub>v1.71.39</sub>
 - 🔴 Die Startwürfel sind an den Ecken nicht mehr durchsichtig. <sub>v1.71.36</sub>
 - 🟢 Dein Avatar ist jetzt auch in den Lobbys von Stadtgold und Orakel zu sehen, direkt am Namen <sub>v1.71.32</sub>
 - 🟢 Alle Spiele öffnen sich fast sofort. Die Lobby steht schon bereit, während du das Spiel im Menü ansiehst, und das Fenster geht schneller auf und zu <sub>v1.71.31</sub>
@@ -60,6 +61,8 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🔴 Der Buddler trägt seine Schaufel am Gurt auf dem Rücken. <sub>v1.71.38</sub>
+- 🟢 Das Siegerpodium gibt es jetzt auch beim Bachlauf, und die Bilder zeigen die neuen Hasen. <sub>v1.71.37</sub>
 - 🔴 Startplätze stehen frei neben der Schlucht, und Hasen hoppeln nicht mehr durcheinander durch. <sub>v1.71.35</sub>
 - 🟢 Vier Hasen mit eigener Fähigkeit, sechs neue Karten im Stapel und ein neues Regelbuch mit Bildern. Das Podium zeigt den Hasen, der es geschafft hat. <sub>v1.71.34</sub>
 
