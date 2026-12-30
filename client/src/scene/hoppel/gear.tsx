@@ -4,6 +4,7 @@
 // their one-time skill is used.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hoppel } from '@tabletop/shared';
 
 const mm = 0.001;
@@ -299,3 +300,23 @@ export function gearOf(skill: number, eyes: V3, fur: string): { head: THREE.Grou
   }
   return { head: fill(new THREE.Group(), headParts(skill, false, eyes)), body };
 }
+
+/** the trap lying on a space, in metres: a plate to step on and two jaws, each half a ring with teeth standing up */
+const TRAP_R = 17.5 * mm;
+const half = new THREE.TorusGeometry(TRAP_R, 1.5 * mm, 6, 18, Math.PI).rotateX(-Math.PI / 2);
+const teeth = mergeGeometries(
+  Array.from({ length: 7 }, (_, i) => {
+    const a = ((i + 0.5) / 7) * Math.PI;
+    return new THREE.ConeGeometry(2.4 * mm, 9 * mm, 5).translate(Math.cos(a) * TRAP_R, 5 * mm, -Math.sin(a) * TRAP_R);
+  }),
+)!;
+export const TRAP = {
+  jaw: half,
+  teeth,
+  plate: new THREE.CylinderGeometry(9 * mm, 9.6 * mm, 2 * mm, 20),
+  // the two hinges, outside the ring
+  spring: mergeGeometries([-1, 1].map((s) => new THREE.BoxGeometry(7 * mm, 2.4 * mm, 5 * mm).translate(s * (TRAP_R + 2.5 * mm), 0, 0)))!,
+  iron: M.iron,
+  steel: M.steel,
+  orange: M.carrot,
+};

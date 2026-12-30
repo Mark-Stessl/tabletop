@@ -1,5 +1,5 @@
 // Hoppelstumpf — original rabbit race up an old tree stump. Pure rules engine (the host keeps the
-// state; nothing is secret but the order of the deck, which views leave out).
+// state; the order of the deck and the traps are secret, views leave them out).
 //
 // Rules
 // - Everyone rolls a die first; the highest number starts (ties roll again among themselves).
@@ -104,6 +104,8 @@ export interface Player {
   rabbits: number[];
   /** per rabbit: its kind */
   team: number[];
+  /** has chosen the team for this game */
+  picked: boolean;
   /** how many turns this player has begun */
   turns: number;
   /** per rabbit: its one-time skill (heavy, digger, trapper) is used up */
@@ -124,9 +126,9 @@ export interface Plank {
   left: number;
 }
 
-/** draw a card; 'turn': an acorn card waits for the player to turn the acorn; 'move': a hop card waits for a rabbit;
+/** 'team': everybody chooses four kinds of rabbits, all at once; draw a card; 'turn': an acorn card waits for the player to turn the acorn; 'move': a hop card waits for a rabbit;
  * 'plank', 'push', 'rope': the card waits for a space or a rabbit */
-export type Phase = 'draw' | 'turn' | 'move' | 'plank' | 'push' | 'rope' | 'gameOver';
+export type Phase = 'team' | 'draw' | 'turn' | 'move' | 'plank' | 'push' | 'rope' | 'gameOver';
 
 export interface State {
   players: Player[];
@@ -155,6 +157,8 @@ export type Action = { type: 'draw'; seq: number } | { type: 'turn'; seq: number
   | { type: 'plank'; seq: number; space: number }
   | { type: 'trap'; seq: number; space: number }
   | { type: 'spin'; seq: number }
+  /** everybody chooses at the same time, so `seq` is not looked at */
+  | { type: 'team'; seq: number; team: number[] }
   | { type: 'push'; seq: number; player: string; rabbit: number; dir: 1 | -1 }
   | { type: 'rope'; seq: number; rabbit: number };
 
@@ -175,6 +179,7 @@ export interface Snap {
 
 export type GameEvent =
   | { type: 'started'; players: string[] }
+  | { type: 'picked'; player: string }
   | { type: 'startRoll'; rounds: number[][]; first: string }
   | { type: 'drew'; player: string; card: HpCard }
   | { type: 'reshuffled'; count: number }
@@ -218,7 +223,7 @@ export function makeDeck(): HpCard[] {
 
 export function createGame(seats: { id: string; name: string; color: string; team?: number[] }[], rng: Rng): State {
   return {
-    players: seats.map((s, i) => ({ ...s, team: [...(isTeam(s.team) ? s.team : TEAM)], turns: i ? 0 : 1, rabbits: Array(RABBITS).fill(0), used: Array(RABBITS).fill(false), out: false })),
+    players: seats.map((s, i) => ({ ...s, team: [...(isTeam(s.team) ? s.team : TEAM)], picked: true, turns: i ? 0 : 1, rabbits: Array(RABBITS).fill(0), used: Array(RABBITS).fill(false), out: false })),
     current: 0,
     phase: 'draw',
     card: null,
@@ -233,6 +238,12 @@ export function createGame(seats: { id: string; name: string; color: string; tea
     seq: 0,
   };
 }
+
+/** before the first card: everybody chooses a team */
+export const chooseTeams = (s: State): State => ({ ...s, phase: 'team', players: s.players.map((p) => ({ ...p, picked: false })) });
+
+/** four kinds, any of them (bots, and whoever is away) */
+export const randomTeam = (rng: Rng): number[] => rng.shuffle(Array.from({ length: KINDS }, (_, i) => i)).slice(0, RABBITS).sort((a, b) => a - b);
 
 /** Roll for who starts: highest wins, a tie is rolled again by the tied players only. */
 export function rollForStart(s: State, rng: Rng): { state: State; event: GameEvent } {
@@ -401,14 +412,28 @@ function phaseOf(s: State, card: HpCard): Phase {
 
 const alive = (p: Player) => p.rabbits.some((r) => r >= 0);
 
+/** one player's team; the last one to choose starts the dice */
+function pickTeam(state: State, playerId: string, action: Action, rng: Rng): Result {
+  const me = state.players.find((p) => p.id === playerId);
+  if (!me || action.type !== 'team' || !isTeam(action.team)) return { error: 'ILLEGAL', message: 'Wähl zuerst vier Hasen.' };
+  if (me.picked) return { error: 'ILLEGAL', message: 'Dein Team steht schon fest.' };
+  const s: State = { ...state, seq: state.seq + 1, players: state.players.map((p) => (p === me ? { ...p, team: [...action.team], picked: true } : p)) };
+  const events: GameEvent[] = [{ type: 'picked', player: playerId }];
+  if (s.players.some((p) => !p.picked)) return { state: s, events };
+  const rolled = rollForStart({ ...s, phase: 'draw' }, rng);
+  return { state: rolled.state, events: [...events, rolled.event] };
+}
+
 export function applyAction(state: State, playerId: string, action: Action, rng: Rng): Result {
   if (state.phase === 'gameOver') return { error: 'ILLEGAL', message: 'Das Spiel ist vorbei.' };
+  if (state.phase === 'team') return pickTeam(state, playerId, action, rng);
   if (state.players[state.current]!.id !== playerId) return { error: 'NOT_YOUR_TURN', message: 'Du bist nicht dran.' };
   if (action.seq !== state.seq) return { error: 'STALE', message: 'Das war schon erledigt.' };
   const s = clone(state);
   const events: GameEvent[] = [];
   const me = s.players[s.current]!;
 
+  if (action.type === 'team') return { error: 'ILLEGAL', message: 'Das Team steht schon fest.' };
   if (action.type === 'draw') {
     if (s.phase !== 'draw') return { error: 'ILLEGAL', message: 'Erst den Hasen setzen.' };
     if (!s.deck.length) {
@@ -548,7 +573,9 @@ export type View = Omit<State, 'deck' | 'discard'> & { /** per player: how many 
 
 export function viewFor(s: State, viewer?: string): View {
   const { deck, discard, ...rest } = s;
-  return { ...rest, traps: s.traps.filter((t) => t.owner === viewer), trapsOut: s.players.map((p) => s.traps.filter((t) => t.owner === p.id).length), deckCount: deck.length, discardTop: discard[discard.length - 1] ?? null, open: danger(s) };
+  // nobody sees the others' teams before all have chosen
+  const players = s.phase === 'team' ? s.players.map((p) => (p.id === viewer ? p : { ...p, team: [...TEAM] })) : s.players;
+  return { ...rest, players, traps: s.traps.filter((t) => t.owner === viewer), trapsOut: s.players.map((p) => s.traps.filter((t) => t.owner === p.id).length), deckCount: deck.length, discardTop: discard[discard.length - 1] ?? null, open: danger(s) };
 }
 
 /** the events as this player may see them */
@@ -567,7 +594,8 @@ export function animTime(events: GameEvent[]): number {
     if (e.type === 'startRoll') t += HP_ANIM.startRoll + (e.rounds.length - 1) * HP_ANIM.reroll;
     else if (e.type === 'drew') t += HP_ANIM.draw;
     else if (e.type === 'turned') t += HP_ANIM.turn + Math.max(e.fell.length ? HP_ANIM.fall : 0, ...e.saved.map(dropTime));
-    else if (e.type === 'planked' || e.type === 'trapSet') t += HP_ANIM.save;
+    else if (e.type === 'planked') t += HP_ANIM.save;
+    else if (e.type === 'trapSet') t += HP_ANIM.dig;
     else if (e.type === 'roped') t += HP_ANIM.rope;
     else if (e.type === 'pushed') t += shoveTime(e);
     // from the meadow it takes a few more hops round the stump's foot
@@ -599,6 +627,7 @@ export function botAction(s: State): Action | null {
   const now = (p: number, r: number) => worth(s, p, r, s.players[p]!.rabbits[r]!);
   const best = <T,>(list: T[], score: (x: T) => number): T | undefined => list.map((x) => [x, score(x)] as const).sort((a, b) => b[1] - a[1])[0]?.[0];
   switch (s.phase) {
+    case 'team':
     case 'gameOver':
       return null;
     case 'draw': {

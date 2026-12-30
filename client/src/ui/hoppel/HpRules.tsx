@@ -51,7 +51,8 @@ export function HpRules({ onClose }: { onClose: () => void }) {
           {w.goal} Wer dran ist, zieht eine Karte und macht, was darauf steht. Verliert jemand alle Hasen, ist er raus. Bleibt nur einer übrig, gewinnt er.
         </p>
 
-        <h3 className={HEAD}>Deine vier Hasen</h3>
+        <h3 className={HEAD}>Sechs Hasen, vier kommen mit</h3>
+        <p className={`${TEXT} !m-[0_0_9px]`}>Vor jeder Partie wählt jeder sein Team aus vier verschiedenen Hasen. Danach wird gewürfelt, wer anfängt.</p>
         <ul className="grid [grid-template-columns:1fr_1fr] max-[720px]:[grid-template-columns:1fr] gap-[9px] m-[0] p-[0] [list-style:none]">
           {SKILLS.map((k, i) => (
             <li key={k.name} className={BOX}>
@@ -64,6 +65,21 @@ export function HpRules({ onClose }: { onClose: () => void }) {
               </div>
             </li>
           ))}
+        </ul>
+
+        <ul className="grid gap-[9px] m-[9px_0_0] p-[0] [list-style:none]">
+          <li className={BOX}>
+            <span className="flex-none"><RabbitFace skill={hoppel.TRAPPER} size={48} /></span>
+            <p className={`${TEXT} !m-[0]`}>
+              <b>Falle legen:</b> Steht der Fallensteller auf dem Pfad, darfst du vor dem Ziehen seine Falle hinter ihn, unter ihn oder vor ihn legen. Nur du siehst, wo sie liegt, und deine eigenen Hasen lösen sie nicht aus. Holst du ihn mit dem Seil zurück, hat er eine neue.
+            </p>
+          </li>
+          <li className={BOX}>
+            <span className="flex-none"><RabbitFace skill={hoppel.TURNER} size={48} /></span>
+            <p className={`${TEXT} !m-[0]`}>
+              <b>{goalWord()} drehen:</b> In deiner 3., 6., 9. Runde und so weiter darfst du vor dem Ziehen einmal drehen, solange der Eicheldreher noch im Spiel ist. Du musst nicht, aber aufsparen geht nicht.
+            </p>
+          </li>
         </ul>
 
         <h3 className={HEAD}>Hoppeln und drehen</h3>

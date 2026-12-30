@@ -34,6 +34,7 @@ export type SoundName =
   | 'place' // ... and set down on the start field
   | 'hullStrike' | 'seaSplash'
   | 'capture' // piece gets knocked
+  | 'hpSnap' // Hoppelstumpf: a trap snaps shut
   | 'crSnap' // Crocodoc: the plastic jaws snap shut
   | 'crTap' // Crocodoc: a finger presses a tooth down
   | 'crWin' // Crocodoc: you are the last one standing
@@ -392,6 +393,7 @@ const GROUP_OF: Record<SoundName, Group> = {
   seaSplash: 'air',
   capture: 'hit',
   crSnap: 'hit',
+  hpSnap: 'hit',
   crTap: 'tap',
   crWin: 'music',
   crOut: 'music',
@@ -962,6 +964,15 @@ const VOICES: Record<SoundName, Voice> = {
     tone(o, t, { freq: 140 * p, freqTo: 80 * p, glide: 0.16, decay: 0.24, gain: 0.95, attack: 0.002 });
     for (const [d, f, g] of [[0.08, 2700, 0.4], [0.12, 2300, 0.28], [0.17, 3000, 0.2], [0.21, 2500, 0.12]] as const)
       burst(o, t + d, { freq: f * p, q: 2.4, decay: 0.02, gain: g, attack: 0.001 });
+  },
+  hpSnap(x) {
+    // a small iron trap: a dry clack of the jaws, a short woody body and a little rattle
+    const { t, p } = x;
+    const o = out(x, 0.2 * x.v, 0.6, 0.4);
+    burst(o, t, { freq: 2300 * p, q: 1.2, decay: 0.018, gain: 0.7, attack: 0.001 });
+    burst(o, t + 0.008, { freq: 1100 * p, q: 0.9, decay: 0.04, gain: 0.6, attack: 0.002 });
+    tone(o, t, { freq: 230 * p, freqTo: 150 * p, glide: 0.08, decay: 0.12, gain: 0.6, attack: 0.002 });
+    for (const [d, g] of [[0.07, 0.24], [0.115, 0.13]] as const) burst(o, t + d, { freq: 1700 * p, q: 2, decay: 0.016, gain: g, attack: 0.001 });
   },
   crTap(x) {
     // a fingertip pushing a rubbery plastic tooth: a soft thud, a small click and a short squeak

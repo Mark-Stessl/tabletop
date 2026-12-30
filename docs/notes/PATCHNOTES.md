@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.46` · 2026-12-30 · Hoppelstumpf: 🟢 **Neu** · Zwei neue Hasen: Fallensteller und Eicheldreher. Vor jeder Partie wählst du dein Team aus vier von sechs Hasen.
+
+
 - `v1.71.45` · 2026-12-30 · Alle: 🔴 **Fix** · Das Licht im Willkommensgeschenk leuchtet warm aus der Kiste und läuft nach oben weich aus
 
 - `v1.71.44` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Dicke hält die Faust mit der Karotte nah am Bauch

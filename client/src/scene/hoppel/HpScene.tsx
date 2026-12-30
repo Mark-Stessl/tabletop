@@ -32,7 +32,8 @@ import { play } from '../../audio/sound';
 import { CARD_H, CARD_W, cardCanvas } from './cardArt';
 import { RabbitIcon } from '../../ui/hoppel/HpIcons';
 import { hpQueue } from './hpQueue';
-import { BodyGear, BUILD, EARS, HeadGear } from './gear';
+import { HP_FUR } from './fur';
+import { BodyGear, BUILD, EARS, HeadGear, TRAP } from './gear';
 
 type View = hoppel.View;
 type GameEvent = hoppel.GameEvent;
@@ -71,8 +72,7 @@ export interface HpSpot {
   danger: boolean;
 }
 
-/** fur per seat (the seat colour shows as a ring round the base) */
-export const HP_FUR = ['#f4f0ea', '#c98a4b', '#5d544d', '#ecc4d2'] as const;
+export { HP_FUR };
 
 // ---------- layout ----------
 const V = (a: number[]) => new THREE.Vector3(a[0]!, a[1]!, a[2]!);
@@ -712,8 +712,8 @@ function Acorn({ gorge, turn, now, canTurn, onTurn }: { gorge: Gorge | null; tur
 // ---------- rabbits ----------
 interface RabbitAnim {
   /** 'dig': down into the ground and up again somewhere else; 'held': slips into a hole and climbs back out;
-   * 'rise': pulled up out of the ground on a rope */
-  kind: 'hop' | 'fall' | 'dig' | 'held' | 'rise';
+   * 'rise': pulled up out of the ground on a rope; 'caught': a trap snaps shut round its feet */
+  kind: 'hop' | 'fall' | 'dig' | 'held' | 'rise' | 'caught';
   from: Pose;
   to: Pose;
   start: number;
@@ -824,6 +824,13 @@ function Rabbit({
         dip = -0.016 * THREE.MathUtils.smoothstep(u, 0, 0.18) * (1 - out) + Math.sin(Math.PI * THREE.MathUtils.clamp((u - 0.74) / 0.26, 0, 1)) * 0.014;
         sink = u > 0.18 && u < 0.74 ? u * 2 : 0;
         squash = u > 0.95 ? -0.1 : 0;
+      } else if (cur.kind === 'caught') {
+        // a startled jerk upwards, then it tugs to get free
+        pose = { ...cur.from };
+        wantYaw = cur.from.yaw;
+        dip = u < 0.3 ? Math.sin(Math.PI * (u / 0.3)) * 0.012 : 0;
+        squash = u < 0.3 ? Math.sin(Math.PI * (u / 0.3)) * 0.22 : Math.sin(u * 38) * 0.05;
+        sink = u > 0.3 ? u * 1.6 : 0;
       } else if (cur.kind === 'rise') {
         pose = { ...cur.to };
         wantYaw = cur.to.yaw;
@@ -1094,6 +1101,40 @@ function PlankOn({ space, left, gone }: { space: number; left: number; gone: boo
 }
 
 /** a soft ring under a rabbit that may move */
+// ---------- the trapper's traps ----------
+const SNAP_CLOSE = 130;
+
+/** a snap trap lying on a space: its two jaws fold up when somebody steps in */
+function TrapOn({ at, snap, now }: { at: Pose; snap?: number; now: () => number }) {
+  const g = useRef<THREE.Group>(null);
+  const jaws = useRef<(THREE.Group | null)[]>([]);
+  const born = useRef<number>(null);
+  useFrame(() => {
+    const o = g.current;
+    if (!o) return;
+    born.current ??= now();
+    const u = snap === undefined ? THREE.MathUtils.clamp((now() - born.current) / 260, 0, 1) : 1;
+    const shut = snap === undefined ? 0 : THREE.MathUtils.clamp((now() - snap) / SNAP_CLOSE, 0, 1);
+    const away = snap === undefined ? 0 : THREE.MathUtils.smoothstep(now() - snap, hoppel.HP_ANIM.snap + 250, hoppel.HP_ANIM.snap + 550);
+    o.scale.setScalar(Math.max(0.001, (0.6 + 0.4 * u) * (1 - away)));
+    jaws.current.forEach((j, i) => j && (j.rotation.x = (i ? 1 : -1) * shut * shut * 0.62));
+  });
+  return (
+    <group ref={g} position={[at.pos.x, at.pos.y + 0.0012, at.pos.z]} rotation={[0, at.yaw, 0]} scale={0.001}>
+      <mesh geometry={TRAP.plate} material={TRAP.orange} position={[0, 0.0008, 0]} raycast={() => null} />
+      <mesh geometry={TRAP.spring} material={TRAP.iron} position={[0, 0.0006, 0]} castShadow raycast={() => null} />
+      {[0, 1].map((i) => (
+        <group key={i} rotation={[0, 0, 0]} ref={(o) => void (jaws.current[i] = o)}>
+          <group rotation={[0, i ? 0 : Math.PI, 0]}>
+            <mesh geometry={TRAP.jaw} material={TRAP.iron} castShadow raycast={() => null} />
+            <mesh geometry={TRAP.teeth} material={TRAP.steel} castShadow raycast={() => null} />
+          </group>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 const glowTex = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -1434,6 +1475,9 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
   for (const p of planks) if (!p.gone) planked.add(p.space);
   /** the used-up skills, once the table has shown it */
   const [used, setUsed] = useState(() => game.players.map((p) => p.used));
+  /** my own traps, and whoever's has just snapped shut */
+  const [traps, setTraps] = useState<number[]>(() => game.traps.map((x) => x.space));
+  const [snaps, setSnaps] = useState<{ space: number; start: number }[]>([]);
   const gorge = useGorge(Array.from({ length: n }, (_, k) => game.players[(meIdx + k) % n]!.color));
   const [flights, setFlights] = useState<CardFlight[]>([]);
   /** the discard pile shows its top once the drawn card has landed */
@@ -1486,6 +1530,30 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
     play('hopLand', { delay: Math.max(0, (at + dur * 0.95 - nowMs()) / 1000) });
     return dur;
   };
+  /** a trap shuts round a rabbit's feet, then it leaps back */
+  const snapAt = (s: hoppel.Snap | undefined, player: string, r: number, at: number): number => {
+    if (!s) return 0;
+    const A = hoppel.HP_ANIM;
+    const [from, to] = [poseOf(player, r, s.space), poseOf(player, r, s.to)];
+    const key = keyOf(player, r);
+    later(at, () => {
+      if (s.owner === myId) setTraps((l) => l.filter((x) => x !== s.space));
+      setSnaps((l) => [...l, { space: s.space, start: at }]);
+    });
+    later(at + A.snap + 600, () => setSnaps((l) => l.filter((x) => x.start !== at)));
+    play('hpSnap', { delay: Math.max(0, (at + SNAP_CLOSE * 0.6 - nowMs()) / 1000) });
+    pushAnim(key, { kind: 'caught', from, to: from, start: at, dur: A.snap });
+    const go = at + A.snap;
+    const home = s.to === 0;
+    const dur = (home ? 2 : 1) * A.hop;
+    const path = leapPath(from.pos, to.pos);
+    const cum = [0];
+    for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
+    pushAnim(key, home ? { kind: 'dig', from, to, start: go, dur } : { kind: 'hop', from, to, start: go, dur, path, cum, arcs: 1, h: (gorge ? 0.08 : 0.06) + cum[cum.length - 1]! * 0.18 });
+    play('whoosh', { delay: Math.max(0, (go - nowMs()) / 1000), volume: 0.5 });
+    play('hopLand', { delay: Math.max(0, (go + dur * 0.9 - nowMs()) / 1000) });
+    return A.snap + dur + dropAt(s.drop, go + dur);
+  };
   /** a rabbit moved one space by somebody else */
   const shoveAt = (e: hoppel.Shove, at: number): number => {
     const [from, to] = [poseOf(e.player, e.rabbit, e.from), poseOf(e.player, e.rabbit, e.to)];
@@ -1499,7 +1567,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
     pushAnim(keyOf(e.player, e.rabbit), dig ? { kind: 'dig', from, to, start: at, dur } : { kind: 'hop', from, to, start: at, dur, path, cum, arcs: 1, h });
     play('whoosh', { delay: Math.max(0, (at - nowMs()) / 1000), volume: 0.5 });
     play('hopLand', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
-    return dur + dropAt(e.drop, at + dur);
+    return dur + dropAt(e.drop, at + dur) + snapAt(e.snap, e.player, e.rabbit, at + dur);
   };
 
   useEffect(() => {
@@ -1518,6 +1586,8 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         setShuffles([]);
         setOpen(hoppel.openHoles(game.notch));
         setPlanks(game.planks);
+        setTraps([]);
+        setSnaps([]);
         const steps = (8 - (notch.current % 8)) % 8;
         if (steps) {
           const from = turn.current.to;
@@ -1585,6 +1655,17 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         later(t, () => setPlanks((ps) => [...ps.filter((p) => p.space !== space), { space, left: hoppel.PLANK_TURNS }]));
         play('hopLand', { delay: Math.max(0, (t - nowMs()) / 1000) + 0.36 });
         t += A.save;
+      } else if (e.type === 'trapSet') {
+        // he digs it in; only its owner is told where
+        const here = game.players.find((p) => p.id === e.player)!.rabbits[e.rabbit]!;
+        const at = poseOf(e.player, e.rabbit, here);
+        pushAnim(keyOf(e.player, e.rabbit), { kind: 'dig', from: at, to: at, start: t, dur: A.dig });
+        const { space } = e;
+        if (space !== undefined) later(t + A.dig * 0.55, () => setTraps((l) => [...l, space]));
+        play('hop', { delay: Math.max(0, (t - nowMs()) / 1000) + 0.05 });
+        play('place', { delay: Math.max(0, (t + A.dig * 0.55 - nowMs()) / 1000) });
+        play('hopLand', { delay: Math.max(0, (t + A.dig * 0.95 - nowMs()) / 1000) });
+        t += A.dig;
       } else if (e.type === 'roped') {
         const at = poseOf(e.player, e.rabbit, 0);
         pushAnim(keyOf(e.player, e.rabbit), { kind: 'rise', from: at, to: at, start: t, dur: A.rope });
@@ -1668,6 +1749,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         // the rascal's landing sends the other one off as it comes down
         if (e.shoved) t += shoveAt(e.shoved, t - A.hop * 0.45);
         t += dropAt(e.drop, t);
+        t += snapAt(e.snap, e.player, e.rabbit, t);
       }
     }
     const spent = game.players.map((p) => p.used);
@@ -1685,6 +1767,12 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
       {planks.map((p) => (
         <PlankOn key={p.space} space={p.space} left={p.left} gone={!!p.gone} />
       ))}
+      {traps.map((s) => (
+        <TrapOn key={`trap-${s}`} at={restPose(s, 0, n, 0)} now={nowMs} />
+      ))}
+      {snaps.map((s) => (
+        <TrapOn key={`snap-${s.start}`} at={restPose(s.space, 0, n, 0)} snap={s.start} now={nowMs} />
+      ))}
       {!gorge && hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
       <Acorn gorge={gorge} turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
       {hpMap() === 'bach' && <SpacePaws />}
@@ -1697,7 +1785,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
             <Rabbit
               key={key}
               rest={pos === hoppel.FELL ? null : restPose(pos, k, n, r)}
-              skill={r}
+              skill={p.team[r]!}
               used={!!used[i]?.[r]}
               picked={picked === key}
               fur={HP_FUR[i % HP_FUR.length]!}
@@ -1724,7 +1812,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
       {flights.map((f, i) => (
         <FlyingCard key={`${f.start}-${i}`} f={f} now={nowMs} />
       ))}
-      {game.players.map((p, i) => (i === meIdx && p.id === myId ? null : <Plate key={p.id} p={p} k={rel(i)} n={n} current={game.phase !== 'gameOver' && i === game.current} />))}
+      {game.players.map((p, i) => (i === meIdx && p.id === myId ? null : <Plate key={p.id} p={p} k={rel(i)} n={n} current={game.phase !== 'gameOver' && game.phase !== 'team' && i === game.current} />))}
     </>
   );
 }
