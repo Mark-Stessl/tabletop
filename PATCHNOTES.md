@@ -49,6 +49,7 @@
 
 <p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
 
+- 🟢 Grüner Online-Punkt in der Lobby, und das ✕ zum Entfernen sitzt jetzt im Namensschild <sub>v1.71.33</sub>
 - 🟡 Karten werden beim Austeilen wirklich vom Stapel genommen und landen genau in deiner Hand <sub>v1.71.24</sub>
 - 🟡 Die Karten werden einzeln reihum ausgeteilt <sub>v1.71.15</sub>
 - 🟢 Kommt jemand in die Lobby, zündet ein leises Streichholz seine Kerze an <sub>v1.71.6</sub>

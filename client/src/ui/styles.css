@@ -4775,13 +4775,6 @@ html:has(.sgl) {
   flex: none;
   color: #e9c77b;
 }
-.orl__candle:hover .orl__kick {
-  opacity: 0.9;
-}
-.orl__candle .orl__kick {
-  top: 0;
-  right: -6px;
-}
 @media (prefers-reduced-motion: reduce) {
   .orl__flame i,
   .orl__flame::before {
