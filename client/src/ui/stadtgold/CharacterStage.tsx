@@ -9,18 +9,21 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion } from 'motion/react';
-import { SG_MAX_PLAYERS, type SgSeat, type SgToken } from '@tabletop/shared';
+import { SG_MAX_PLAYERS, type RoomInfo, type SgSeat, type SgToken } from '@tabletop/shared';
 import { profileOf } from '../../scene/stadtgold/characters/runtime/resolve';
 import { newAnimState, prefersReducedMotion, safeUpdate, useCharacterInstance } from '../../scene/stadtgold/characters/runtime/useCharacter';
 import { REACTION_SECONDS, type ReactionKind } from '../../scene/stadtgold/characters/types';
 import { BotIcon, CrownIcon, PlusIcon, SPRING, XIcon, SeatDot } from '../common';
 import { usePageUp } from '../../net/loading';
+import { faceStyle, SeatFace } from '../profile/SeatFace';
 import { pcs, TOKEN_NAME } from './sg';
 
 export interface CharacterStageProps {
   /** got ready behind the menu: drawn, then still until there is a room */
   asleep?: boolean;
   seats: SgSeat[];
+  /** the signed-in players' profile pictures */
+  looks?: RoomInfo['looks'];
   meId: string | null;
   hostId: string;
   /** a figure the local player is hovering in the picker: shown on their pedestal as a preview */
@@ -81,7 +84,7 @@ export default function CharacterStage(props: CharacterStageProps) {
   );
 }
 
-function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot, single, idle = false, asleep }: CharacterStageProps & { single: boolean; idle?: boolean }) {
+function Row({ seats, looks, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot, single, idle = false, asleep }: CharacterStageProps & { single: boolean; idle?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
@@ -167,13 +170,17 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
           return (
             <Slot key={keyOf(s, i)}>
             <div className="sg-stage__card [--c:#9a8f80] relative min-w-0 m-[0_6px] flex flex-col justify-between rounded-[14px] [background:linear-gradient(180deg,_rgba(227,_181,_78,_0.07),_transparent_35%)] [box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.35),_0_10px_24px_-14px_rgba(0,_0,_0,_0.7)] [transition:transform_0.25s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.25s] data-[me]:[box-shadow:inset_0_0_0_2px_var(--gold,_#e0ae3a),_0_0_22px_-4px_rgba(246,_214,_117,_0.45),_0_14px_30px_-14px_rgba(0,_0,_0,_0.7)] data-[me]:[transform:translateY(-3px)] data-[empty]:[background:transparent] data-[empty]:[box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.16)] max-[640px]:m-[0_3px]" data-empty={!s || undefined} data-me={s?.id === meId || undefined} style={s ? pcs(s.color) : undefined}>
-              <div data-rm={(s && onRemove && canRemove?.(s.id)) || undefined} className="sg-stage__head relative min-[641px]:data-[rm]:![padding-inline:42px] flex items-center justify-center gap-[5px] p-[7px_8px] rounded-[8px] [background:linear-gradient(180deg,_#24365a,_#121e38)] [color:#f6d675] [font:700_13px/1.2_var(--font-display)] [text-shadow:none] max-[640px]:text-[11px] max-[640px]:p-[5px_4px] m-[8px_8px_0] [border:1px_solid_var(--gold,_#e0ae3a)] [letter-spacing:0.04em] [box-shadow:inset_0_-3px_0_var(--c),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] max-[480px]:relative max-[480px]:[padding-inline:3px]">
+              <div data-rm={(s && onRemove && canRemove?.(s.id)) || undefined} data-seat={!!s || undefined} className="sg-stage__head relative data-[seat]:min-h-[36px] min-[641px]:data-[seat]:![padding-inline:46px] flex items-center justify-center gap-[5px] p-[7px_8px] rounded-[8px] [background:linear-gradient(180deg,_#24365a,_#121e38)] [color:#f6d675] [font:700_13px/1.2_var(--font-display)] [text-shadow:none] max-[640px]:text-[11px] max-[640px]:p-[5px_4px] m-[8px_8px_0] [border:1px_solid_var(--gold,_#e0ae3a)] [letter-spacing:0.04em] [box-shadow:inset_0_-3px_0_var(--c),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] max-[480px]:relative max-[480px]:[padding-inline:3px]">
+                {s && (
+                  <span className="absolute left-[-6px] top-[50%] [translate:0_-50%] z-[4] grid [place-items:center] size-[46px] rounded-full overflow-hidden [background:#1b2947] [color:#f6d675] max-[640px]:size-[30px]" style={faceStyle(looks?.[s.id])} aria-hidden>
+                    <SeatFace look={looks?.[s.id]}>{s.isBot ? <BotIcon size={25} /> : <b className="[font:700_21px/1_var(--font-display)]">{s.name.slice(0, 1).toUpperCase()}</b>}</SeatFace>
+                  </span>
+                )}
                 <span className="truncate">{s ? s.name : 'Frei'}</span>
-                {s?.isBot && <BotIcon size={12} />}
                 {s && !s.isBot && <SeatDot on={s.connected} className="top-[5px] right-[6px] [--dot:16px] [--dot-w:1px] [--dot-rim:#b9f29a] [--dot-bg:#3b9a2f] [--dot-lip:none]" />}
                 {s && s.id === hostId && <CrownIcon size={11} />}
                 {s && onRemove && canRemove?.(s.id) && (
-                  <button className="sg-stage__remove absolute right-[17px] top-[calc(50%_-_12.5px)] z-[3] grid place-items-center size-[22px] p-0 rounded-full cursor-pointer pointer-events-auto [border:1px_solid_#f7d98a] [color:#fff5d6] [background:#b8322a] hover:[background:#e2483c] [transition:background-color_0.15s] [&>svg]:[stroke-width:3]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                  <button className={`sg-stage__remove absolute ${s.isBot ? 'right-[6px]' : 'right-[27px]'} top-[calc(50%_-_12.5px)] z-[3] grid place-items-center size-[22px] p-0 rounded-full cursor-pointer pointer-events-auto [border:1px_solid_#f7d98a] [color:#fff5d6] [background:#b8322a] hover:[background:#e2483c] [transition:background-color_0.15s] [&>svg]:[stroke-width:3]`} onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                     <XIcon size={12} />
                   </button>
                 )}

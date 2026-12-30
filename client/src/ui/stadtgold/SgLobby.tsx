@@ -153,6 +153,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           <CharacterStage
             asleep={!room.code}
             seats={seats}
+            looks={room.looks}
             meId={playerId}
             hostId={room.hostId}
             preview={wanted}

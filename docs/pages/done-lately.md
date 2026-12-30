@@ -8,6 +8,7 @@
 - ✅ Five dice skins for Flutwacht, Stadtgold and Wolkenkurbel, each game can keep its own die; Sternenglas is the welcome gift for every account
 - ✅ Eight Flutwacht avatars from the sea chart and eight for Glutruine (dragons, gold, torch, egg)
 - ✅ Lobbies: the way back and the host badge sit inside every card, sharp pictures of the real tables behind them, four-letter room codes, one online dot for all
+- ✅ Stadtgold and Orakel lobbies show the profile avatar at the name, like all the other games
 - ✅ Orakel lobby with three tarot cards, Donnerbalken lobby with hanging wooden signs
 - ✅ Twelve avatars for Die zersplitterte Krone: the six rulers and six own signs
 - ✅ Every game: a bot plays for a player who is gone for 45 seconds, at normal pace, until they are back

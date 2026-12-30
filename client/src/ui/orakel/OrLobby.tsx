@@ -12,6 +12,7 @@ import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
 import { lightCandle, prepareCandle } from '../../audio/orakelSound';
 import { BotIcon, BackIcon, HostChip, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, XIcon } from '../common';
+import { faceStyle, SeatFace } from '../profile/SeatFace';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
 import { BRASS, BRASS_BTN } from './brass';
 
@@ -182,9 +183,11 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
               </button>
               <span className="mt-[6px] grid [justify-items:center]">
                 {owner ? (
-                  <span title={owner.connected || owner.isBot ? undefined : 'Getrennt'} style={{ opacity: owner.connected || owner.isBot ? 1 : 0.45 }} className="orl__who relative inline-flex items-center gap-[3px] max-w-[120px] p-[3px_7px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_11px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
+                  <span title={owner.connected || owner.isBot ? undefined : 'Getrennt'} style={{ opacity: owner.connected || owner.isBot ? 1 : 0.45 }} className="orl__who relative inline-flex items-center gap-[3px] max-w-[150px] p-[3px_7px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_11px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
+                    <span className="shrink-0 grid [place-items:center] size-[30px] m-[-7px_3px_-7px_-9px] rounded-full overflow-hidden [--pc:#d9b36a] [background:#1b2947] [color:#f6d675] max-[860px]:size-[22px]" style={faceStyle(room.looks?.[owner.id])} aria-hidden>
+                      <SeatFace look={room.looks?.[owner.id]}>{owner.isBot ? <BotIcon size={17} /> : <b className="[font:700_14px/1_var(--font-display)]">{owner.name.slice(0, 1).toUpperCase()}</b>}</SeatFace>
+                    </span>
                     {owner.id === room.hostId && <CrownIcon size={10} />}
-                    {owner.isBot && <BotIcon size={11} />}
                     <span className="truncate">{mine ? 'Du' : owner.name}</span>
                   </span>
                 ) : (
