@@ -93,7 +93,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  let fur=HP_FUR[seat]!
  part(rig,'body',fur).scale.set(...build.body);part(rig,'bib').scale.set(...build.bib);part(rig,'scarf',color).scale.set(...build.scarf)
  const joints=layout.rabbitRig,head=group(rig);head.position.fromArray(joints.head);head.position.y+=build.lift;head.scale.setScalar(build.head)
- const gear=gearOf(hero,joints.eyes as [number,number,number]);head.add(gear.head);rig.add(gear.body)
+ const gear=gearOf(hero,joints.eyes as [number,number,number],fur);head.add(gear.head);rig.add(gear.body)
  part(head,'head',fur);part(head,'face')
  const eyes=group(head);eyes.position.fromArray(joints.eyes);part(eyes,'eyes')
  const ears=['l','r'].map((side,i)=>{const base=group(head);base.position.fromArray(i?joints.earR:joints.earL);const [up,back,out]=EARS[hero]![i]!;base.position.y+=up;base.rotation.set(back,0,out);const ear=group(base);part(ear,'ear_'+side,fur);part(ear,'pink_'+side);return ear})

@@ -962,7 +962,7 @@ function Rabbit({
       >
         <group scale={build.all}>
         <mesh geometry={nodes.hp_rb_body!.geometry} material={coat(fur)} scale={build.body} castShadow receiveShadow />
-        <BodyGear skill={skill} used={used} />
+        <BodyGear skill={skill} used={used} fur={fur} />
         <group ref={head} position={[RIG.head[0], RIG.head[1] + build.lift, RIG.head[2]]} scale={build.head}>
           <HeadGear skill={skill} used={used} eyes={RIG.eyes} />
           <mesh geometry={nodes.hp_rb_head!.geometry} material={coat(fur)} castShadow />
