@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.33` · 2026-12-30 · Orakel: 🟢 **Neu** · Grüner Online-Punkt in der Lobby, und das ✕ zum Entfernen sitzt jetzt im Namensschild
+
+
 - `v1.71.32` · 2026-12-30 · Alle: 🟢 **Neu** · Dein Avatar ist jetzt auch in den Lobbys von Stadtgold und Orakel zu sehen, direkt am Namen
 
 

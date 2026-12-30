@@ -11,7 +11,7 @@ import { orakel, OR_SIGNS, type OrSeat, type OrSign, type RoomInfo } from '@tabl
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
 import { lightCandle, prepareCandle } from '../../audio/orakelSound';
-import { BotIcon, BackIcon, HostChip, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, XIcon } from '../common';
+import { BotIcon, BackIcon, HostChip, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, SeatDot, XIcon } from '../common';
 import { faceStyle, SeatFace } from '../profile/SeatFace';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
 import { BRASS, BRASS_BTN } from './brass';
@@ -183,22 +183,23 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
               </button>
               <span className="mt-[6px] grid [justify-items:center]">
                 {owner ? (
-                  <span title={owner.connected || owner.isBot ? undefined : 'Getrennt'} style={{ opacity: owner.connected || owner.isBot ? 1 : 0.45 }} className="orl__who relative inline-flex items-center gap-[3px] max-w-[150px] p-[3px_7px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_11px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
+                  <span title={owner.connected || owner.isBot ? undefined : 'Getrennt'} data-off={!(owner.connected || owner.isBot) || undefined} className="orl__who [&[data-off]>:not(button)]:opacity-45 relative inline-flex items-center gap-[3px] max-w-[190px] p-[3px_7px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_11px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
                     <span className="shrink-0 grid [place-items:center] size-[30px] m-[-7px_3px_-7px_-9px] rounded-full overflow-hidden [--pc:#d9b36a] [background:#1b2947] [color:#f6d675] max-[860px]:size-[22px]" style={faceStyle(room.looks?.[owner.id])} aria-hidden>
                       <SeatFace look={room.looks?.[owner.id]}>{owner.isBot ? <BotIcon size={17} /> : <b className="[font:700_14px/1_var(--font-display)]">{owner.name.slice(0, 1).toUpperCase()}</b>}</SeatFace>
                     </span>
                     {owner.id === room.hostId && <CrownIcon size={10} />}
                     <span className="truncate">{mine ? 'Du' : owner.name}</span>
+                    {isHost && !mine && (
+                      <button type="button" className="orl__kick relative shrink-0 grid [place-items:center] size-[16px] ml-[3px] p-0 rounded-full [border:0] [background:#b8322a] cursor-pointer before:content-[''] before:absolute before:inset-[-5px] hover:[background:#e2483c] active:[scale:0.9] [transition:background-color_0.15s,_scale_0.15s_var(--ease-out)] [&>svg]:[stroke-width:3.4] [&>svg]:[color:#fff5d6]!" onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
+                        <XIcon size={9} />
+                      </button>
+                    )}
+                    {!owner.isBot && <SeatDot on={owner.connected} className="[position:static]! shrink-0 ml-[3px] [--dot:12px] [--dot-w:1px] [--dot-rim:#b9f29a] [--dot-bg:#3b9a2f] [--dot-lip:none]" />}
                   </span>
                 ) : (
                   <span className="[color:rgba(214,_200,_160,_0.55)] [font:700_9.5px/1_var(--font-display)] [letter-spacing:0.12em] uppercase max-[860px]:text-[7.5px]">{SIGN_LABEL[sign]}</span>
                 )}
               </span>
-              {isHost && owner && owner.id !== playerId && (
-                <button className="orl__kick absolute z-[4] grid [place-items:center] size-[20px] p-[0] rounded-[50%] [border:1px_solid_#7a5a1c] [background:linear-gradient(180deg,_#f6dc98,_#d9a94a)] [color:#1b1405] cursor-pointer [box-shadow:0_4px_12px_-2px_rgba(233,_180,_80,_0.6),_inset_0_1px_0_rgba(255,_255,_255,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s,_color_0.15s] hover:[background:#1b1405] hover:[color:#f6dc98] active:[transform:scale(0.9)] [&>svg]:size-[10px]" onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
-                  <XIcon />
-                </button>
-              )}
             </div>
           );
         })}
