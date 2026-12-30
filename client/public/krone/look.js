@@ -55,11 +55,12 @@ window.realmLook = (() => {
     }, true);
   const pic = (n, cls = '', alt = '') => '<img class="' + cls + '" src="art/' + n + '.webp" alt="' + alt + '" draggable="false">';
   // every surface of the interface, painted once and handed to the style sheet
-  function dress(colors) {
+  async function dress(colors, breathe) {
     const css = document.documentElement.style;
-    colors.forEach((c, i) =>
-      css.setProperty('--cloth' + i, facets(tone(c, 0.06), { to: tone(c, -0.4), w: 420, h: 120, step: 52, depth: 0.09, seed: 7 + i })),
-    );
+    for (const [i, c] of colors.entries()) {
+      css.setProperty('--cloth' + i, facets(tone(c, 0.06), { to: tone(c, -0.4), w: 420, h: 120, step: 52, depth: 0.09, seed: 7 + i }));
+      await breathe?.();
+    }
     const sheets = {
       gold: ['#e2ac48', '#a8701f', 300, 300, 46, 0.16],
       enamel: ['#2d4a5c', '#182a38', 300, 300, 62, 0.13],
@@ -68,8 +69,10 @@ window.realmLook = (() => {
       night: ['#24394a', '#14222e', 700, 700, 110, 0.09],
       teal: ['#2f7f86', '#17494f', 300, 300, 62, 0.12],
     };
-    for (const [k, [a, b, w, h, step, depth]] of Object.entries(sheets))
+    for (const [k, [a, b, w, h, step, depth]] of Object.entries(sheets)) {
       css.setProperty('--' + k, facets(a, { to: b, w, h, step, depth, seed: k.length * 31 }));
+      await breathe?.();
+    }
     css.setProperty('--page', facets('#f7ecd0', { to: '#efdfb9', w: 900, h: 1100, step: 210, depth: 0.011, seed: 91 }));
   }
   return { num, drawNumber, facets, tone, pic, dress };

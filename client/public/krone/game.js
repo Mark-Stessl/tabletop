@@ -8,7 +8,8 @@ window.boot = async function (T, K, offline = false) {
   const btn = (a, t, c = '', off = false) =>
     '<button data-do="' + a + '" class="' + c + '" ' + (off ? 'disabled' : '') + '>' + t + '</button>';
   const { num, pic, dress } = window.realmLook;
-  dress(['#2b62ad', '#1f8059', '#b8731c', '#b5461f', '#6a45a8', '#a82a4c']);
+  // the menu starts this page while you still look at the game: between the frames then, at once when somebody waits
+  await dress(['#2b62ad', '#1f8059', '#b8731c', '#b5461f', '#6a45a8', '#a82a4c'], () => offline || parent.document.querySelector('[data-passage]') ? 0 : new Promise((r) => setTimeout(r, 20)));
   // a small house banner with its hero
   const crest = (f, c = '') =>
     '<i class="crest ' + c + '" style="--cloth:var(--cloth' + f + ')">' + pic('p' + f, '', F[f][0]) + '</i>';
@@ -34,7 +35,7 @@ window.boot = async function (T, K, offline = false) {
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
   for (let i = 0; i < 12; i++) audio['die' + i] = new Audio('sound/die' + (i % 6) + '.mp3');
-  for (const a of Object.values(audio)) a.preload = 'auto';
+  for (const a of Object.values(audio)) a.preload = offline ? 'auto' : 'none';
   audio.hall.loop = true;
   let muted = false,
     quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1993,6 +1994,8 @@ window.boot = async function (T, K, offline = false) {
   };
   async function build() {
     const folk = document.createElement('canvas').getContext('webgl2') && (await window.realmFigures(T).catch(() => null));
+    await breathe(true);
+    for (const a of Object.values(audio)) a.preload = 'auto';
     await breathe(true);
     const made = folk ? await window.realmScene(T, K, pick, inspect, folk, breathe) : mapOnly();
     if (scene.clock !== undefined) made.clock = scene.clock;

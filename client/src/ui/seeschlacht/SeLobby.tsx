@@ -10,6 +10,7 @@ import { play } from '../../audio/sound';
 import { BotIcon, CardTop, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, SeatDot, XIcon } from '../common';
 import { AnchorIcon, ShipIcon } from './SeIcons';
 import bridge from './bridge.webp';
+import { Painting } from '../Painting';
 import { GO, LABEL, PANEL, PILL } from './seStyle';
 
 interface Props {
@@ -234,7 +235,7 @@ function Tag({ children, gold = false }: { children: ReactNode; gold?: boolean }
 function Bridge() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0">
-      <img src={bridge} alt="" className="size-full object-cover" draggable={false} />
+      <Painting src={bridge} className="size-full object-cover" />
       <div className="absolute inset-0 [background:radial-gradient(75%_80%_at_50%_50%,rgba(3,12,26,0.5),rgba(3,12,26,0.22)_60%,rgba(3,12,26,0.6))]" />
     </div>
   );

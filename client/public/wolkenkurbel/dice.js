@@ -139,6 +139,6 @@ window.wkWurf = (() => {
     for (const [l, g] of layers) for (let i = 0; i < n && i < l.length; i++) d[i] += l[i] * g; for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / 2200); return d;
   }
   const lying = (p, q) => () => ({ p, q, v: [(MX - p[0]) * 1.6 + rnd(-1.6, 1.6), rnd(8.2, 9.6), -p[2] * 1.6 + rnd(-0.5, 0.5)], w: [rnd(-15, 15), rnd(-4, 4), rnd(-15, 15)] });
-  const api = { fall, throwTo, paint: all, step, steps: ['figur', 'stiefel', 'stabspiel'], draw, draws: Object.keys(DRAWS), play, lying, style, boards: Object.keys(BOARDS), modes, STEP, ready: 0 };
+  const api = { fall, throwTo, paint: all, slices: paint, step, steps: ['figur', 'stiefel', 'stabspiel'], draw, draws: Object.keys(DRAWS), play, lying, style, boards: Object.keys(BOARDS), modes, STEP, ready: 0 };
   return api;
 })();

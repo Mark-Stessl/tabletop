@@ -8,7 +8,8 @@ import { useEarned } from './MatchCoins';
 import { diceOf } from './profile/dice';
 
 interface Props {
-  room: RoomInfo;
+  /** null: nobody is in a room yet, the page is only got ready while the menu shows this game */
+  room: RoomInfo | null;
   seats: FbSeat[];
   game: wolkenkurbel.View | null;
   myId: string | null;
@@ -73,7 +74,7 @@ export function WkScreen(p: Props) {
     return () => window.removeEventListener('message', handle);
   }, []);
   useEffect(() => {
-    if (booted) page.current?.contentWindow?.postMessage({ wk: 'sync', seats, game, match: room.match, myId, host, hostId: room.hostId, code: room.code, dice: diceOf(room.looks), earned, muted, volume, off }, location.origin);
+    if (booted && room) page.current?.contentWindow?.postMessage({ wk: 'sync', seats, game, match: room.match, myId, host, hostId: room.hostId, code: room.code, dice: diceOf(room.looks), earned, muted, volume, off }, location.origin);
   }, [booted, room, seats, game, myId, host, earned, muted, volume, off]);
   return (
     <>
@@ -81,16 +82,16 @@ export function WkScreen(p: Props) {
         ref={page}
         title="Wolkenkurbel"
         src={import.meta.env.BASE_URL + 'wolkenkurbel/index.html'}
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 5 }}
+        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 5, visibility: room ? 'visible' : 'hidden' }}
         allow="autoplay; fullscreen; clipboard-write"
         onLoad={async (e) => {
           const win = e.currentTarget.contentWindow as WkWindow | null;
           // building the islands stops the page, so the loading screen fades in first
-          const [three, { DieCoat }] = await Promise.all([import('three'), import('../scene/dice/coat'), new Promise((r) => setTimeout(r, veiled ? 0 : 340))]);
+          const [three, { DieCoat }] = await Promise.all([import('three'), import('../scene/dice/coat'), new Promise((r) => setTimeout(r, veiled || !room ? 0 : 340))]);
           if (win && win === page.current?.contentWindow) win.boot?.(three, wolkenkurbel, DieCoat);
         }}
       />
-      <GameLoading game="wolkenkurbel" show={!ready} />
+      <GameLoading game="wolkenkurbel" show={!!room && !ready} />
     </>
   );
 }
