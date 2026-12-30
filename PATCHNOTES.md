@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Dein Avatar ist jetzt auch in den Lobbys von Stadtgold und Orakel zu sehen, direkt am Namen <sub>v1.71.32</sub>
 - 🟢 Alle Spiele öffnen sich fast sofort. Die Lobby steht schon bereit, während du das Spiel im Menü ansiehst, und das Fenster geht schneller auf und zu <sub>v1.71.31</sub>
 - 🔴 Das Fenster in Spielform öffnet sich ruhiger <sub>v1.71.30</sub>
 - 🟡 Statt eines Vorhangs öffnet sich ein Fenster in der Form des Spiels, zum Beispiel als Krone, Schild, Ballon, Hase oder U-Boot; beim Verlassen schließt es sich wieder <sub>v1.71.27</sub>

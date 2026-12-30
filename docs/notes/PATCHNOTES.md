@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.32` · 2026-12-30 · Alle: 🟢 **Neu** · Dein Avatar ist jetzt auch in den Lobbys von Stadtgold und Orakel zu sehen, direkt am Namen
+
+
 - `v1.71.31` · 2026-12-30 · Alle: 🟢 **Neu** · Alle Spiele öffnen sich fast sofort. Die Lobby steht schon bereit, während du das Spiel im Menü ansiehst, und das Fenster geht schneller auf und zu
 
 
