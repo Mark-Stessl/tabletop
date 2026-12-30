@@ -37,7 +37,7 @@ export function ProfileName({ id, className }: { id: string; className: string }
   );
 }
 
-/** `card`: signed in, the big player card of the home page instead of the small chip */
+/** `card`: signed in, the big player card with the picture instead of the small chip */
 export function AccountChip({ onName, card }: { onName: (name: string) => void; card?: boolean }) {
   const account = useAccount();
   const [open, setOpen] = useState(false);
@@ -107,20 +107,20 @@ export function AccountChip({ onName, card }: { onName: (name: string) => void; 
         <Gift me={account} />
         <button
           type="button"
-          className="group flex cursor-pointer items-center gap-[12px] self-end rounded-[22px] bg-[#14101a99] py-[7px] pl-[7px] pr-[14px] text-left text-white backdrop-blur-[18px] [border:0] [box-shadow:inset_0_1px_0_#ffffff24,inset_0_0_0_1px_#ffffff14,0_18px_40px_-20px_#000] [transition:translate_0.2s_cubic-bezier(0.2,1,0.3,1),scale_0.12s] hover:[translate:0_-2px] active:scale-[0.97]"
+          className="group flex cursor-pointer items-center gap-[12px] self-end rounded-[26px] bg-[#14101a99] py-[7px] pl-[7px] pr-[14px] text-left text-white backdrop-blur-[18px] [border:0] [box-shadow:inset_0_1px_0_#ffffff24,inset_0_0_0_1px_#ffffff14,0_18px_40px_-20px_#000] [transition:translate_0.2s_cubic-bezier(0.2,1,0.3,1),scale_0.12s] hover:[translate:0_-2px] active:scale-[0.97]"
           aria-label={`${account.name}: Profil öffnen`}
           onClick={(e) => {
             setFrom(middle(e.currentTarget));
             setOpen(true);
           }}
         >
-          <span className="h-[52px] w-[52px] rounded-[16px] p-[2.5px] [background:conic-gradient(from_var(--home-a),var(--me),#ffffff30_35%,var(--me)_70%,#ffffff30,var(--me))] group-hover:animate-home-turn" style={{ '--me': PROFILE_COLORS[account.color]?.hex ?? PROFILE_COLORS[0]!.hex } as CSSProperties}>
-            <span className="grid h-full w-full place-items-center overflow-hidden rounded-[13.5px] [background:linear-gradient(160deg,color-mix(in_srgb,var(--me)_80%,#fff),color-mix(in_srgb,var(--me)_60%,#000))]">
-              <Avatar index={account.avatar} className={AVATARS[account.avatar]?.round ? 'size-full !rounded-none' : 'size-[40px]'} />
+          <span className="h-[66px] w-[66px] rounded-[19px] p-[2.5px] [background:conic-gradient(from_var(--home-a),var(--me),#ffffff30_35%,var(--me)_70%,#ffffff30,var(--me))] group-hover:animate-home-turn" style={{ '--me': PROFILE_COLORS[account.color]?.hex ?? PROFILE_COLORS[0]!.hex } as CSSProperties}>
+            <span className="grid h-full w-full place-items-center overflow-hidden rounded-[16.5px] [background:linear-gradient(160deg,color-mix(in_srgb,var(--me)_80%,#fff),color-mix(in_srgb,var(--me)_60%,#000))]">
+              <Avatar index={account.avatar} className={AVATARS[account.avatar]?.round ? 'size-full !rounded-none' : 'size-[52px]'} />
             </span>
           </span>
           <span className="min-w-0">
-            <span className="block max-w-[170px] truncate text-[15px] font-[750] leading-[1.2]">{account.name}</span>
+            <span className="block max-w-[170px] truncate text-[17px] font-[750] leading-[1.2]">{account.name}</span>
             <span className="flex items-center gap-[6px] font-[800] tabular-nums text-[#ffd980]">
               <Coin />
               {account.coins}
@@ -138,7 +138,7 @@ export function AccountChip({ onName, card }: { onName: (name: string) => void; 
             setOpen(true);
           }}
         >
-          <Avatar index={account.avatar} className="size-[18px]" />
+          <Avatar index={account.avatar} className="size-[28px]" />
           Profil
         </button>
       )}

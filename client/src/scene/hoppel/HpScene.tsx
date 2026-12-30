@@ -21,11 +21,11 @@ import modelUrl from './models/waldlicht.glb?url';
 import grainUrl from './models/waldlicht.webp?url';
 import roomUrl from './models/playroom.glb?url';
 import layout from './waldlicht.json';
-import bach from './bach.json';
-import bachUrl from './models/bach.glb?url';
 import { cloverGeometry } from './clover';
-import { ACORN as GORGE_ACORN, buildGorge, LADDER, layGorge, SPACE as GORGE, TABLE as GORGE_TABLE, TOP as GORGE_TOP, TRAPS, type Seat as GorgeSeat } from './gorge';
-import { discard, Unveil, usePrepared } from '../bites';
+import { CLOVER, layBrook, SPACE as BROOK, STAIRS, TOP as BROOK_TOP } from './brook';
+import { ACORN as GORGE_ACORN, LADDER, layGorge, SPACE as GORGE, TOP as GORGE_TOP, TRAPS } from './gorge';
+import { type Board, TABLE as MADE_TABLE, type Seat } from './parts';
+import { atOnce, discard, Unveil, usePrepared } from '../bites';
 import { hpMap, setHpMap } from './hpMap';
 import type { HpMap } from '@tabletop/shared';
 import { play } from '../../audio/sound';
@@ -77,11 +77,10 @@ export { HP_FUR };
 // ---------- layout ----------
 const V = (a: number[]) => new THREE.Vector3(a[0]!, a[1]!, a[2]!);
 const TABLE_Y = layout.topZ;
-/** everything a table needs to know about where things are (stump: layout.json, stream: bach.json, gorge: gorge.ts) */
-function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, meadowY: number, meadowR: number, wayR: number, pile: [number, number], climb: THREE.Vector3[] = []) {
+/** everything a table needs to know about where things are (stump: layout.json, stream: brook.ts, gorge: gorge.ts) */
+function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, meadowY: number, meadowR: number, wayR: number, pile: [number, number], climb: THREE.Vector3[] = []) {
   return {
     spaces: j.spaces.map(V),
-    normals: j.normals.map(V),
     /** the acorn, or the clover */
     acorn: V(j.acorn),
     topSpot: V(j.topSpot),
@@ -97,32 +96,27 @@ function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; 
     discard: new THREE.Vector3(pile[0], TABLE_Y, pile[1]),
   };
 }
-const TABLES = {
-  stump: tableOf(layout, TABLE_Y, 0.465, 0.395, [0.43, 0.4]),
-  bach: tableOf(bach, bach.ground, 0.475, 0.415, [0.45, 0.45]),
-  schlucht: tableOf(
+/** a table made here: its spaces, the goal and the winner's place, and the way up from the table */
+const made = (spaces: THREE.Vector3[], goal: THREE.Vector3, top: THREE.Vector3, climb: THREE.Vector3[]) =>
+  tableOf(
     {
-      spaces: GORGE.map((p) => p.toArray()),
-      normals: GORGE.map(() => [0, 1, 0]),
-      acorn: GORGE_ACORN.toArray(),
-      topSpot: GORGE_TOP.toArray(),
-      legs: [...GORGE, GORGE_TOP].map((p, k) => [GORGE[k - 1] ?? LADDER[1]!, p].map((v) => v.toArray())),
+      spaces: spaces.map((p) => p.toArray()),
+      acorn: goal.toArray(),
+      topSpot: top.toArray(),
+      legs: [...spaces, top].map((p, k) => [spaces[k - 1] ?? climb.at(-1)!, p].map((v) => v.toArray())),
     },
-    GORGE_TABLE + 0.0095,
+    MADE_TABLE + 0.0095,
     0.493,
     0.515,
     [0.45, 0.45],
-    LADDER,
-  ),
+    climb,
+  );
+const TABLES = {
+  stump: tableOf(layout, TABLE_Y, 0.465, 0.395, [0.43, 0.4]),
+  bach: made(BROOK, CLOVER, BROOK_TOP, STAIRS),
+  schlucht: made(GORGE, GORGE_ACORN, GORGE_TOP, LADDER),
 };
 const T = () => TABLES[hpMap()];
-/** on the stream map the lane bends inward round the mill house and its wheel (at about 155°) */
-function laneRadius(a: number, r: number): number {
-  if (hpMap() !== 'bach') return r;
-  const deg = ((a * 180) / Math.PI + 360) % 360;
-  const near = THREE.MathUtils.smoothstep(deg, 132, 144) * (1 - THREE.MathUtils.smoothstep(deg, 168, 182));
-  return THREE.MathUtils.lerp(r, 0.375, near);
-}
 /** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
 function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector3[] {
   const pts = [start.clone()];
@@ -140,8 +134,7 @@ function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector
     const n = Math.ceil((Math.abs(da) * wayR) / 0.03);
     for (let i = 0; i <= n; i++) {
       const a = a0 + (da * i) / n;
-      const r = laneRadius(a, wayR);
-      pts.push(new THREE.Vector3(Math.cos(a) * r, start.y, Math.sin(a) * r));
+      pts.push(new THREE.Vector3(Math.cos(a) * wayR, start.y, Math.sin(a) * wayR));
     }
     pts.push(...climb.map((p) => p.clone()), end.clone());
   }
@@ -272,7 +265,6 @@ function PlayRoom({ seats }: { seats: string[] }) {
         const [x, z] = seatXZ(k, n, SEAT_R);
         return <mesh key={k} geometry={r.pr_seat!.geometry} material={tint(color, 0.95)} position={[x, 0, z]} castShadow receiveShadow />;
       })}
-      {hpMap() === 'bach' && <StartPads seats={seats} />}
     </group>
   );
 }
@@ -340,7 +332,7 @@ function CameraRig() {
 // ---------- stump, lids, acorn ----------
 function Table({ preview = false }: { preview?: boolean }) {
   const map = hpMap();
-  return map === 'schlucht' ? <BareTable /> : map === 'bach' ? <StreamTable /> : <Waldlicht preview={preview} />;
+  return map === 'stump' ? <Waldlicht preview={preview} /> : <BareTable />;
 }
 function BareTable() {
   const { nodes } = useBoard();
@@ -366,29 +358,26 @@ function Waldlicht({ preview }: { preview: boolean }) {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-// ---------- the stream map (models/bach.glb, assets/bach.py) ----------
-const useStream = () => useGLTF(bachUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
 const cloverMat = vcol({ roughness: 0.5, side: THREE.DoubleSide, emissive: '#1f4a16', emissiveIntensity: 0.55 });
-const landMat = vcol({ roughness: 0.72 });
-const whirlMat = vcol({ roughness: 0.3 });
-const flapMat = vcol({ roughness: 0.72, side: THREE.DoubleSide });
 
-// ---------- the gorge (./gorge.ts): rocks in a river, a trapdoor in every hanging bridge ----------
-type Gorge = ReturnType<typeof buildGorge>;
-/** the places round the gorge, whichever table is set at the moment */
-function gorgeSeats(colors: string[]): GorgeSeat[] {
+// ---------- the tables made here: the gorge (./gorge.ts) and the brook (./brook.ts) ----------
+type Made = Exclude<HpMap, 'stump'>;
+const LAY = { bach: layBrook, schlucht: layGorge };
+const MADE = Object.keys(LAY) as Made[];
+/** the places round such a table, whichever is set at the moment */
+function madeSeats(colors: string[]): Seat[] {
   const { meadowR } = TABLES.schlucht;
   return colors.map((color, k) => ({ color, angle: seatAngle(k, colors.length), spots: [0, 1, 2, 3].map((r) => meadowSpot(k, colors.length, r, meadowR)) }));
 }
-function useGorge(seats: string[]): Gorge | null {
-  const on = hpMap() === 'schlucht';
+function useBoardMade(seats: string[]): Board | null {
+  const map = hpMap();
   const key = seats.join();
-  const gorge = useMemo(() => (on ? buildGorge(gorgeSeats(key.split(','))) : null), [on, key]);
-  useEffect(() => () => void (gorge && discard(gorge.group)), [gorge]);
-  return gorge;
+  const board = useMemo(() => (map === 'stump' ? null : atOnce(LAY[map](madeSeats(key.split(','))))), [map, key]);
+  useEffect(() => () => void (board && discard(board.group)), [board]);
+  return board;
 }
-function GorgeTable({ gorge, open }: { gorge: Gorge; open: number[] }) {
-  useEffect(() => gorge.open(open), [gorge, open]);
+function MadeTable({ board, open }: { board: Board; open: number[] }) {
+  useEffect(() => board.open(open), [board, open]);
   useFrame(({ clock }, d) => {
     const dt = Math.min(0.05, d);
     bridges.forEach((b, i) => {
@@ -396,223 +385,34 @@ function GorgeTable({ gorge, open }: { gorge: Gorge; open: number[] }) {
       b.speed += ((b.load ? -0.004 : 0) - b.dip) * 260 * dt - b.speed * 7 * dt;
       b.dip += b.speed * dt;
       b.load = false;
-      gorge.dip[i] = b.dip;
+      if (board.dip) board.dip[i] = b.dip;
     });
-    gorge.tick(clock.elapsedTime, dt);
+    board.tick(clock.elapsedTime, dt);
   });
-  return <primitive object={gorge.group} dispose={null} />;
+  return <primitive object={board.group} dispose={null} />;
 }
 const CLOSED: number[] = [];
-/** the gorge for the lobby, laid out in the background before anybody picks it */
-function GorgePreview({ seats, shown, up, early, onLaid, onUp }: { seats: string[]; shown: boolean; up: boolean; early: boolean; onLaid: () => void; onUp: () => void }) {
-  const built = usePrepared(shown || early ? seats.join() : null, () => layGorge(gorgeSeats(seats)));
+/** such a table for the lobby, laid out in the background before anybody picks it */
+function MadePreview({ map, seats, shown, up, early, onLaid, onUp }: { map: Made; seats: string[]; shown: boolean; up: boolean; early: boolean; onLaid: (map: Made) => void; onUp: () => void }) {
+  const built = usePrepared(shown || early ? seats.join() : null, () => LAY[map](madeSeats(seats)));
   useEffect(() => {
-    if (built) onLaid();
-  }, [built, onLaid]);
+    if (built) onLaid(map);
+  }, [built, map, onLaid]);
   if (!built || !shown) return null;
   return (
     <>
-      <GorgeTable gorge={built.it} open={CLOSED} />
+      <MadeTable board={built.it} open={CLOSED} />
+      {map === 'bach' && (
+        <group position={TABLES.bach.acorn}>
+          <StreamClover />
+        </group>
+      )}
       {!up && <Unveil group={built.it.group} onDone={onUp} />}
     </>
   );
 }
 
-function StreamTable() {
-  const { nodes } = useBoard();
-  const stream = useStream();
-  return (
-    <group>
-      <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
-      <mesh geometry={stream.nodes.bm_land!.geometry} material={landMat} castShadow receiveShadow />
-    </group>
-  );
-}
-
-/** a lily pad on a trap space: the ring stays, its middle folds open over a turning whirl */
-function Pad({ space, open }: { space: number; open: boolean }) {
-  const stream = useStream();
-  const flaps = useRef<(THREE.Group | null)[]>([]);
-  const whirl = useRef<THREE.Mesh>(null);
-  // seconds since the start of the move, towards open (1) or closed (0)
-  const t = useRef(open ? 1 : 0);
-  const p = TABLES.bach.spaces[space - 1]!;
-  const water = bach.ground + 0.002;
-  useFrame((_, dt) => {
-    t.current = THREE.MathUtils.clamp(t.current + (open ? dt : -dt) / 0.6, 0, 1);
-    // each flap a moment after its neighbour
-    for (let k = 0; k < 6; k++) {
-      const u = THREE.MathUtils.smootherstep(t.current, k * 0.07, 0.65 + k * 0.07);
-      const f = flaps.current[k];
-      if (f) f.rotation.z = u * 1.75;
-    }
-    const w = whirl.current;
-    if (w) {
-      const a = THREE.MathUtils.smootherstep(t.current, 0.1, 1);
-      w.rotation.y += dt * 3.2;
-      w.scale.setScalar(0.75 * (0.55 + 0.45 * a));
-      w.visible = t.current > 0.02;
-    }
-  });
-  return (
-    <>
-      <mesh ref={whirl} geometry={stream.nodes.bm_whirl!.geometry} material={whirlMat} position={[p.x, water, p.z]} />
-      <group position={[p.x, water, p.z]} rotation={[0, space * 1.7, 0]}>
-        <mesh geometry={stream.nodes.bm_pad!.geometry} material={landMat} castShadow receiveShadow />
-        {Array.from({ length: 6 }, (_, k) => (
-          <group key={k} rotation={[0, (k * Math.PI) / 3, 0]}>
-            <group ref={(g) => void (flaps.current[k] = g)} position={[FLAP_R, bach.padTop - water - 0.0002, 0]}>
-              <mesh geometry={stream.nodes.bm_flap!.geometry} material={flapMat} receiveShadow />
-            </group>
-          </group>
-        ))}
-      </group>
-    </>
-  );
-}
-/** the radius of the pad's opening (assets/bach.py) */
-const FLAP_R = 0.026;
-
-/** where each team waits: a strip in the seat colour under its four rabbits, with a little flag */
-function StartPads({ seats }: { seats: string[] }) {
-  const { meadowR: r, meadowY } = TABLES.bach;
-  const geos = useMemo(() => {
-    const flag = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0.07, 0, 0, 0.044, 0, 0.034, 0.057, 0], 3));
-    flag.computeVertexNormals();
-    return { flag, pole: new THREE.CylinderGeometry(0.0028, 0.0028, 0.07, 8).translate(0, 0.035, 0) };
-  }, []);
-  const strips = useMemo(
-    () =>
-      seats.map((_, k) =>
-        [
-          [0.27, 0.033],
-          [0.262, 0.027],
-        ].map(([half, width]) => {
-          const mid = seatAngle(k, seats.length);
-          const pts: THREE.Vector2[] = [];
-          // shape y is -z; the band runs along the circle with a round end on both sides
-          const put = (a: number, radius: number, along = 0) => pts.push(new THREE.Vector2(-Math.sin(a) * radius - Math.cos(a) * along, -Math.cos(a) * radius + Math.sin(a) * along));
-          for (let i = 0; i <= 24; i++) put(mid - half! + (2 * half! * i) / 24, r + width!);
-          for (let i = 1; i < 10; i++) put(mid + half!, r + width! * Math.cos((Math.PI * i) / 10), width! * Math.sin((Math.PI * i) / 10));
-          for (let i = 24; i >= 0; i--) put(mid - half! + (2 * half! * i) / 24, r - width!);
-          for (let i = 9; i > 0; i--) put(mid - half!, r + width! * Math.cos((Math.PI * i) / 10), -width! * Math.sin((Math.PI * i) / 10));
-          return new THREE.ShapeGeometry(new THREE.Shape(pts)).rotateX(-Math.PI / 2);
-        }),
-      ),
-    [seats.join(), r],
-  );
-  useEffect(() => () => strips.flat().forEach((g) => g.dispose()), [strips]);
-  return (
-    <>
-      {seats.map((color, k) => {
-        const a = seatAngle(k, seats.length) + 0.305;
-        const [x, z] = [-Math.sin(a) * r, Math.cos(a) * r];
-        return (
-          <group key={k}>
-            <mesh geometry={strips[k]![0]} material={flat('#fff6e4')} position={[0, meadowY + 0.0004, 0]} receiveShadow />
-            <mesh geometry={strips[k]![1]} material={flat(color)} position={[0, meadowY + 0.0008, 0]} receiveShadow />
-            <group position={[x, meadowY, z]} rotation={[0, Math.atan2(z, -x), 0]}>
-              <mesh geometry={geos.pole} material={flat('#7a5230')} castShadow />
-              <mesh geometry={geos.flag} material={flagMat(color)} castShadow />
-            </group>
-          </group>
-        );
-      })}
-    </>
-  );
-}
-const flags = new Map<string, THREE.MeshStandardMaterial>();
-const flagMat = (color: string) => {
-  let m = flags.get(color);
-  if (!m) flags.set(color, (m = new THREE.MeshStandardMaterial({ color, roughness: 0.6, side: THREE.DoubleSide })));
-  return m;
-};
-
 const HINGE = 0.0184;
-
-/** a frame on the stump surface: z = normal, y = `dir` (made perpendicular to the normal) */
-function surfaceBasis(pos: THREE.Vector3, n: THREE.Vector3, dir: THREE.Vector3, scale = 1): THREE.Matrix4 {
-  const y = dir.clone().addScaledVector(n, -dir.dot(n)).normalize();
-  const x = new THREE.Vector3().crossVectors(y, n);
-  return new THREE.Matrix4().makeBasis(x, y, n).scale(new THREE.Vector3(scale, scale, scale)).setPosition(pos);
-}
-
-/** the stream map's fields: a paw scratched into a river pebble (the stump has wooden ones in its texture) */
-const PEBBLE = 'M-56 -6C-55 -34 -30 -52 2 -51C34 -50 55 -32 56 -2C57 28 36 49 3 50C-30 51 -57 24 -56 -6Z';
-const PEBBLE_R = 0.021;
-const pawTex = (() => {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d')!;
-  g.translate(128, 128);
-  g.scale(128 / 56, 128 / 56);
-  const stone = new Path2D(PEBBLE);
-  g.fillStyle = '#bdb6a8';
-  g.fill(stone);
-  g.save();
-  g.translate(-3, -4);
-  g.scale(0.82, 0.82);
-  g.fillStyle = '#d3cdc0';
-  g.fill(stone);
-  g.restore();
-  g.fillStyle = '#948d80';
-  for (const [x, y, r] of [[-38, -18, 3], [30, -34, 2.5], [42, 10, 3.5], [-30, 28, 2.5], [12, 40, 2], [-6, -42, 2], [36, 28, 2], [-45, 4, 2]] as const) {
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-  }
-  const paw = new Path2D('M0 -2C14 -2 25 14 23 24C21 34 9 29 0 29S-21 34 -23 24C-25 14 -14 -2 0 -2Z');
-  for (const [x, y, rx, ry, turn] of [[-32, -10, 9, 12, -28], [-12, -28, 9.5, 13, -8], [12, -28, 9.5, 13, 8], [32, -10, 9, 12, 28]] as const) {
-    const toe = new Path2D();
-    toe.ellipse(x, y, rx, ry, (turn * Math.PI) / 180, 0, Math.PI * 2);
-    paw.addPath(toe);
-  }
-  // a light lower edge makes the dark print look cut into the stone
-  for (const [color, dx, dy] of [['#f0ece2', 1.5, 3], ['#6a645b', 0, 1]] as const) {
-    g.save();
-    g.translate(dx, dy);
-    g.fillStyle = color;
-    g.fill(paw);
-    g.restore();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  // an extruded cap has its own coordinates as uv
-  t.repeat.setScalar(1 / (2 * PEBBLE_R));
-  t.offset.setScalar(0.5);
-  return t;
-})();
-const pebbleGeo = (() => {
-  const k = PEBBLE_R / 56;
-  const shape = new THREE.Shape();
-  shape.moveTo(-56 * k, 6 * k);
-  shape.bezierCurveTo(-55 * k, 34 * k, -30 * k, 52 * k, 2 * k, 51 * k);
-  shape.bezierCurveTo(34 * k, 50 * k, 55 * k, 32 * k, 56 * k, 2 * k);
-  shape.bezierCurveTo(57 * k, -28 * k, 36 * k, -49 * k, 3 * k, -50 * k);
-  shape.bezierCurveTo(-30 * k, -51 * k, -57 * k, -24 * k, -56 * k, 6 * k);
-  return new THREE.ExtrudeGeometry(shape, { depth: 0.003, bevelEnabled: false });
-})();
-const pebbleMats = [new THREE.MeshBasicMaterial({ map: pawTex, toneMapped: false }), new THREE.MeshStandardMaterial({ color: '#77716a', roughness: 0.9 })];
-
-function SpacePaws() {
-  return (
-    <>
-      {T().spaces.map((p, k) => {
-        if ((hoppel.TRAP_SPACES as readonly number[]).includes(k + 1)) return null;
-        const n = T().normals[k]!;
-        // toes point up for someone looking up the trail from outside
-        const out = new THREE.Vector3(p.x, 0, p.z).normalize().negate();
-        const m = surfaceBasis(p.clone().addScaledVector(n, 0.0004), n, out);
-        return (
-          <group key={k} matrixAutoUpdate={false} matrix={m}>
-            <mesh geometry={pebbleGeo} material={pebbleMats} raycast={() => null} />
-          </group>
-        );
-      })}
-    </>
-  );
-}
 
 /** Pivot each cracked disc down into its own recess. */
 function Lid({ space, open }: { space: number; open: boolean }) {
@@ -657,10 +457,10 @@ function turnEase(t: number) {
 function StreamClover() {
   const geometry = useMemo(cloverGeometry, []);
   // takes no shadows: its own leaves would darken it too much
-  return <mesh geometry={geometry} material={cloverMat} castShadow />;
+  return <mesh geometry={geometry} material={cloverMat} scale={0.72} castShadow />;
 }
 
-function Acorn({ gorge, turn, now, canTurn, onTurn }: { gorge: Gorge | null; turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
+function Acorn({ board, turn, now, canTurn, onTurn }: { board: Board | null; turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
   const { nodes } = useBoard();
   const isStream = hpMap() === 'bach';
   const g = useRef<THREE.Group>(null);
@@ -680,7 +480,7 @@ function Acorn({ gorge, turn, now, canTurn, onTurn }: { gorge: Gorge | null; tur
     const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
     // only a soft shine while it may be turned; no glow while or after it turns
     o.scale.setScalar(isStream ? 1 : 1 + pulse * 0.06);
-    if (gorge) gorge.acorn.position.set(0, 0, 0);
+    board?.acorn?.position.set(0, 0, 0);
     cloverMat.emissiveIntensity = 0.55 + pulse * 0.6;
     if (light.current) light.current.intensity = pulse * 0.06;
   });
@@ -696,8 +496,8 @@ function Acorn({ gorge, turn, now, canTurn, onTurn }: { gorge: Gorge | null; tur
         onPointerOver={() => (document.body.style.cursor = canTurn ? 'pointer' : '')}
         onPointerOut={() => (document.body.style.cursor = '')}
       >
-        {gorge ? (
-          <primitive object={gorge.acorn} dispose={null} />
+        {board?.acorn ? (
+          <primitive object={board.acorn} dispose={null} />
         ) : isStream ? (
           <StreamClover />
         ) : (
@@ -873,7 +673,7 @@ function Rabbit({
         squash = u < 0.12 ? -(u / 0.12) * 0.18 : u > 0.85 ? -((u - 0.85) / 0.15) * 0.22 : Math.sin(Math.PI * u) * 0.14;
       } else {
         // the fall: a startled hop up, then down into the hole, spinning and getting small
-        const up = u < 0.25 ? Math.sin((Math.PI / 2) * (u / 0.25)) * 0.03 : 0.03 - Math.pow((u - 0.25) / 0.75, 2) * (cur.from.bridge! >= 0 ? cur.from.pos.y - GORGE_TABLE + 0.03 : 0.09);
+        const up = u < 0.25 ? Math.sin((Math.PI / 2) * (u / 0.25)) * 0.03 : 0.03 - Math.pow((u - 0.25) / 0.75, 2) * (cur.from.bridge! >= 0 ? cur.from.pos.y - MADE_TABLE + 0.03 : 0.09);
         pose = { pos: cur.from.pos.clone().add(new THREE.Vector3(0, up, 0)), yaw: 0 };
         wantYaw = cur.from.yaw + u * Math.PI * 3;
         shrink = u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6;
@@ -1388,12 +1188,12 @@ export function HpBoardPreview({ seats, map = 'stump', onReady, active = true }:
   const [shown, setShown] = useState(map);
   const [visible, setVisible] = useState(true);
   const [early, setEarly] = useState(false);
-  const [laid, setLaid] = useState(false);
+  const [laid, setLaid] = useState<Made[]>([]);
   const [up, setUp] = useState(false);
-  const onLaid = useCallback(() => setLaid(true), []);
+  const onLaid = useCallback((m: Made) => setLaid((l) => (l.includes(m) ? l : [...l, m])), []);
   const onUp = useCallback(() => setUp(true), []);
-  const waits = map === 'schlucht' && !laid;
-  const hidden = shown === 'schlucht' && !up;
+  const waits = map !== 'stump' && !laid.includes(map);
+  const hidden = shown !== 'stump' && !up;
   useEffect(() => {
     const swap = map !== shown;
     if (swap) setVisible(false);
@@ -1401,13 +1201,12 @@ export function HpBoardPreview({ seats, map = 'stump', onReady, active = true }:
     const t = setTimeout(() => (swap ? (setShown(map), setUp(false)) : setVisible(true)), swap ? 350 : 150);
     return () => clearTimeout(t);
   }, [map, shown, waits, hidden]);
-  // the gorge is got ready once the first table has been up for a while
+  // the others are got ready, one after the other, once the first table has been up for a while
   useEffect(() => {
-    if (map === 'schlucht') return setEarly(true);
     if (!active) return;
     const t = setTimeout(() => setEarly(true), 2500);
     return () => clearTimeout(t);
-  }, [map, active]);
+  }, [active]);
   setHpMap(shown);
   return (
     <div data-away={!visible || undefined} className={`size-full [transition:opacity_350ms_var(--ease-out)] ${visible ? 'opacity-100' : 'opacity-0'}`}>
@@ -1417,7 +1216,9 @@ export function HpBoardPreview({ seats, map = 'stump', onReady, active = true }:
       <Lights />
       <Suspense fallback={null}>
         <Table key={shown} preview />
-        <GorgePreview seats={colors} shown={shown === 'schlucht'} up={up} early={early} onLaid={onLaid} onUp={onUp} />
+        {MADE.map((m, i) => (
+          <MadePreview key={m} map={m} seats={colors} shown={shown === m} up={up} early={map === m || (early && MADE.slice(0, i).every((x) => laid.includes(x)))} onLaid={onLaid} onUp={onUp} />
+        ))}
         <PlayRoom seats={colors} />
         <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>
@@ -1478,7 +1279,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
   /** my own traps, and whoever's has just snapped shut */
   const [traps, setTraps] = useState<number[]>(() => game.traps.map((x) => x.space));
   const [snaps, setSnaps] = useState<{ space: number; start: number }[]>([]);
-  const gorge = useGorge(Array.from({ length: n }, (_, k) => game.players[(meIdx + k) % n]!.color));
+  const board = useBoardMade(Array.from({ length: n }, (_, k) => game.players[(meIdx + k) % n]!.color));
   const [flights, setFlights] = useState<CardFlight[]>([]);
   /** the discard pile shows its top once the drawn card has landed */
   const [discardShown, setDiscardShown] = useState<hoppel.HpCard | null>(game.discardTop);
@@ -1549,7 +1350,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
     const path = leapPath(from.pos, to.pos);
     const cum = [0];
     for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
-    pushAnim(key, home ? { kind: 'dig', from, to, start: go, dur } : { kind: 'hop', from, to, start: go, dur, path, cum, arcs: 1, h: (gorge ? 0.08 : 0.06) + cum[cum.length - 1]! * 0.18 });
+    pushAnim(key, home ? { kind: 'dig', from, to, start: go, dur } : { kind: 'hop', from, to, start: go, dur, path, cum, arcs: 1, h: (board ? 0.08 : 0.06) + cum[cum.length - 1]! * 0.18 });
     play('whoosh', { delay: Math.max(0, (go - nowMs()) / 1000), volume: 0.5 });
     play('hopLand', { delay: Math.max(0, (go + dur * 0.9 - nowMs()) / 1000) });
     return A.snap + dur + dropAt(s.drop, go + dur);
@@ -1563,7 +1364,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
     for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
     const dur = (dig ? 2 : 1) * hoppel.HP_ANIM.hop;
     // over whoever sits in between
-    const h = Math.abs(e.to - e.from) > 1 ? (gorge ? 0.08 : 0.06) + cum[cum.length - 1]! * 0.18 : 0.03;
+    const h = Math.abs(e.to - e.from) > 1 ? (board ? 0.08 : 0.06) + cum[cum.length - 1]! * 0.18 : 0.03;
     pushAnim(keyOf(e.player, e.rabbit), dig ? { kind: 'dig', from, to, start: at, dur } : { kind: 'hop', from, to, start: at, dur, path, cum, arcs: 1, h });
     play('whoosh', { delay: Math.max(0, (at - nowMs()) / 1000), volume: 0.5 });
     play('hopLand', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
@@ -1697,7 +1498,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
             const arcs = over ? 1 : Math.max(1, n);
             const far = cum[cum.length - 1]!;
             const dur = (over ? 1.2 + far : arcs) * A.hop;
-            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? (gorge ? 0.08 : 0.06) + far * 0.18 : 0.024 });
+            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? (board ? 0.08 : 0.06) + far * 0.18 : 0.024 });
             play(last || !over ? 'hopLand' : 'hop', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
             at += dur;
             prev = dest;
@@ -1716,8 +1517,8 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
             const turnBy = Math.atan2(mid.z, mid.x) - Math.atan2(prev.pos.z, prev.pos.x);
             // from the far side of the stump the walk would take ages: take the burrow instead
             const swing = Math.atan2(Math.sin(turnBy), Math.cos(turnBy));
-            // in the gorge there is no room to walk past those still waiting
-            const inTheWay = !!gorge && game.players.some((p) => p.rabbits.some((x, r) => {
+            // on the tables made here there is no room to walk past those still waiting
+            const inTheWay = !!board && game.players.some((p) => p.rabbits.some((x, r) => {
               if (x !== 0 || (p.id === e.player && r === e.rabbit)) return false;
               const q = poseOf(p.id, r, 0).pos;
               const a = Math.atan2(q.z, q.x) - Math.atan2(prev.pos.z, prev.pos.x);
@@ -1763,7 +1564,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
 
   return (
     <>
-      {gorge && <GorgeTable gorge={gorge} open={open} />}
+      {board && <MadeTable board={board} open={open} />}
       {planks.map((p) => (
         <PlankOn key={p.space} space={p.space} left={p.left} gone={!!p.gone} />
       ))}
@@ -1773,9 +1574,8 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
       {snaps.map((s) => (
         <TrapOn key={`snap-${s.start}`} at={restPose(s.space, 0, n, 0)} snap={s.start} now={nowMs} />
       ))}
-      {!gorge && hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
-      <Acorn gorge={gorge} turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
-      {hpMap() === 'bach' && <SpacePaws />}
+      {!board && hoppel.TRAP_SPACES.map((s) => <Lid key={s} space={s} open={open.includes(s)} />)}
+      <Acorn board={board} turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
       {game.players.map((p, i) =>
         p.rabbits.map((pos, r) => {
           const k = rel(i);

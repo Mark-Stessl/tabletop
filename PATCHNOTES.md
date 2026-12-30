@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Das Profilbild oben rechts ist größer <sub>v1.71.51</sub>
 - 🔴 Das Licht im Willkommensgeschenk leuchtet warm aus der Kiste und läuft nach oben weich aus <sub>v1.71.45</sub>
 - 🔴 Das ✕ zum Entfernen sitzt bei Bots in jeder Lobby ganz rechts <sub>v1.71.40</sub>
 - 🔴 Der Würfel im Profil springt nicht mehr, wenn man das Ausprobieren öffnet oder schließt. <sub>v1.71.39</sub>
@@ -30,6 +31,7 @@
 
 <p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
 
+- 🔴 Nach Rückwärtsgang und Goldballon wird nicht mehr gewürfelt <sub>v1.71.50</sub>
 - 🔴 Beim Ziehen verzerrt sich die Karte nicht mehr zur Seite <sub>v1.71.25</sub>
 - 🔴 Graue Karten gehen ohne Ruck zurück in die Hand, Goldanker ist klarer erklärt, in der Lobby läuft nur Musik <sub>v1.71.21</sub>
 - 🟡 Karten werden wirklich vom Stapel genommen und drehen sich auf dem Weg in die Hand um <sub>v1.71.20</sub>
@@ -46,6 +48,8 @@
 
 <p><img src="docs/patch/zinnenwacht.svg" width="100%" alt="Zinnenwacht"></p>
 
+- 🔴 Der Würfel bleibt liegen, wo er landet <sub>v1.71.49</sub>
+- 🟢 Jeder hat ein Namensschild mit Wappen am Tisch, das leuchtet, wenn er dran ist <sub>v1.71.48</sub>
 - 🟢 Der Würfel fliegt über den ganzen Tisch, die Würfelschale ist weg <sub>v1.71.17</sub>
 - 🟡 Siegerpodest mit vier Türmen, Fahnen und Feuerwerk in deiner Farbe <sub>v1.71.16</sub>
 - 🟢 Hintergrundgeräusche haben einen eigenen Regler und lassen sich ausschalten <sub>v1.71.8</sub>
@@ -64,6 +68,7 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🟡 Der Bachlauf ist eine neue Karte: ein Bach fließt in Stufen um den Hügel, mit Mühle, Steinen und Seerosen, die sich über einem Strudel öffnen <sub>v1.71.47</sub>
 - 🟢 Zwei neue Hasen: Fallensteller und Eicheldreher. Vor jeder Partie wählst du dein Team aus vier von sechs Hasen. <sub>v1.71.46</sub>
 - 🔴 Der Dicke hält die Faust mit der Karotte nah am Bauch <sub>v1.71.44</sub>
 - 🔴 Der Dicke hält seine Karotte in der Faust, der Buddler trägt einen richtigen Gurt mit Schnalle <sub>v1.71.43</sub>

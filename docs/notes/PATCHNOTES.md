@@ -1,5 +1,16 @@
 # Patch notes
 
+- `v1.71.51` · 2026-12-30 · Alle: 🔴 **Fix** · Das Profilbild oben rechts ist größer
+
+- `v1.71.50` · 2026-12-30 · Wolkenkurbel: 🔴 **Fix** · Nach Rückwärtsgang und Goldballon wird nicht mehr gewürfelt
+
+- `v1.71.49` · 2026-12-30 · Zinnenwacht: 🔴 **Fix** · Der Würfel bleibt liegen, wo er landet
+
+- `v1.71.48` · 2026-12-30 · Zinnenwacht: 🟢 **Neu** · Jeder hat ein Namensschild mit Wappen am Tisch, das leuchtet, wenn er dran ist
+
+- `v1.71.47` · 2026-12-30 · Hoppelstumpf: 🟡 **Überarbeitung** · Der Bachlauf ist eine neue Karte: ein Bach fließt in Stufen um den Hügel, mit Mühle, Steinen und Seerosen, die sich über einem Strudel öffnen
+
+
 - `v1.71.46` · 2026-12-30 · Hoppelstumpf: 🟢 **Neu** · Zwei neue Hasen: Fallensteller und Eicheldreher. Vor jeder Partie wählst du dein Team aus vier von sechs Hasen.
 
 

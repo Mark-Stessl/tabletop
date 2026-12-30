@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ The Bachlauf of Hoppelstumpf is built in code like the Schlucht (`scene/hoppel/brook.ts`, shared parts in `parts.ts`), with lily pads that fold open over a whirl; name plates light up at the table in Zinnenwacht and its die stays where it lands.
 - ✅ A bought avatar cracks and bursts open to drums, each rarity with its own length; colours, dice and the welcome gift have their own sound.
 - ✅ Five dice skins for Flutwacht, Stadtgold and Wolkenkurbel, each game can keep its own die; Sternenglas is the welcome gift for every account
 - ✅ Eight Flutwacht avatars from the sea chart and eight for Glutruine (dragons, gold, torch, egg)
@@ -18,6 +19,7 @@
 
 **What it taught us**
 
+- 🎲 Thin leaves turn black when they stand up under the lamp, so they get a little light of their own
 - 🎲 A canvas pays for its first drawing, so the whole show is drawn once while the figure is only looked at
 
 <p><a href="../../DONE.md">← Done and learned</a></p>
