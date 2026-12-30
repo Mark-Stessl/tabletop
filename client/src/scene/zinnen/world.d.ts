@@ -13,6 +13,8 @@ export interface World {
   die: TrayDie;
   destroy(): void;
   sync(g: Shown, allowed: Map<number, number[]>, selectable: Man[], chosen: Man | null | undefined): void;
+  /** the name plates in front of the courts; `on`: it is their turn */
+  names(list: { house: number; name: string; on: boolean }[]): void;
   magnify(step: number): void;
   setPan(on: boolean): void;
   home(): void;

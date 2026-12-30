@@ -329,8 +329,7 @@ function land(s: State, rng: Rng, p = s.current): void {
   const me = s.players[p]!;
   const dragged = p !== s.current;
   const played = dragged ? null : s.active;
-  // the Goldballon only opens the balloon it flies to, not one reached by the roll afterwards
-  const boards = played === CARD.tools || (played === CARD.balloon && !s.rolled);
+  const boards = played === CARD.tools || played === CARD.balloon;
   for (;;) {
     const at = me.pos;
     if (at === GOAL) return win(s, p);
@@ -566,7 +565,9 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
     case CARD.exact:
       s.ask = { kind: 'steps', options: card === CARD.sun ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3], dice: [] };
       break;
+    // these two are flown instead of a roll: the turn ends with them
     case CARD.reverse:
+      s.rolled = true;
       travel(s, p, me.pos - steps, 'reverse');
       land(s, rng);
       break;
@@ -575,6 +576,7 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
       land(s, rng);
       break;
     case CARD.balloon:
+      s.rolled = true;
       travel(s, p, nextBalloon(me.pos)!, 'anchor');
       land(s, rng);
       break;

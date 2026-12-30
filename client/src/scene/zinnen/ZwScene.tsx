@@ -183,6 +183,11 @@ export default function ZwScene(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.game.seq]);
 
+  const plates = props.game.players.map((q, i) => ({ house: q.house, name: q.name, on: props.game.phase === 'gameOver' ? q.id === props.game.winner : i === props.game.current }));
+  useEffect(() => {
+    st.current.w?.names(plates);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(plates)]);
   useEffect(() => {
     st.current.w?.die.may(props.mayRoll);
   }, [props.mayRoll]);
