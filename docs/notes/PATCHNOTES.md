@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.71.45` · 2026-12-30 · Alle: 🔴 **Fix** · Das Licht im Willkommensgeschenk leuchtet warm aus der Kiste und läuft nach oben weich aus
+
+- `v1.71.44` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Dicke hält die Faust mit der Karotte nah am Bauch
+
+
 - `v1.71.43` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Dicke hält seine Karotte in der Faust, der Buddler trägt einen richtigen Gurt mit Schnalle
 
 

@@ -64,7 +64,7 @@ function band(half: number, thick: number) {
   return flat;
 }
 /** heavy's fist round the carrot */
-const FIST: V3 = [14.5, 16.5, 23.5];
+const FIST: V3 = [12.6, 17.6, 19.4];
 const bolt = new THREE.Shape([[1, 5], [-2.6, -0.6], [-0.3, -0.6], [-1.2, -5], [2.6, 0.9], [0.3, 0.9]].map(([x, y]) => new THREE.Vector2(x! * mm, y! * mm)));
 const G = {
   band: new THREE.TorusGeometry(12.1 * mm, 1.2 * mm, 8, 32),
@@ -85,7 +85,7 @@ const G = {
   sling: band(1.5, 0.9),
   buckle: new THREE.BoxGeometry(4.6 * mm, 4 * mm, 1 * mm),
   fist: furry(new THREE.IcosahedronGeometry(5.6 * mm, 1).scale(1, 0.95, 1)),
-  arm: arm([16.5, 18, 14], FIST),
+  arm: arm([16, 19, 13], FIST),
   plaster: new THREE.BoxGeometry(6 * mm, 1.8 * mm, 0.8 * mm),
 };
 

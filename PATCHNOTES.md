@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Das Licht im Willkommensgeschenk leuchtet warm aus der Kiste und läuft nach oben weich aus <sub>v1.71.45</sub>
 - 🔴 Das ✕ zum Entfernen sitzt bei Bots in jeder Lobby ganz rechts <sub>v1.71.40</sub>
 - 🔴 Der Würfel im Profil springt nicht mehr, wenn man das Ausprobieren öffnet oder schließt. <sub>v1.71.39</sub>
 - 🔴 Die Startwürfel sind an den Ecken nicht mehr durchsichtig. <sub>v1.71.36</sub>
@@ -63,6 +64,7 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🔴 Der Dicke hält die Faust mit der Karotte nah am Bauch <sub>v1.71.44</sub>
 - 🔴 Der Dicke hält seine Karotte in der Faust, der Buddler trägt einen richtigen Gurt mit Schnalle <sub>v1.71.43</sub>
 - 🔴 Der Gurt vom Buddler liegt am Körper an, der Dicke hält seine Karotte in den Pfoten <sub>v1.71.42</sub>
 - 🔴 Der Buddler trägt seine Schaufel am Gurt auf dem Rücken. <sub>v1.71.38</sub>

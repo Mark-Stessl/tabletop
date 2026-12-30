@@ -34,6 +34,21 @@ function stars() {
   t.anisotropy = 4;
   return t;
 }
+/** how the light lies on the walls inside: strong at the bottom, where it comes from, weaker towards the opening */
+function lit() {
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 128;
+  const g = c.getContext('2d')!, fill = g.createLinearGradient(0, 128, 0, 0);
+  fill.addColorStop(0, '#ffd890');
+  fill.addColorStop(0.45, '#e8943c');
+  fill.addColorStop(1, '#7a3d1c');
+  g.fillStyle = fill;
+  g.fillRect(0, 0, 4, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 /** a flat band along a path, `wide` across it */
 function band(points: THREE.Vector3[], wide: number) {
   const path = new THREE.CatmullRomCurve3(points).getPoints(40), at: number[] = [], index: number[] = [];
@@ -82,9 +97,9 @@ export default function GiftStage({ step, still, className }: { step: GiftStep; 
     scene.add(key, floor);
 
     // ---- the box: every wall hangs on its lower edge, so that it can fall open
-    const paint = stars();
+    const paint = stars(), warm = lit();
     const outside = new THREE.MeshStandardMaterial({ map: paint, roughness: 0.55 }), edge = new THREE.MeshStandardMaterial({ color: '#4d52dd', roughness: 0.6 });
-    const inside = new THREE.MeshStandardMaterial({ color: '#8f93d8', map: paint, roughness: 0.85, emissive: '#ffab3d', emissiveIntensity: 0 });
+    const inside = new THREE.MeshStandardMaterial({ color: '#3a2413', roughness: 1, envMapIntensity: 0.3, emissive: '#ffffff', emissiveMap: warm, emissiveIntensity: 0 });
     const gold = new THREE.MeshStandardMaterial({ color: '#ffc02e', roughness: 0.34, metalness: 0.25, side: THREE.DoubleSide });
     const solid = <G extends THREE.BufferGeometry>(g: G, m: THREE.Material | THREE.Material[], up?: THREE.Object3D) => {
       const o = new THREE.Mesh(g, m);
@@ -143,22 +158,32 @@ export default function GiftStage({ step, still, className }: { step: GiftStep; 
     bow.position.y = 0.15;
     lid.add(bow);
 
-    // ---- the light: it stands in the opening, as wide as the opening, and thins out upwards
+    // ---- the light: the inside glows, and above the opening hangs a haze without any edge, brightest where it comes out
     const glow = new THREE.PointLight('#ffc36a', 0, 7, 1.6);
     glow.position.set(0, 0.7, 0);
     tilt.add(glow);
-    const shine = { value: 0 }, tall = { value: 0.2 }, flare = { value: 0.4 }, beam = new THREE.Group();
-    const ray = new THREE.ShaderMaterial({
-      uniforms: { shine, tall, flare }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: 'uniform float tall, flare; varying float h; void main(){ h = uv.y; vec3 p = position; p.xz *= 1. + flare * uv.y; p.y *= tall; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }',
-      fragmentShader: 'uniform float shine; varying float h; void main(){ float a = pow(1. - h, 1.7) * shine; gl_FragColor = vec4(mix(vec3(1.,.72,.3), vec3(1.,.93,.7), a), a * .11); }',
-    });
-    for (let i = 1; i <= 14; i++) {
-      const r = ((W / 2 - T) * i) / 14, m = new THREE.Mesh(new THREE.CylinderGeometry(r * Math.SQRT2, r * Math.SQRT2, 2.3, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.15, 0), ray);
-      m.renderOrder = 5 + i;
-      beam.add(m);
-    }
-    beam.position.y = H - 0.01;
+    const shine = { value: 0 }, tall = { value: 0.2 }, flare = { value: 0.4 }, clock = { value: 0 };
+    const beam = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 4).translate(0, 1.6, 0),
+      new THREE.ShaderMaterial({
+        uniforms: { shine, tall, flare, clock, half_: { value: W / 2 - T } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: 'varying vec2 at; void main(){ at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: `uniform float shine, tall, flare, half_, clock; varying vec2 at;
+void main(){
+  float h = max(at.y, 0.), wide = half_ * (.8 + flare * h), x = at.x / wide;
+  // soft to the sides, softer the higher it gets
+  float body = exp(-x * x * mix(2.6, 1.5, clamp(h, 0., 1.))) * exp(-h / (tall * 1.05));
+  // rays that drift slowly through the haze
+  float a = at.x / (1. + flare * h);
+  float rays = .82 + .1 * sin(a * 9. + clock * .5) + .08 * sin(a * 17. - clock * .34);
+  float core = exp(-(at.x * at.x * 1.7 + at.y * at.y * 7.));
+  float light = (body * rays * .5 + core * .12) * shine * smoothstep(-.42, .06, at.y);
+  gl_FragColor = vec4(mix(vec3(1., .6, .2), vec3(1., .9, .66), clamp(light * 1.5, 0., 1.)), light);
+}`,
+      }),
+    );
+    beam.renderOrder = 6;
+    beam.position.y = H;
     tilt.add(beam);
     const dust = Array.from({ length: 46 }, (_, i) => ({ x: Math.sin(i * 12.9) * 0.6, z: Math.cos(i * 7.7) * 0.6, p: (i * 0.618) % 1, v: 0.5 + ((i * 0.37) % 1) * 0.6 }));
     const spots = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(dust.length * 3), 3));
@@ -228,12 +253,13 @@ export default function GiftStage({ step, still, className }: { step: GiftStep; 
       const flash = out ? Math.exp(-(t - HIT) * 3) : 0, stay = 0.5;
       const light = t < 0 ? 0 : out ? stay + (1.25 - stay) * flash : 0.25 * smooth(t / 0.15) + 0.75 * roll ** 1.5;
       shine.value = light;
+      clock.value = now;
       // under the lid it can only get out at the sides
       const free = smooth((t - HIT) / 0.12);
       tall.value = out ? mix(0.2, 0.75, free) : 0.05 + 0.13 * roll;
       flare.value = mix(0.5, 0.36, free);
-      glow.intensity = 7 * light;
-      inside.emissiveIntensity = 0.9 * light;
+      glow.intensity = 2.6 * light;
+      inside.emissiveIntensity = 1.15 * light;
       (sparks.material as THREE.PointsMaterial).opacity = Math.min(1, light);
       const p = spots.attributes.position!;
       dust.forEach((d, i) => {
@@ -328,6 +354,7 @@ export default function GiftStage({ step, still, className }: { step: GiftStep; 
       cv.removeEventListener('pointercancel', release);
       scene.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       paint.dispose();
+      warm.dispose();
       coat.dispose();
       env.dispose();
       gl.dispose();
