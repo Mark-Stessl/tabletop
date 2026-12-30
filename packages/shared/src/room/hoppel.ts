@@ -29,7 +29,11 @@ function cleanAction(raw: unknown): Action {
   if (!isObject(raw) || !Number.isInteger(raw.seq)) throw bad();
   if (raw.type === 'draw') return { type: 'draw', seq: raw.seq as number };
   if (raw.type === 'turn') return { type: 'turn', seq: raw.seq as number };
-  if (raw.type === 'move' && Number.isInteger(raw.rabbit)) return { type: 'move', seq: raw.seq as number, rabbit: raw.rabbit as number };
+  if (raw.type === 'move' && Number.isInteger(raw.rabbit)) return { type: 'move', seq: raw.seq as number, rabbit: raw.rabbit as number, ...(Number.isInteger(raw.steps) ? { steps: raw.steps as number } : {}) };
+  if (raw.type === 'plank' && Number.isInteger(raw.space)) return { type: 'plank', seq: raw.seq as number, space: raw.space as number };
+  if (raw.type === 'push' && typeof raw.player === 'string' && Number.isInteger(raw.rabbit) && (raw.dir === 1 || raw.dir === -1))
+    return { type: 'push', seq: raw.seq as number, player: raw.player, rabbit: raw.rabbit as number, dir: raw.dir };
+  if (raw.type === 'rope' && Number.isInteger(raw.rabbit)) return { type: 'rope', seq: raw.seq as number, rabbit: raw.rabbit as number };
   throw bad();
 }
 
@@ -182,7 +186,8 @@ export class HoppelModule implements GameModule<HpRoom> {
       version: copy.version,
       emptyTimer: null,
       seats: copy.hp.seats.map((s) => ({ ...s, connected: !!s.isBot })),
-      match: copy.hp.game,
+      // a game saved before the special cards has no planks or skills yet
+      match: copy.hp.game && { ...copy.hp.game, planks: copy.hp.game.planks ?? [], moved: copy.hp.game.moved ?? [], players: copy.hp.game.players.map((p) => ({ ...p, used: p.used ?? p.rabbits.map(() => false) })) },
       map: copy.hp.map ?? 'stump',
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
