@@ -44,8 +44,13 @@ const G = {
   plaster: new THREE.BoxGeometry(6 * mm, 1.8 * mm, 0.8 * mm),
 };
 
-function Part({ g, m, at, turn, size }: { g: THREE.BufferGeometry; m: THREE.Material; at?: V3; turn?: V3; size?: number | V3 }) {
-  return <mesh geometry={g} material={m} position={at?.map((v) => v * mm) as V3 | undefined} rotation={turn} scale={size} castShadow />;
+interface Part {
+  g: THREE.BufferGeometry;
+  m: THREE.Material;
+  /** in millimetres */
+  at?: V3;
+  turn?: V3;
+  size?: number | V3;
 }
 
 /** how the rabbit itself is built: heavy is big and round */
@@ -62,57 +67,93 @@ export const EARS: [V3, V3][] = [
   [[0, 0, 0.75], [0, 0, -0.1]],
 ];
 
-/** worn on the head (inside the head's joint) */
-export function HeadGear({ skill, used, eyes }: { skill: number; used: boolean; eyes: V3 }) {
+/** worn on the head, round the head's joint */
+function headParts(skill: number, used: boolean, eyes: V3): Part[] {
   if (skill === hoppel.RUNNER)
-    return (
-      <>
-        <Part g={G.band} m={M.band} at={[0, 16, -0.8]} turn={[Math.PI / 2 - 0.14, 0, 0]} size={[1, 1, 1.4]} />
-        <Part g={G.end} m={M.band} at={[-4, 15.5, -18]} turn={[-0.25, 0.3, 0]} />
-        <Part g={G.end} m={M.band} at={[4, 18.5, -18]} turn={[0.25, -0.3, 0]} />
-        <Part g={G.bolt} m={M.bolt} at={[0, 17.2, 12]} turn={[-0.3, 0, 0]} size={0.72} />
-      </>
-    );
+    return [
+      { g: G.band, m: M.band, at: [0, 16, -0.8], turn: [Math.PI / 2 - 0.14, 0, 0], size: [1, 1, 1.4] },
+      { g: G.end, m: M.band, at: [-4, 15.5, -18], turn: [-0.25, 0.3, 0] },
+      { g: G.end, m: M.band, at: [4, 18.5, -18], turn: [0.25, -0.3, 0] },
+      { g: G.bolt, m: M.bolt, at: [0, 17.2, 12], turn: [-0.3, 0, 0], size: 0.72 },
+    ];
   if (skill === hoppel.DIGGER)
-    return (
-      <>
-        <Part g={G.dome} m={M.helmet} at={[0, 15, -1.5]} turn={[-0.2, 0, 0]} size={[1, 0.72, 1]} />
-        <Part g={G.brim} m={M.helmet} at={[0, 15.2, 0]} turn={[-0.2, 0, 0]} />
-        <Part g={G.socket} m={M.steel} at={[0, 21, 11.6]} turn={[Math.PI / 2 - 0.3, 0, 0]} />
-        <Part g={G.lamp} m={used ? M.off : M.lamp} at={[0, 21.6, 13.4]} size={[1, 1, 0.5]} />
-      </>
-    );
+    return [
+      { g: G.dome, m: M.helmet, at: [0, 15, -1.5], turn: [-0.2, 0, 0], size: [1, 0.72, 1] },
+      { g: G.brim, m: M.helmet, at: [0, 15.2, 0], turn: [-0.2, 0, 0] },
+      { g: G.socket, m: M.steel, at: [0, 21, 11.6], turn: [Math.PI / 2 - 0.3, 0, 0] },
+      { g: G.lamp, m: used ? M.off : M.lamp, at: [0, 21.6, 13.4], size: [1, 1, 0.5] },
+    ];
   if (skill === hoppel.RASCAL)
-    return (
-      <>
-        <Part g={G.patch} m={M.dark} at={[eyes[0] / mm + 6, eyes[1] / mm + 2, eyes[2] / mm + 1.4]} turn={[0, 0.45, 0]} size={[1, 1, 0.42]} />
-        <Part g={G.strap} m={M.dark} at={[0, 12, -0.7]} turn={[Math.PI / 2 - 0.05, 0.2, 0]} size={[1.02, 1, 1]} />
-        <Part g={G.plaster} m={M.plaster} at={[-7, 16.5, 11.6]} turn={[-0.5, -0.5, 0.6]} />
-        <Part g={G.plaster} m={M.plaster} at={[-7, 16.5, 11.6]} turn={[-0.5, -0.5, -0.6]} />
-      </>
-    );
+    return [
+      { g: G.patch, m: M.dark, at: [eyes[0] / mm + 6, eyes[1] / mm + 2, eyes[2] / mm + 1.4], turn: [0, 0.45, 0], size: [1, 1, 0.42] },
+      { g: G.strap, m: M.dark, at: [0, 12, -0.7], turn: [Math.PI / 2 - 0.05, 0.2, 0], size: [1.02, 1, 1] },
+      { g: G.plaster, m: M.plaster, at: [-7, 16.5, 11.6], turn: [-0.5, -0.5, 0.6] },
+      { g: G.plaster, m: M.plaster, at: [-7, 16.5, 11.6], turn: [-0.5, -0.5, -0.6] },
+    ];
+  return [];
+}
+
+/** carried beside the body: where, how turned, and its parts */
+function bodyParts(skill: number, used: boolean): { at: V3; turn: V3; parts: Part[] } | null {
+  if (skill === hoppel.HEAVY && !used)
+    return {
+      at: [5, 15, 24],
+      turn: [0.15, 0, 0.95],
+      parts: [
+        { g: G.root, m: M.carrot, turn: [Math.PI, 0, 0] },
+        { g: G.top, m: M.carrot, at: [0, 8.4, 0], size: [1, 0.5, 1] },
+        ...[-0.4, 0, 0.4].map((a): Part => ({ g: G.leaf, m: M.leaf, at: [a * -6, 13, 0], turn: [0, 0, a] })),
+      ],
+    };
+  if (skill === hoppel.DIGGER)
+    return {
+      at: [-16, 20, -9],
+      turn: [0, 0, 0.32],
+      parts: [
+        { g: G.stick, m: M.wood },
+        { g: G.blade, m: M.steel, at: [0, 24, 0] },
+        { g: G.tip, m: M.steel, at: [0, 30, 0], turn: [Math.PI / 2, Math.PI, 0] },
+      ],
+    };
   return null;
 }
 
-/** carried (beside the body) */
+const metres = (v: V3) => v.map((x) => x * mm) as V3;
+const Parts = ({ list }: { list: Part[] }) =>
+  list.map((p, i) => <mesh key={i} geometry={p.g} material={p.m} position={p.at && metres(p.at)} rotation={p.turn} scale={p.size} castShadow />);
+
+export const HeadGear = ({ skill, used, eyes }: { skill: number; used: boolean; eyes: V3 }) => <Parts list={headParts(skill, used, eyes)} />;
+
 export function BodyGear({ skill, used }: { skill: number; used: boolean }) {
-  if (skill === hoppel.HEAVY && !used)
-    return (
-      <group position={[5 * mm, 15 * mm, 24 * mm]} rotation={[0.15, 0, 0.95]}>
-        <Part g={G.root} m={M.carrot} turn={[Math.PI, 0, 0]} />
-        <Part g={G.top} m={M.carrot} at={[0, 8.4, 0]} size={[1, 0.5, 1]} />
-        {[-0.4, 0, 0.4].map((a) => (
-          <Part key={a} g={G.leaf} m={M.leaf} at={[a * -6, 13, 0]} turn={[0, 0, a]} />
-        ))}
+  const b = bodyParts(skill, used);
+  return (
+    b && (
+      <group position={metres(b.at)} rotation={b.turn}>
+        <Parts list={b.parts} />
       </group>
-    );
-  if (skill === hoppel.DIGGER)
-    return (
-      <group position={[-16 * mm, 20 * mm, -9 * mm]} rotation={[0, 0, 0.32]}>
-        <Part g={G.stick} m={M.wood} />
-        <Part g={G.blade} m={M.steel} at={[0, 24, 0]} />
-        <Part g={G.tip} m={M.steel} at={[0, 30, 0]} turn={[Math.PI / 2, Math.PI, 0]} />
-      </group>
-    );
-  return null;
+    )
+  );
+}
+
+/** the same without React, for the podium */
+export function gearOf(skill: number, eyes: V3): { head: THREE.Group; body: THREE.Group } {
+  const fill = (to: THREE.Group, list: Part[]) => {
+    for (const p of list) {
+      const m = new THREE.Mesh(p.g, p.m);
+      if (p.at) m.position.set(...metres(p.at));
+      if (p.turn) m.rotation.set(...p.turn);
+      if (typeof p.size === 'number') m.scale.setScalar(p.size);
+      else if (p.size) m.scale.set(...p.size);
+      to.add(m);
+    }
+    return to;
+  };
+  const body = new THREE.Group();
+  const b = bodyParts(skill, false);
+  if (b) {
+    body.position.set(...metres(b.at));
+    body.rotation.set(...b.turn);
+    fill(body, b.parts);
+  }
+  return { head: fill(new THREE.Group(), headParts(skill, false, eyes)), body };
 }

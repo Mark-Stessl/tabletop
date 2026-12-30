@@ -499,7 +499,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>
         {podium && woodland && (
           <WaldlichtPodium
-            places={ranking.map(p => ({ name: p.name, seat: g.players.indexOf(p), color: p.color, left: rabbitsLeft(p).length, total: p.rabbits.length, me: p.id === myId }))}
+            places={ranking.map(p => ({ hero: heroOf(p), name: p.name, seat: g.players.indexOf(p), color: p.color, left: rabbitsLeft(p).length, total: p.rabbits.length, me: p.id === myId }))}
             again={isHost ? onAgain : undefined}
             back={onLeave}
           />
@@ -532,11 +532,11 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                     >
                       <b className={`grid place-items-center rounded-[9px] [color:#3a2410] [box-shadow:inset_0_-3px_0_#0002] ${first ? 'size-[38px] text-[22px] [background:#ffcf3a]' : 'size-[30px] text-[17px] [background:#d8c29a]'}`}>{place + 1}</b>
                       <span className={`grid place-items-center rounded-full [color:#fff] ${first ? 'size-[56px] [box-shadow:0_0_0_3px_#fff,0_0_0_6px_#e0b020]' : 'size-[42px]'}`} style={{ background: p.color }}>
-                        <RabbitIcon size={first ? 28 : 21} />
+                        <RabbitFace skill={heroOf(p)} size={first ? 46 : 34} />
                       </span>
                       <span className="min-w-0">
                         <span className={`block truncate [font-weight:800] ${first ? 'text-[20px]' : 'text-[16px]'}`}>{first ? '♛ ' : ''}{p.name}{p.id === myId && <small className="ml-[6px] text-[12px] [font-weight:600] [color:#8a5a30]">Du</small>}</span>
-                        {first && <span className="block text-[12px] [font-weight:600] [color:#8a5a30]">{rabbitsLeft(p).length} von {p.rabbits.length} Hasen überlebt</span>}
+                        {first && <span className="block text-[12px] [font-weight:600] [color:#8a5a30]">mit dem {WHOM[heroOf(p)]} gewonnen</span>}
                       </span>
                       <span className="flex gap-[2px]" aria-label={`${rabbitsLeft(p).length} von ${p.rabbits.length} Hasen übrig`}>
                         {p.rabbits.map((r, k) => (
@@ -572,6 +572,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     </div>
   );
 }
+
+/** the rabbit that made it, or got furthest */
+const heroOf = (p: hoppel.Player) => p.rabbits.indexOf(Math.max(...p.rabbits));
 
 /** "Wer fängt an?": everyone's die tumbles and settles, a tie rolls again, then the starter is named */
 function StartRoll({ players, rounds, myId, onDone }: { players: View['players']; rounds: number[][]; myId: string | null; onDone: () => void }) {

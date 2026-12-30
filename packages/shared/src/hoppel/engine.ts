@@ -444,7 +444,8 @@ export function viewFor(s: State): View {
 }
 
 const dropTime = (d?: Drop) => (!d ? 0 : d.how === 'fell' ? HP_ANIM.fall : d.how === 'held' ? HP_ANIM.save : HP_ANIM.dig);
-const shoveTime = (e: Shove) => HP_ANIM.hop + dropTime(e.drop);
+/** back to the meadow it takes the burrow */
+const shoveTime = (e: Shove) => (e.to === 0 ? 2 : 1) * HP_ANIM.hop + dropTime(e.drop);
 
 /** Time the table needs to show these events. */
 export function animTime(events: GameEvent[]): number {

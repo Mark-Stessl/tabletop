@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.71.36` · 2026-12-30 · Alle: 🔴 **Fix** · Die Startwürfel sind an den Ecken nicht mehr durchsichtig.
+
+- `v1.71.35` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Startplätze stehen frei neben der Schlucht, und Hasen hoppeln nicht mehr durcheinander durch.
+
+- `v1.71.34` · 2026-12-30 · Hoppelstumpf: 🟢 **Neu** · Vier Hasen mit eigener Fähigkeit, sechs neue Karten im Stapel und ein neues Regelbuch mit Bildern. Das Podium zeigt den Hasen, der es geschafft hat.
+
+
 - `v1.71.33` · 2026-12-30 · Orakel: 🟢 **Neu** · Grüner Online-Punkt in der Lobby, und das ✕ zum Entfernen sitzt jetzt im Namensschild
 
 

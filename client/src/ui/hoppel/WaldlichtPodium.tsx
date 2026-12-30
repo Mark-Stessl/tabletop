@@ -4,16 +4,18 @@ import {useGLTF} from '@react-three/drei'
 import modelUrl from '../../scene/hoppel/models/waldlicht.glb?url'
 import layout from '../../scene/hoppel/waldlicht.json'
 import {HP_FUR} from '../../scene/hoppel/HpScene'
+import {BUILD,EARS,gearOf} from '../../scene/hoppel/gear'
 import {RabbitIcon} from './HpIcons'
+import {RabbitFace,WHOM} from './HpSkills'
 import {CoinLine} from '../MatchCoins'
 import './WaldlichtPodium.css'
 
-type Place={seat:number;name:string;color:string;left:number;total:number;me:boolean}
+type Place={/** the rabbit that made it (or got furthest) */hero:number;seat:number;name:string;color:string;left:number;total:number;me:boolean}
 const pi=Math.PI, sin=Math.sin,cos=Math.cos,clamp=(n:number)=>Math.max(0,Math.min(1,n))
 export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>void,back:()=>void}){
  const ref=useRef<HTMLCanvasElement>(null)
  const {nodes}=useGLTF(modelUrl) as unknown as {nodes:Record<string,T.Mesh>}
- const roster=JSON.stringify(places.map(({seat,color})=>({seat,color})))
+ const roster=JSON.stringify(places.map(({seat,color,hero})=>({seat,color,hero})))
  useEffect(()=>{
  const players=JSON.parse(roster) as Place[]
  const canvas=ref.current!,renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
@@ -80,19 +82,21 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  for(let j=0;j<6;j++)oval(p,6.1*cos(j*pi/3),16.6,6.1*sin(j*pi/3),1.2,1.1,1.2,'#fff6dc')
  }
  const animate:((t:number)=>void)[]=[]
- players.slice(0,3).forEach(({seat,color},rank)=>{
+ players.slice(0,3).forEach(({seat,color,hero},rank)=>{
+ const build=BUILD[hero]!
  const x=players.length===2?(rank?-36:36):[0,-64,64][rank]!,h=[45,35,29][rank]!,z=rank?0:8,r=rank?28:33
  const stump=log(x,h,r,z,rank)
  const shadow=oval(scene,x,h+2.42,z,18,.4,16,'#9b5521')
  const body=group(scene,x,h+2.6,z),scale=rank?.86:1.00
- const rig=group(body);rig.scale.setScalar(1000)
+ const rig=group(body);rig.scale.setScalar(1000*build.all)
  function part(p:T.Group,key:string,tint='#ffffff'){return put(p,nodes['hp_rb_'+key]!.geometry,tint,0,0,0,true)}
  let fur=HP_FUR[seat]!
- part(rig,'body',fur);part(rig,'bib');part(rig,'scarf',color)
- const joints=layout.rabbitRig,head=group(rig);head.position.fromArray(joints.head)
+ part(rig,'body',fur).scale.set(...build.body);part(rig,'bib').scale.set(...build.bib);part(rig,'scarf',color).scale.set(...build.scarf)
+ const joints=layout.rabbitRig,head=group(rig);head.position.fromArray(joints.head);head.position.y+=build.lift;head.scale.setScalar(build.head)
+ const gear=gearOf(hero,joints.eyes as [number,number,number]);head.add(gear.head);rig.add(gear.body)
  part(head,'head',fur);part(head,'face')
  const eyes=group(head);eyes.position.fromArray(joints.eyes);part(eyes,'eyes')
- const ears=['l','r'].map((side,i)=>{const ear=group(head);ear.position.fromArray(i?joints.earR:joints.earL);part(ear,'ear_'+side,fur);part(ear,'pink_'+side);return ear})
+ const ears=['l','r'].map((side,i)=>{const base=group(head);base.position.fromArray(i?joints.earR:joints.earL);const [up,back,out]=EARS[hero]![i]!;base.position.y+=up;base.rotation.set(back,0,out);const ear=group(base);part(ear,'ear_'+side,fur);part(ear,'pink_'+side);return ear})
  const crown=group(body,0,66,2)
  if(rank===0){
  disc(crown,1,11,3,'#ffb517',10)
@@ -118,7 +122,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  eyes.scale.y=1-.93*Math.pow(Math.max(0,cos((t+rank*.71)*2.1)),150)
  ears.forEach((ear,i)=>{ear.rotation.z=(i?1:-1)*(.18*sin(5*t+i+rank)+.21*hop-.34*bounce);ear.rotation.x=.22*sin(4*t+i*.8)+.3*bounce})
  crown.visible=rank===0&&age>=0
- crown.position.y=67+7*(1-clamp(age/.33))**2+1.3*sin(4*t)
+ crown.position.y=(hero===1?75:hero===2?70:67)+7*(1-clamp(age/.33))**2+1.3*sin(4*t)
  crown.rotation.z=.08*sin(t*3)
  stump.position.y=0
  })
@@ -149,8 +153,8 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  <canvas ref={ref} aria-label="Siegerpodium" />
  </div>
  <ol className="hp-v6-rows">{places.map((p,i)=><li key={p.seat}>
- <b>{i+1}</b><span className="hp-v6-av" style={{background:p.color}}><RabbitIcon size={i?21:27}/></span>
- <span className="hp-v6-name">{i===0?'♛ ':''}{p.name}{p.me&&<small>Du</small>}{i===0&&<span className="hp-v6-sub">{p.left} von {p.total} Hasen überlebt</span>}</span>
+ <b>{i+1}</b><span className="hp-v6-av" style={{background:p.color}}><RabbitFace skill={p.hero} size={i?33:43}/></span>
+ <span className="hp-v6-name">{i===0?'♛ ':''}{p.name}{p.me&&<small>Du</small>}{i===0&&<span className="hp-v6-sub">mit dem {WHOM[p.hero]} · {p.left} von {p.total} Hasen überlebt</span>}</span>
  <span className="hp-v6-bun" aria-label={`${p.left} von ${p.total} Hasen übrig`}>{Array.from({length:p.total},(_,k)=><span key={k} style={{color:k<p.left?(i?p.color:'#e0a010'):'rgba(74,42,18,.2)'}}><RabbitIcon size={i?13:17}/></span>)}</span>
  </li>)}</ol>
  <CoinLine className="px-[18px] [color:#4a2611]" />

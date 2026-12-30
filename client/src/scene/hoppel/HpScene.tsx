@@ -99,7 +99,7 @@ function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; 
 }
 const TABLES = {
   stump: tableOf(layout, TABLE_Y, 0.465, 0.395, [0.43, 0.4]),
-  bach: tableOf(bach, bach.ground, 0.475, 0.452, [0.45, 0.45]),
+  bach: tableOf(bach, bach.ground, 0.475, 0.415, [0.45, 0.45]),
   schlucht: tableOf(
     {
       spaces: GORGE.map((p) => p.toArray()),
@@ -109,7 +109,7 @@ const TABLES = {
       legs: [...GORGE, GORGE_TOP].map((p, k) => [GORGE[k - 1] ?? LADDER[1]!, p].map((v) => v.toArray())),
     },
     GORGE_TABLE + 0.0095,
-    0.475,
+    0.493,
     0.515,
     [0.45, 0.45],
     LADDER,
@@ -147,10 +147,13 @@ function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector
   }
   return pts;
 }
-/** a leap between two spots: round the stump's axis (never through a tier), rising early if it goes up */
-function leapPath(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[] {
+/** a leap between two spots: round the stump's axis (never through a tier), rising early if it goes up.
+ * `up`: along the trail, also when that is more than half way round */
+function leapPath(from: THREE.Vector3, to: THREE.Vector3, up = false): THREE.Vector3[] {
   const a0 = Math.atan2(from.z, from.x);
-  const da = Math.atan2(Math.sin(Math.atan2(to.z, to.x) - a0), Math.cos(Math.atan2(to.z, to.x) - a0));
+  let da = Math.atan2(Math.sin(Math.atan2(to.z, to.x) - a0), Math.cos(Math.atan2(to.z, to.x) - a0));
+  // the trail runs against the clock
+  if (up && da > 1.6) da -= Math.PI * 2;
   const r0 = Math.hypot(from.x, from.z);
   const r1 = Math.hypot(to.x, to.z);
   return Array.from({ length: 13 }, (_, i) => {
@@ -1486,11 +1489,14 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
   /** a rabbit moved one space by somebody else */
   const shoveAt = (e: hoppel.Shove, at: number): number => {
     const [from, to] = [poseOf(e.player, e.rabbit, e.from), poseOf(e.player, e.rabbit, e.to)];
+    const dig = e.to === 0;
     const path = leapPath(from.pos, to.pos);
     const cum = [0];
     for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
-    const dur = hoppel.HP_ANIM.hop;
-    pushAnim(keyOf(e.player, e.rabbit), { kind: 'hop', from, to, start: at, dur, path, cum, arcs: 1, h: 0.03 });
+    const dur = (dig ? 2 : 1) * hoppel.HP_ANIM.hop;
+    // over whoever sits in between
+    const h = Math.abs(e.to - e.from) > 1 ? (gorge ? 0.08 : 0.06) + cum[cum.length - 1]! * 0.18 : 0.03;
+    pushAnim(keyOf(e.player, e.rabbit), dig ? { kind: 'dig', from, to, start: at, dur } : { kind: 'hop', from, to, start: at, dur, path, cum, arcs: 1, h });
     play('whoosh', { delay: Math.max(0, (at - nowMs()) / 1000), volume: 0.5 });
     play('hopLand', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
     return dur + dropAt(e.drop, at + dur);
@@ -1592,23 +1598,25 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         let prev = poseOf(e.player, e.rabbit, e.from);
         let prevPos = e.from;
         let prevIdx = -1;
-        // it only touches down on safe spaces: an open hole on the way is jumped over, like a rabbit in between
+        // it only touches down on free, safe spaces: an open hole on the way is jumped over, like a rabbit in between
         const holes = latest.current.open;
+        const sitting = game.players.flatMap((p) => p.rabbits.filter((_, r) => p.id !== e.player || r !== e.rabbit));
         // every jump takes the same time: one per space on the trail, the way in from the meadow in as many as it needs
         let at = t;
         e.path.forEach((space, i) => {
           const last = i === e.path.length - 1;
-          if (!last && holes.includes(space)) return;
+          if (!last && (holes.includes(space) || sitting.includes(space))) return;
           const steps = i - prevIdx;
           const to = poseOf(e.player, e.rabbit, space);
           const hopAlong = (way: THREE.Vector3[], dest: Pose, over: boolean, n: number) => {
             // over a rabbit or a hole: one crisp leap round the stump, not a long float along the trail
-            const path = over ? leapPath(prev.pos, dest.pos) : way;
+            const path = over ? leapPath(prev.pos, dest.pos, true) : way;
             const cum = [0];
             for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
             const arcs = over ? 1 : Math.max(1, n);
-            const dur = (over ? 1.35 : arcs) * A.hop;
-            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? (gorge ? 0.08 : 0.045) + prev.pos.distanceTo(dest.pos) * 0.18 : 0.024 });
+            const far = cum[cum.length - 1]!;
+            const dur = (over ? 1.2 + far : arcs) * A.hop;
+            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? (gorge ? 0.08 : 0.06) + far * 0.18 : 0.024 });
             play(last || !over ? 'hopLand' : 'hop', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
             at += dur;
             prev = dest;
@@ -1619,11 +1627,23 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
             const walk = trailPath(0, 1, prev.pos);
             const total = walk.reduce((d, q, j) => d + (j ? q.distanceTo(walk[j - 1]!) : 0), 0);
             const { climb } = T();
-            const mid = walk[walk.length - 2 - climb.length]!;
+            // with somebody on the first space it stops a little before
+            let stop = walk.length - 2 - climb.length;
+            if (space > 1) while (stop > 1 && Math.hypot(walk[stop]!.x - first.x, walk[stop]!.z - first.z) < 0.08) stop--;
+            const mid = walk[stop]!;
             const midPose = { pos: mid.clone(), yaw: yawTo(first.x - mid.x, first.z - mid.z) };
             const turnBy = Math.atan2(mid.z, mid.x) - Math.atan2(prev.pos.z, prev.pos.x);
             // from the far side of the stump the walk would take ages: take the burrow instead
-            const far = Math.abs(Math.atan2(Math.sin(turnBy), Math.cos(turnBy))) > 1.2;
+            const swing = Math.atan2(Math.sin(turnBy), Math.cos(turnBy));
+            // in the gorge there is no room to walk past those still waiting
+            const inTheWay = !!gorge && game.players.some((p) => p.rabbits.some((x, r) => {
+              if (x !== 0 || (p.id === e.player && r === e.rabbit)) return false;
+              const q = poseOf(p.id, r, 0).pos;
+              const a = Math.atan2(q.z, q.x) - Math.atan2(prev.pos.z, prev.pos.x);
+              const b = Math.atan2(Math.sin(a), Math.cos(a));
+              return b * swing > 0 && Math.abs(b) < Math.abs(swing) + 0.08;
+            }));
+            const far = Math.abs(swing) > 1.2 || inTheWay;
             if (!far && space === 1) hopAlong(walk, to, false, Math.max(2, Math.round(total / 0.12)));
             else {
               if (far) {
@@ -1632,13 +1652,13 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
                 at += 2 * A.hop;
                 prev = midPose;
               } else {
-                const part = walk.slice(0, -1 - climb.length);
+                const part = walk.slice(0, stop + 1);
                 const pd = part.reduce((d, q, j) => d + (j ? q.distanceTo(part[j - 1]!) : 0), 0);
                 hopAlong(part, midPose, false, Math.max(1, Math.round(pd / 0.12)));
               }
               if (space === 1) hopAlong([mid.clone(), ...climb, first.clone()], to, false, 1 + climb.length);
-              else if (space <= 4) hopAlong([], to, true, 1);
-              else hopAlong([mid.clone(), ...climb, ...trailPath(1, space, first)], to, false, space);
+              // everybody in between sits on the trail: over all of them
+              else hopAlong([], to, true, 1);
             }
           } else hopAlong(trailPath(prevPos, space, prev.pos), to, steps > 1 || space - prevPos > 1, steps);
           prevPos = space;
@@ -1646,7 +1666,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         });
         t = at;
         // the rascal's landing sends the other one off as it comes down
-        if (e.shoved) t += shoveAt(e.shoved, t - A.hop * 0.15);
+        if (e.shoved) t += shoveAt(e.shoved, t - A.hop * 0.45);
         t += dropAt(e.drop, t);
         if (hpMap() === 'bach' && e.path[e.path.length - 1] === hoppel.TOP) play('finish', { delay: Math.max(0, (t - nowMs()) / 1000) });
       }

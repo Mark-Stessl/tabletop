@@ -11,3 +11,12 @@
 .sdie .dskin:nth-child(6) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
 .sdie--hoppel .dskin { background: #fffaf1; box-shadow: inset 0 0 0 2px #8a5230, inset 0 -3px 6px #a8703a55; }
 .sdie--hoppel i { background: #4a2611; box-shadow: none; }
+/* the faces have round corners: a slightly smaller solid cube right behind them, so nothing shows through */
+.sdie .dskin { transform-style: preserve-3d; }
+.sdie .dskin::before { content: ''; position: absolute; inset: 5%; background: var(--core, #6d5838); transform: translateZ(calc(var(--s) * -0.05)); backface-visibility: hidden; }
+.sdie--hoppel { --core: #c89a6c; }
+.sdie .dskin[data-skin='1'] { --core: #24216e; }
+.sdie .dskin[data-skin='2'] { --core: #8f560f; }
+.sdie .dskin[data-skin='3'] { --core: #aeb2c6; }
+.sdie .dskin[data-skin='4'] { --core: #4d5a52; }
+.sdie .dskin[data-skin='5'] { --core: #1d1916; }
