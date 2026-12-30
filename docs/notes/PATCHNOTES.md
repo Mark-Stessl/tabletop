@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.71.42` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Gurt vom Buddler liegt am Körper an, der Dicke hält seine Karotte in den Pfoten
+
+- `v1.71.41` · 2026-12-30 · Orakel: 🔴 **Fix** · Größeres Namensschild mit größerem ✕ in der Lobby
+
+- `v1.71.40` · 2026-12-30 · Alle: 🔴 **Fix** · Das ✕ zum Entfernen sitzt bei Bots in jeder Lobby ganz rechts
+
+
 - `v1.71.39` · 2026-12-30 · Alle: 🔴 **Fix** · Der Würfel im Profil springt nicht mehr, wenn man das Ausprobieren öffnet oder schließt.
 
 - `v1.71.38` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Buddler trägt seine Schaufel am Gurt auf dem Rücken.

@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Das ✕ zum Entfernen sitzt bei Bots in jeder Lobby ganz rechts <sub>v1.71.40</sub>
 - 🔴 Der Würfel im Profil springt nicht mehr, wenn man das Ausprobieren öffnet oder schließt. <sub>v1.71.39</sub>
 - 🔴 Die Startwürfel sind an den Ecken nicht mehr durchsichtig. <sub>v1.71.36</sub>
 - 🟢 Dein Avatar ist jetzt auch in den Lobbys von Stadtgold und Orakel zu sehen, direkt am Namen <sub>v1.71.32</sub>
@@ -51,6 +52,7 @@
 
 <p><img src="docs/patch/orakel.svg" width="100%" alt="Orakel"></p>
 
+- 🔴 Größeres Namensschild mit größerem ✕ in der Lobby <sub>v1.71.41</sub>
 - 🟢 Grüner Online-Punkt in der Lobby, und das ✕ zum Entfernen sitzt jetzt im Namensschild <sub>v1.71.33</sub>
 - 🟡 Karten werden beim Austeilen wirklich vom Stapel genommen und landen genau in deiner Hand <sub>v1.71.24</sub>
 - 🟡 Die Karten werden einzeln reihum ausgeteilt <sub>v1.71.15</sub>
@@ -61,6 +63,7 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🔴 Der Gurt vom Buddler liegt am Körper an, der Dicke hält seine Karotte in den Pfoten <sub>v1.71.42</sub>
 - 🔴 Der Buddler trägt seine Schaufel am Gurt auf dem Rücken. <sub>v1.71.38</sub>
 - 🟢 Das Siegerpodium gibt es jetzt auch beim Bachlauf, und die Bilder zeigen die neuen Hasen. <sub>v1.71.37</sub>
 - 🔴 Startplätze stehen frei neben der Schlucht, und Hasen hoppeln nicht mehr durcheinander durch. <sub>v1.71.35</sub>

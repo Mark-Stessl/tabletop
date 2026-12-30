@@ -123,7 +123,7 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                       </div>
                       {!s.isBot && <SeatDot on={s.connected} className="top-[9px] right-[12px] [--dot-r:6px]" />}
                       {isHost && s.id !== playerId && (
-                        <button className="absolute top-1/2 -mt-[14px] right-[36px] grid place-items-center size-[28px] [&>svg]:size-[12px] [&>svg]:block leading-none p-0 rounded-[8px] cursor-pointer [border:2px_solid_#8a929a] [background:linear-gradient(#4a5057,#2f3438)] [box-shadow:0_2px_0_#0c0e10] [color:#f0e6cf] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),filter_150ms] hover:scale-[1.12] hover:brightness-110 active:scale-90" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
+                        <button className={`absolute top-1/2 -mt-[14px] ${s.isBot ? 'right-[16px]' : 'right-[36px]'} grid place-items-center size-[28px] [&>svg]:size-[12px] [&>svg]:block leading-none p-0 rounded-[8px] cursor-pointer [border:2px_solid_#8a929a] [background:linear-gradient(#4a5057,#2f3438)] [box-shadow:0_2px_0_#0c0e10] [color:#f0e6cf] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),filter_150ms] hover:scale-[1.12] hover:brightness-110 active:scale-90`} onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
                           <XIcon />
                         </button>
                       )}
