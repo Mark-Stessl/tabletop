@@ -29,7 +29,9 @@ import { afterTable } from '../../scene/hoppel/hpQueue';
 import { HpRules } from './HpRules';
 import { goalWord, setHpMap, theGoal } from '../../scene/hoppel/hpMap';
 import { AcornIcon, RabbitIcon } from './HpIcons';
-import { HpPick, type Option } from './HpPick';
+import { HpPick, HpTrap, type Option } from './HpPick';
+import { HpTeam } from './HpTeam';
+import { HP_FUR } from '../../scene/hoppel/fur';
 import { cardHelp, cardTitle, RabbitFace, SKILLS, WHOM } from './HpSkills';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
@@ -62,7 +64,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const meIdx = g.players.findIndex((p) => p.id === myId);
   const cur = g.players[g.current];
   const playing = g.phase !== 'gameOver';
-  const myTurn = playing && !!me && cur?.id === me.id;
+  /** everybody chooses a team first */
+  const choosing = g.phase === 'team';
+  const myTurn = playing && !choosing && !!me && cur?.id === me.id;
   const [sentSeq, setSentSeq] = useState(-1);
   /** the table is still showing what just happened */
   const [showing, setShowing] = useState(false);
@@ -71,18 +75,20 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const [intro, setIntro] = useState(() => g.seq === 0 && !!g.startRolls);
   /** a big sign for what matters to me: my turn, my rabbit fell */
   // one after the other: "my rabbit fell" stays up a good while before "my turn" follows
-  const [banners, setBanners] = useState<{ id: number; kind: 'turn' | 'fell'; text: string; sub: string }[]>([]);
+  const [banners, setBanners] = useState<{ id: number; kind: 'turn' | 'fell' | 'snap'; text: string; sub: string }[]>([]);
   const banner = banners[0] ?? null;
   const bannerId = useRef(0);
-  const showBanner = (kind: 'turn' | 'fell', text: string, sub: string) =>
+  const showBanner = (kind: 'turn' | 'fell' | 'snap', text: string, sub: string) =>
     setBanners((q) => (kind === 'turn' && q.some((b) => b.kind === 'turn') ? q : [...q, { id: ++bannerId.current, kind, text, sub }]));
   useEffect(() => {
     if (!banner) return;
-    const t = setTimeout(() => setBanners((q) => q.filter((b) => b.id !== banner.id)), banner.kind === 'fell' ? 4200 : 2200);
+    const t = setTimeout(() => setBanners((q) => q.filter((b) => b.id !== banner.id)), banner.kind === 'turn' ? 2200 : 4200);
     return () => clearTimeout(t);
   }, [banner]);
   const busy = sentSeq === g.seq || showing || intro;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
+  /** which of the six kinds that player's rabbit is */
+  const kindOf = (id: string, rabbit: number) => g.players.find((p) => p.id === id)?.team[rabbit] ?? 0;
 
   const podium = !playing && !showing;
   useEffect(() => {
@@ -108,28 +114,40 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     onAction(a);
   };
   const canDraw = myTurn && !busy && g.phase === 'draw';
-  const draw = () => canDraw && send({ type: 'draw', seq: g.seq });
+  const draw = () => canDraw && !trapping && send({ type: 'draw', seq: g.seq });
   const canTurn = myTurn && !busy && g.phase === 'turn';
   const turn = () => canTurn && send({ type: 'turn', seq: g.seq });
+  // before the card: the turner may turn, the trapper may set his trap
+  const canSpin = canDraw && hoppel.canSpin(g);
+  const spin = () => canSpin && send({ type: 'spin', seq: g.seq });
+  const canTrap = canDraw && hoppel.trapSpaces(asState(g)).length > 0;
+  const [trapping, setTrapping] = useState(false);
+  useEffect(() => setTrapping(false), [g.seq, myTurn]);
 
   /** everything I can do with the card on the table */
   const options = useMemo<Option[]>(() => {
-    if (!myTurn || busy || !g.card || meIdx < 0) return [];
+    if (!myTurn || busy || meIdx < 0) return [];
     const st = asState(g);
     const seq = g.seq;
+    if (trapping) {
+      const at = me!.rabbits[me!.team.indexOf(hoppel.TRAPPER)]!;
+      return hoppel.trapSpaces(st).map((space) => ({ space, label: String(space), danger: false, note: space < at ? 'hinter ihm' : space > at ? 'vor ihm' : 'unter ihm', action: { type: 'trap', seq, space } as const }));
+    }
+    if (!g.card) return [];
     /** what waits for that rabbit on that space */
     const at = (player: number, rabbit: number, space: number) => {
       const p = g.players[player]!;
       const hole = g.open.includes(space);
-      const saves = hole && !p.used[rabbit] && (rabbit === hoppel.HEAVY || rabbit === hoppel.DIGGER);
-      const hit = player === meIdx && rabbit === hoppel.RASCAL && space >= 1 && space <= hoppel.PATH_LEN && g.phase === 'move' && g.players.some((x, i) => i !== meIdx && x.rabbits.includes(space));
+      const kind = p.team[rabbit];
+      const saves = hole && !p.used[rabbit] && (kind === hoppel.HEAVY || kind === hoppel.DIGGER);
+      const hit = player === meIdx && kind === hoppel.RASCAL && space >= 1 && space <= hoppel.PATH_LEN && g.phase === 'move' && g.players.some((x, i) => i !== meIdx && x.rabbits.includes(space));
       const loose = (hoppel.TRAP_SPACES as readonly number[]).includes(space) && !g.planks.some((x) => x.space === space);
       return {
         player: p.id,
         rabbit,
         space,
         danger: hole && !saves,
-        note: space >= hoppel.TOP ? 'Ziel!' : space === 0 ? 'Wiese' : saves ? (rabbit === hoppel.HEAVY ? 'hält fest' : 'gräbt') : hole ? 'Loch!' : hit ? 'schubst!' : loose ? 'wacklig' : 'Feld',
+        note: space >= hoppel.TOP ? 'Ziel!' : space === 0 ? 'Wiese' : saves ? (kind === hoppel.HEAVY ? 'hält fest' : 'gräbt') : hole ? 'Loch!' : hit ? 'schubst!' : loose ? 'wacklig' : 'Feld',
       };
     };
     if (g.phase === 'move')
@@ -150,7 +168,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     if (g.phase === 'plank') return hoppel.plankSpaces(g).map((space) => ({ space, label: String(space), danger: false, note: g.open.includes(space) ? 'offen' : 'wacklig', action: { type: 'plank', seq, space } as const }));
     if (g.phase === 'rope') return me!.rabbits.flatMap((r, i) => (r === hoppel.FELL ? [{ ...at(meIdx, i, 0), label: '', action: { type: 'rope', seq, rabbit: i } as const }] : []));
     return [];
-  }, [g, myTurn, busy, meIdx]);
+  }, [g, myTurn, busy, meIdx, trapping]);
   /** the rabbit I chose while it still has more than one way to go */
   const [picked, setPicked] = useState<string | null>(null);
   const [aim, setAim] = useState<Option | null>(null);
@@ -177,7 +195,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       }
     return m;
   }, [options, g.phase]);
-  const spots = g.phase === 'plank' ? options : waysOf(picked);
+  const spots = g.phase === 'plank' || trapping ? options : waysOf(picked);
   /** the number keys: a rabbit, or one of the spaces once it is chosen */
   const digit = (n: number) => {
     if (spots.length) choose(spots[n - 1]);
@@ -185,8 +203,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   };
 
   // Space draws (or turns the acorn), 1–8 pick a rabbit or a space, Escape lets go of the rabbit
-  const keys = useRef({ draw, digit, turn, back: () => setPicked(null) });
-  keys.current = { draw, digit, turn, back: () => setPicked(null) };
+  const back = () => (setPicked(null), setTrapping(false));
+  const trap = () => canTrap && setTrapping(true);
+  const keys = useRef({ draw, digit, turn, back, spin, trap });
+  keys.current = { draw, digit, turn, back, spin, trap };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -195,7 +215,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         e.preventDefault();
         keys.current.draw();
         keys.current.turn();
-      } else if (/^Digit[1-8]$/.test(e.code)) keys.current.digit(Number(e.code.slice(5)));
+      } else if (e.code === 'KeyF') keys.current.trap();
+      else if (e.code === 'KeyE') keys.current.spin();
+      else if (/^Digit[1-8]$/.test(e.code)) keys.current.digit(Number(e.code.slice(5)));
       else if (e.code === 'Escape') keys.current.back();
     };
     window.addEventListener('keydown', onKey);
@@ -205,19 +227,29 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   /** heavy held on, or the digger came out again */
   const saved = (d: hoppel.Drop) => {
     const own = d.player === myId;
-    const who = own ? `Dein ${SKILLS[d.rabbit]!.name}` : `${SKILLS[d.rabbit]!.name} von ${name(d.player)}`;
+    const who = own ? `Dein ${SKILLS[kindOf(d.player, d.rabbit)]!.name}` : `${SKILLS[kindOf(d.player, d.rabbit)]!.name} von ${name(d.player)}`;
     toast(d.how === 'held' ? `${who} hält sich am Rand fest!` : `${who} gräbt sich ${d.to ? `bei Feld ${d.to}` : 'auf der Wiese'} wieder raus!`);
+  };
+  /** a trap has caught a rabbit */
+  const caught = (s: hoppel.Snap, player: string, rabbit: number, after: number) => {
+    const kind = kindOf(player, rabbit);
+    const whose = s.owner === myId ? 'deine Falle' : `die Falle von ${name(s.owner)}`;
+    setTimeout(() => (player === myId ? showBanner('snap', 'Schnapp!', `Dein ${SKILLS[kind]!.name} ist in ${whose} getappt und muss zurück ${s.to ? `auf Feld ${s.to}` : 'auf die Wiese'}.`) : toast(`Schnapp! Der ${SKILLS[kind]!.name} von ${name(player)} ist in ${whose} getappt.`)), after);
+    const d = s.drop;
+    if (d) setTimeout(() => (d.how !== 'fell' ? saved(d) : toast(`Plumps! ${player === myId ? 'Du verlierst' : `${name(player)} verliert`} den ${WHOM[kind]}.`)), after + hoppel.HP_ANIM.snap + hoppel.HP_ANIM.hop);
   };
   /** somebody moved somebody's rabbit */
   const tell = (e: hoppel.Shove, by: string, after: number) => {
     const mine = e.player === myId;
-    if (by !== myId && e.player !== by) setTimeout(() => toast(`${name(by)} schubst ${mine ? `deinen ${WHOM[e.rabbit]}` : `den ${WHOM[e.rabbit]} von ${name(e.player)}`} ${e.to > e.from ? 'nach vorn' : 'zurück'}.`), after);
+    const kind = kindOf(e.player, e.rabbit);
+    if (e.snap) caught(e.snap, e.player, e.rabbit, after + hoppel.HP_ANIM.hop);
+    if (by !== myId && e.player !== by) setTimeout(() => toast(`${name(by)} schubst ${mine ? `deinen ${WHOM[kind]}` : `den ${WHOM[kind]} von ${name(e.player)}`} ${e.to > e.from ? 'nach vorn' : 'zurück'}.`), after);
     const d = e.drop;
     if (!d) return;
     setTimeout(() => {
       if (d.how !== 'fell') saved(d);
-      else if (mine) showBanner('fell', 'Plumps!', `Dein ${SKILLS[e.rabbit]!.name} ist ins Loch geschubst worden.`);
-      else toast(`Plumps! ${name(e.player)} verliert den ${WHOM[e.rabbit]}.`);
+      else if (mine) showBanner('fell', 'Plumps!', `Dein ${SKILLS[kind]!.name} ist ins Loch geschubst worden.`);
+      else toast(`Plumps! ${name(e.player)} verliert den ${WHOM[kind]}.`);
     }, after + hoppel.HP_ANIM.hop);
   };
 
@@ -238,10 +270,13 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       // the HUD waits until the table has really finished (the rabbit has arrived), not just the estimate
       const stop = afterTable(ms, () => setShowing(false));
       for (const e of hp.events) {
+        if (e.type === 'turned' && e.by && e.by !== myId) toast(`Der Eicheldreher von ${name(e.by)} dreht ${theGoal()}.`);
+        if (e.type === 'trapSet') toast(e.player === myId ? `Deine Falle liegt auf Feld ${e.space}. Nur du siehst sie.` : `${name(e.player)} hat eine Falle gelegt. Pass auf!`);
         if (e.type === 'turned') for (const d of e.saved) setTimeout(() => saved(d), hoppel.HP_ANIM.turn);
         if (e.type === 'moved') {
           const walk = e.path.length * hoppel.HP_ANIM.hop;
           if (e.drop && !e.fell) setTimeout(() => saved(e.drop!), walk);
+          if (e.snap) caught(e.snap, e.player, e.rabbit, walk);
           if (e.shoved) tell(e.shoved, e.player, walk);
         }
         if (e.type === 'turned' && e.fell.length)
@@ -252,7 +287,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             if (others.length) toast(`Plumps! ${[...new Set(others.map((f) => name(f.player)))].join(', ')} verliert einen Hasen.`);
           }, hoppel.HP_ANIM.turn);
         else if (e.type === 'planked' && e.player !== myId) toast(`${name(e.player)} legt ein Brett auf Feld ${e.space}.`);
-        else if (e.type === 'roped' && e.player !== myId) toast(`${name(e.player)} holt den ${WHOM[e.rabbit]} aus dem Loch.`);
+        else if (e.type === 'roped' && e.player !== myId) toast(`${name(e.player)} holt den ${WHOM[kindOf(e.player, e.rabbit)]} aus dem Loch.`);
         else if (e.type === 'pushed') tell(e, e.by, hoppel.HP_ANIM.hop);
         else if (e.type === 'moved' && e.fell)
           setTimeout(() => (e.player === myId ? showBanner('fell', 'Plumps!', 'Oh nein – dein Hase ist ins Loch gehoppelt.') : toast(`${name(e.player)} hoppelt ins Loch!`)), e.path.length * hoppel.HP_ANIM.hop + hoppel.HP_ANIM.draw);
@@ -297,7 +332,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
           ? ['Dein Zug', g.phase === 'turn' ? cardTitle(g.card!) : g.phase === 'draw' && !showing ? 'Zieh eine Karte' : 'Moment …']
           : [out ? 'Du bist raus' : 'Am Zug', g.phase === 'turn' ? `${cur?.name ?? '?'} dreht ${theGoal()}` : g.card && !showing ? `${cur?.name ?? '?'}: ${cardTitle(g.card)}` : (cur?.name ?? '?')];
   /** picking a rabbit: nothing over the rabbits */
-  const plate = playing && !intro && !(myTurn && !showing && g.phase !== 'draw' && g.phase !== 'turn');
+  const plate = playing && !choosing && !trapping && !intro && !(myTurn && !showing && g.phase !== 'draw' && g.phase !== 'turn');
   const winner = g.players.find((p) => p.id === g.winner);
   const rabbitsLeft = (p: View['players'][number]) => p.rabbits.filter((r) => r !== hoppel.FELL);
   /** the winner first, then whoever has more rabbits left and higher up */
@@ -352,14 +387,14 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
           {g.players.map((p, i) => {
             const left = p.rabbits.filter((r) => r !== hoppel.FELL).length;
             return (
-              <li key={p.id} className="hp-player grid [grid-template-columns:1fr_auto] gap-[3px_6px] p-[6px_8px] rounded-[12px] [color:var(--hp-ink)] [transition:background_0.25s] data-[current]:[background:color-mix(in_srgb,_var(--pc)_18%,_transparent)] data-[out]:opacity-[0.5]" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
+              <li key={p.id} className="hp-player grid [grid-template-columns:1fr_auto] gap-[3px_6px] p-[6px_8px] rounded-[12px] [color:var(--hp-ink)] [transition:background_0.25s] data-[current]:[background:color-mix(in_srgb,_var(--pc)_18%,_transparent)] data-[out]:opacity-[0.5]" data-current={(playing && !choosing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
                 <span className="hp-player__log w-[17px] h-[17px] rounded-[50%] [border:3px_solid_#6e3517] [background:radial-gradient(circle,_var(--pc)_0_34%,_#f3cd91_36%_56%,_rgba(150,_80,_28,_0.5)_58%_64%,_#f3cd91_66%)]" aria-hidden />
                 <span className="hp-player__name flex items-center gap-[5px] min-w-[0] [font:800_13px/1.2_system-ui,_sans-serif]">
                   <span className="truncate">
                     {p.name}
                     {p.id === myId && <small> · Du</small>}
                   </span>
-                  {playing && i === g.current && (
+                  {playing && !choosing && i === g.current && (
                     <motion.span layoutId="hp-turn-acorn" className="flex flex-none" transition={{ type: 'spring', duration: 0.55, bounce: 0.3 }}>
                       <AcornIcon size={15} />
                     </motion.span>
@@ -370,10 +405,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                     <small>raus</small>
                   ) : (
                     <AnimatePresence initial={false}>
-                      {p.rabbits.map((r, k) =>
+                      {choosing && !(p.id === myId && p.picked) ? <small>{p.picked ? 'fertig' : 'wählt …'}</small> : p.rabbits.map((r, k) =>
                         r === hoppel.FELL ? null : (
-                          <motion.i key={k} title={SKILLS[k]!.name} exit={{ opacity: 0, y: 10, scale: 0.5, transition: { duration: 0.35, ease: EASE_OUT } }}>
-                            <RabbitFace skill={k} size={21} spent={!!p.used[k]} />
+                          <motion.i key={k} title={SKILLS[p.team[k]!]!.name} exit={{ opacity: 0, y: 10, scale: 0.5, transition: { duration: 0.35, ease: EASE_OUT } }}>
+                            <RabbitFace skill={p.team[k]!} size={21} spent={!!p.used[k]} />
                           </motion.i>
                         ),
                       )}
@@ -399,7 +434,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             transition={{ type: 'spring', duration: 0.7, bounce: 0.4, rotate: { duration: 0.9 } }}
             style={{ ['--pc' as string]: banner.kind === 'turn' ? (me?.color ?? '#e8b43a') : '#c2412f' }}
           >
-            <span className="hp-banner__icon grid [place-items:center] w-[50px] h-[50px] [flex:none] rounded-[50%] [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,_0,_0,_0.18),_0_0_0_3px_#fffaf1]">{banner.kind === 'turn' ? <RabbitIcon size={30} /> : <HoleIcon />}</span>
+            <span className="hp-banner__icon grid [place-items:center] w-[50px] h-[50px] [flex:none] rounded-[50%] [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,_0,_0,_0.18),_0_0_0_3px_#fffaf1]">{banner.kind === 'turn' ? <RabbitIcon size={30} /> : banner.kind === 'snap' ? <RabbitFace skill={hoppel.TRAPPER} size={42} /> : <HoleIcon />}</span>
             <span className="grid">
               <b>{banner.text}</b>
               <small>{banner.sub}</small>
@@ -447,6 +482,22 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                 )}
               </motion.div>
               {canTurn && g.card && cardHelp(g.card) && <p className="m-[10px_2px_0] [font:600_14px/1.35_system-ui,_sans-serif] [color:#7a4522]">{cardHelp(g.card)}</p>}
+              {(canSpin || canTrap) && (
+                <motion.div layout="position" className="flex gap-[10px] mt-[14px]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }}>
+                  {canTrap && (
+                    <button type="button" className="hp-pill flex-1 !h-[50px] !px-[10px]" onClick={trap}>
+                      <RabbitFace skill={hoppel.TRAPPER} size={34} /> Falle legen
+                      {HAS_KEYS && <kbd className="![background:#4a2611] ![color:#fff8e8]">F</kbd>}
+                    </button>
+                  )}
+                  {canSpin && (
+                    <button type="button" className="hp-pill flex-1 !h-[50px] !px-[10px]" onClick={spin}>
+                      <RabbitFace skill={hoppel.TURNER} size={34} /> {goalWord()} drehen
+                      {HAS_KEYS && <kbd className="![background:#4a2611] ![color:#fff8e8]">E</kbd>}
+                    </button>
+                  )}
+                </motion.div>
+              )}
               <AnimatePresence mode="popLayout" initial={false}>
                 {canDraw && (
                   <motion.button key="draw" layout="position" className="hp-pill hp-pill--go relative overflow-hidden justify-center w-full mt-[14px] !h-[64px] !text-[22px]" onClick={draw} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.97 }}>
@@ -468,8 +519,12 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         </AnimatePresence>
       </div>
 
+      <AnimatePresence>{choosing && me && sceneReady && !holding && <HpTeam key="team" me={me} fur={HP_FUR[meIdx % HP_FUR.length]!} waiting={g.players.filter((p) => !p.picked && p.id !== myId).map((p) => p.name)} onDone={(team) => send({ type: 'team', seq: g.seq, team })} />}</AnimatePresence>
+
+      <AnimatePresence>{trapping && options.length > 0 && <HpTrap key="trap" options={options} onPick={choose} onAim={setAim} onCancel={() => setTrapping(false)} />}</AnimatePresence>
+
       <AnimatePresence>
-        {options.length > 0 && g.card && <HpPick key={`pick-${g.phase}`} card={g.card} players={g.players} me={me!} options={options} phase={g.phase} second={g.moved.length > 0} picked={picked} onPicked={setPicked} onPick={choose} onAim={setAim} />}
+        {options.length > 0 && !trapping && g.card && <HpPick key={`pick-${g.phase}`} card={g.card} players={g.players} me={me!} options={options} phase={g.phase} second={g.moved.length > 0} picked={picked} onPicked={setPicked} onPick={choose} onAim={setAim} />}
       </AnimatePresence>
 
       <AnimatePresence>
@@ -506,7 +561,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
 }
 
 /** the rabbit that made it, or got furthest */
-const heroOf = (p: hoppel.Player) => p.rabbits.indexOf(Math.max(...p.rabbits));
+const heroOf = (p: hoppel.Player) => p.team[p.rabbits.indexOf(Math.max(...p.rabbits))]!;
 
 /** "Wer fängt an?": everyone's die tumbles and settles, a tie rolls again, then the starter is named */
 function StartRoll({ players, rounds, myId, onDone }: { players: View['players']; rounds: number[][]; myId: string | null; onDone: () => void }) {

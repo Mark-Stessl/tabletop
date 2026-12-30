@@ -64,6 +64,7 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🟢 Zwei neue Hasen: Fallensteller und Eicheldreher. Vor jeder Partie wählst du dein Team aus vier von sechs Hasen. <sub>v1.71.46</sub>
 - 🔴 Der Dicke hält die Faust mit der Karotte nah am Bauch <sub>v1.71.44</sub>
 - 🔴 Der Dicke hält seine Karotte in der Faust, der Buddler trägt einen richtigen Gurt mit Schnalle <sub>v1.71.43</sub>
 - 🔴 Der Gurt vom Buddler liegt am Körper an, der Dicke hält seine Karotte in den Pfoten <sub>v1.71.42</sub>

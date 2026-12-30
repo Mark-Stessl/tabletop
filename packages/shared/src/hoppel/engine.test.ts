@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../stadtgold/rng';
-import { DIGGER, FELL, HEAVY, NOTCHES, RASCAL, RUNNER, stepsOf, type Action, type Phase, PATH_LEN, TOP, TRAP_SPACES, applyAction, botAction, createGame, hopPath, isError, makeDeck, rollForStart, viewFor, type HpCard, type State } from './engine';
+import { DIGGER, FELL, HEAVY, NOTCHES, RASCAL, RUNNER, stepsOf, type Action, type Phase, PATH_LEN, TOP, TRAP_SPACES, applyAction, botAction, createGame, hopPath, isError, makeDeck, rollForStart, viewFor, canSpin, eventsFor, trapSpaces, TRAPPER, TURNER, type HpCard, type State } from './engine';
 
 const seats = [
   { id: 'a', name: 'A', color: '#f00' },
@@ -225,5 +225,109 @@ describe('hoppel engine', () => {
       }
       expect(s.phase).toBe('gameOver');
     }
+  });
+});
+
+describe('trapper and turner', () => {
+  const team = [0, 1, TRAPPER, TURNER];
+  const game = (a: number[], b: number[]) => {
+    const s = createGame([{ ...seats[0]!, team }, seats[1]!], createRng(1));
+    s.players[0]!.rabbits = a;
+    s.players[1]!.rabbits = b;
+    return s;
+  };
+  const rng = createRng(3);
+
+  it('sets one trap before, under or behind him, and still draws', () => {
+    const s = game([0, 0, 5, 0], [0, 0, 0, 0]);
+    expect(trapSpaces(s)).toEqual([4, 5, 6]);
+    const r = ok(applyAction(s, 'a', { type: 'trap', seq: 0, space: 4 }, rng));
+    expect(r.state).toMatchObject({ phase: 'draw', current: 0, traps: [{ owner: 'a', space: 4 }] });
+    expect(trapSpaces(r.state)).toEqual([]);
+    expect(isError(applyAction(s, 'a', { type: 'trap', seq: 0, space: 7 }, rng))).toBe(true);
+  });
+
+  it('needs him on the path and nobody else on the space', () => {
+    expect(trapSpaces(game([0, 0, 0, 0], [0, 0, 0, 0]))).toEqual([]);
+    expect(trapSpaces(game([0, 0, 5, 0], [6, 0, 0, 0]))).toEqual([4, 5]);
+  });
+
+  it('only the owner learns where it lies', () => {
+    const r = ok(applyAction(game([0, 0, 5, 0], [0, 0, 0, 0]), 'a', { type: 'trap', seq: 0, space: 5 }, rng));
+    expect(viewFor(r.state, 'a').traps).toHaveLength(1);
+    expect(viewFor(r.state, 'b')).toMatchObject({ traps: [], trapsOut: [1, 0] });
+    expect(JSON.stringify(eventsFor(r.events, 'b'))).not.toContain('space');
+  });
+
+  it('sends a rabbit of somebody else 3 back, once; the own team walks over it', () => {
+    let s = withNext({ ...game([4, 0, 9, 0], [4, 0, 0, 0]), traps: [{ owner: 'a', space: 5 }] }, 'hop1');
+    s.players[1]!.rabbits = [3, 0, 0, 0];
+    s = ok(applyAction(s, 'a', { type: 'draw', seq: 0 }, rng)).state;
+    s = ok(applyAction(s, 'a', { type: 'move', seq: 1, rabbit: 0, steps: 1 }, rng)).state;
+    expect(s.players[0]!.rabbits[0]).toBe(5);
+    expect(s.traps).toHaveLength(1);
+    s.players[0]!.rabbits[0] = 8;
+    s = ok(applyAction(withNext(s, 'hop2'), 'b', { type: 'draw', seq: 2 }, rng)).state;
+    const r = ok(applyAction(s, 'b', { type: 'move', seq: 3, rabbit: 0 }, rng));
+    expect(r.events.find((e) => e.type === 'moved')).toMatchObject({ to: 5, snap: { owner: 'a', space: 5, to: 2 } });
+    expect(r.state.players[1]!.rabbits[0]).toBe(2);
+    expect(r.state.traps).toEqual([]);
+  });
+
+  it('a rabbit thrown back into an open hole is out', () => {
+    // notch 1 opens 6 and 17
+    let s = withNext({ ...game([0, 0, 12, 0], [8, 0, 0, 0]), notch: 1, current: 1, traps: [{ owner: 'a', space: 9 }] }, 'hop1');
+    s = ok(applyAction(s, 'b', { type: 'draw', seq: 0 }, rng)).state;
+    const r = ok(applyAction(s, 'b', { type: 'move', seq: 1, rabbit: 0, steps: 1 }, rng));
+    expect(r.state.players[1]!.rabbits[0]).toBe(FELL);
+  });
+
+  it('the rope gives him a new trap', () => {
+    let s = withNext(game([0, 0, FELL, 0], [0, 0, 0, 0]), 'rope');
+    s.players[0]!.used[2] = true;
+    s = ok(applyAction(s, 'a', { type: 'draw', seq: 0 }, rng)).state;
+    s = ok(applyAction(s, 'a', { type: 'rope', seq: 1, rabbit: 2 }, rng)).state;
+    expect(s.players[0]!.used[2]).toBe(false);
+  });
+
+  it('the turner may turn on turns 3, 6, 9 and only once; it cannot be saved up', () => {
+    const at = (turns: number) => {
+      const s = game([0, 0, 0, 0], [0, 0, 0, 0]);
+      s.players[0]!.turns = turns;
+      return s;
+    };
+    expect([1, 2, 3, 4, 5, 6].map((n) => canSpin(at(n)))).toEqual([false, false, true, false, false, true]);
+    const r = ok(applyAction(at(3), 'a', { type: 'spin', seq: 0 }, rng));
+    expect(r.state).toMatchObject({ notch: 1, phase: 'draw', current: 0 });
+    expect(canSpin(r.state)).toBe(false);
+    const gone = at(3);
+    gone.players[0]!.rabbits[3] = FELL;
+    expect(canSpin(gone)).toBe(false);
+  });
+
+  it('whoever turns their own last rabbit out hands the win over', () => {
+    const s = game([FELL, FELL, FELL, 6], [2, 0, 0, 0]);
+    s.players[0]!.turns = 3;
+    const r = ok(applyAction(s, 'a', { type: 'spin', seq: 0 }, rng));
+    expect(r.state).toMatchObject({ phase: 'gameOver', winner: 'b' });
+  });
+
+  it('bots play whole games with every team', () => {
+    const count = { trap: 0, spin: 0, snap: 0 };
+    for (let g = 0; g < 60; g++) {
+      const roll = createRng(g + 10);
+      let s = createGame([0, 1, 2, 3].map((i) => ({ id: String(i), name: '', color: '', team: roll.shuffle([0, 1, 2, 3, 4, 5]).slice(0, 4) })), roll);
+      for (let i = 0; s.phase !== 'gameOver'; i++) {
+        if (i > 4000) throw new Error('never ends');
+        const a = botAction(s)!;
+        if (a.type === 'trap' || a.type === 'spin') count[a.type]++;
+        const r = ok(applyAction(s, s.players[s.current]!.id, a, roll));
+        count.snap += r.events.filter((e) => (e.type === 'moved' || e.type === 'pushed') && (e.snap || (e.type === 'moved' && e.shoved?.snap))).length;
+        s = r.state;
+      }
+    }
+    expect(count.trap).toBeGreaterThan(20);
+    expect(count.spin).toBeGreaterThan(20);
+    expect(count.snap).toBeGreaterThan(5);
   });
 });

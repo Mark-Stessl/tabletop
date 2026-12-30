@@ -1,9 +1,10 @@
 // What tells a player's four rabbits apart: the runner's headband, heavy's belly and carrot, the digger's
-// helmet and shovel, the rascal's eye patch. All shapes are made here, in metres round the rabbit's own
+// helmet and shovel, the rascal's eye patch, the trapper's hat and snap trap, the turner's acorn cap and key. All shapes are made here, in metres round the rabbit's own
 // parts (body on the ground, head round its joint). Heavy's carrot and the digger's lamp are gone once
 // their one-time skill is used.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hoppel } from '@tabletop/shared';
 
 const mm = 0.001;
@@ -18,10 +19,16 @@ const M = {
   leaf: mat('#58a03c'),
   helmet: mat('#f4b92c', { roughness: 0.35 }),
   steel: mat('#9aa3aa', { roughness: 0.4 }),
+  iron: mat('#5f676e', { roughness: 0.45 }),
   wood: mat('#9a6433'),
   strap: mat('#6d4323'),
   dark: mat('#2b2430'),
   plaster: mat('#e9b98c'),
+  felt: mat('#4d7f45', { roughness: 0.9 }),
+  feather: mat('#e2402f'),
+  cap: mat('#6b4322', { roughness: 0.85 }),
+  scale: mat('#8f5d2f', { roughness: 0.85 }),
+  gold: mat('#f0b429', { roughness: 0.3, metalness: 0.25 }),
   lamp: new THREE.MeshBasicMaterial({ color: '#fff8c8', toneMapped: false }),
   off: mat('#5b5648'),
 };
@@ -86,6 +93,22 @@ const G = {
   buckle: new THREE.BoxGeometry(4.6 * mm, 4 * mm, 1 * mm),
   fist: furry(new THREE.IcosahedronGeometry(5.6 * mm, 1).scale(1, 0.95, 1)),
   arm: arm([16, 19, 13], FIST),
+  // the trapper's arms, in the trap's own place
+  holdL: arm([-11.6, 5.6, -8.4], [-8, 0.6, 0.4]),
+  holdR: arm([11.6, 5.6, -8.4], [8, 0.6, 0.4]),
+  crown: new THREE.CylinderGeometry(8.2 * mm, 12.2 * mm, 10.5 * mm, 20),
+  hatTop: new THREE.SphereGeometry(8.2 * mm, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+  hatBand: new THREE.CylinderGeometry(12 * mm, 12.7 * mm, 2.4 * mm, 20),
+  hatBrim: new THREE.CylinderGeometry(18.4 * mm, 17.6 * mm, 1.4 * mm, 28),
+  feather: new THREE.SphereGeometry(1 * mm, 10, 8).scale(2.3, 8, 0.7),
+  jaw: new THREE.TorusGeometry(7.6 * mm, 1.1 * mm, 8, 28),
+  tooth: new THREE.ConeGeometry(1.5 * mm, 3.6 * mm, 4),
+  plate: new THREE.CylinderGeometry(2.7 * mm, 2.7 * mm, 1.4 * mm, 16),
+  bar: new THREE.BoxGeometry(17.5 * mm, 1.6 * mm, 1.4 * mm),
+  capRim: new THREE.TorusGeometry(13.6 * mm, 2 * mm, 10, 30),
+  knob: new THREE.IcosahedronGeometry(2.1 * mm, 0),
+  stem: new THREE.CylinderGeometry(1.1 * mm, 1.9 * mm, 7 * mm, 8),
+  keyRing: new THREE.TorusGeometry(5.2 * mm, 1.7 * mm, 10, 24),
   plaster: new THREE.BoxGeometry(6 * mm, 1.8 * mm, 0.8 * mm),
 };
 
@@ -99,7 +122,7 @@ interface Part {
 }
 
 /** how the rabbit itself is built: heavy is big and round */
-export const BUILD = Array.from({ length: hoppel.RABBITS }, (_, k) =>
+export const BUILD = Array.from({ length: hoppel.KINDS }, (_, k) =>
   k === hoppel.HEAVY
     ? { all: 1.06, body: [1.72, 1.12, 1.7] as V3, bib: [1.7, 1.1, 1.72] as V3, scarf: [1.3, 1, 1.3] as V3, head: 1.12, lift: 2.5 * mm }
     : { all: 1, body: [1, 1, 1] as V3, bib: [1, 1, 1] as V3, scarf: [1, 1, 1] as V3, head: 1, lift: 0 },
@@ -110,6 +133,8 @@ export const EARS: [V3, V3][] = [
   [[0, 0, 0], [0, 0, 0]],
   [[5 * mm, 0, 0.3], [5 * mm, 0, -0.3]],
   [[0, 0, 0.75], [0, 0, -0.1]],
+  [[4 * mm, -0.12, 0.42], [4 * mm, -0.12, -0.42]],
+  [[3 * mm, 0, 0.62], [3 * mm, 0, -0.62]],
 ];
 
 /** worn on the head, round the head's joint */
@@ -134,6 +159,25 @@ function headParts(skill: number, used: boolean, eyes: V3): Part[] {
       { g: G.strap, m: M.dark, at: [0, 12, -0.7], turn: [Math.PI / 2 - 0.05, 0.2, 0], size: [1.02, 1, 1] },
       { g: G.plaster, m: M.plaster, at: [-7, 16.5, 7.1], turn: [-0.617, -0.456, 0.6] },
       { g: G.plaster, m: M.plaster, at: [-7, 16.5, 7.1], turn: [-0.617, -0.456, -0.6] },
+    ];
+  if (skill === hoppel.TRAPPER)
+    return [
+      { g: G.hatBrim, m: M.felt, at: [0, 16.4, -0.6], turn: [-0.12, 0, 0] },
+      { g: G.hatBand, m: M.strap, at: [0, 18.2, -0.9], turn: [-0.12, 0, 0] },
+      { g: G.crown, m: M.felt, at: [0, 22.6, -1.4], turn: [-0.12, 0, 0] },
+      { g: G.hatTop, m: M.felt, at: [0, 27.6, -2], turn: [-0.12, 0, 0], size: [1, 0.42, 1] },
+      { g: G.feather, m: M.feather, at: [10.8, 25, 3.4], turn: [0.1, 0.9, -0.42] },
+    ];
+  if (skill === hoppel.TURNER)
+    return [
+      { g: G.dome, m: M.cap, at: [0, 15.4, -1], turn: [-0.14, 0, 0], size: [0.98, 0.8, 0.98] },
+      { g: G.capRim, m: M.scale, at: [0, 15.8, -1], turn: [Math.PI / 2 - 0.14, 0, 0] },
+      // the scales of an acorn's cup, row by row
+      ...[[0.42, 11], [0.78, 8], [1.12, 5]].flatMap(([up, n], row) => Array.from({ length: n! }, (_, i): Part => {
+        const a = ((i + row / 2) / n!) * Math.PI * 2, r = 14.2 * Math.cos(up!);
+        return { g: G.knob, m: M.scale, at: [Math.sin(a) * r, 15.6 + 11.4 * Math.sin(up!), Math.cos(a) * r - 1 - 1.6 * Math.sin(up!)], size: [1.35, 0.9, 1.35] };
+      })),
+      { g: G.stem, m: M.strap, at: [0.8, 29.5, -2.8], turn: [0, 0, -0.25] },
     ];
   return [];
 }
@@ -172,9 +216,41 @@ function bodyParts(skill: number, used: boolean, fur: string): { at: V3; turn: V
         { g: G.tip, m: M.steel, at: [0, 30, 0], turn: [Math.PI / 2, Math.PI, 0] },
       ],
     };
+  if (skill === hoppel.TRAPPER && !used)
+    return {
+      // the open trap in front of the belly, held with both paws
+      at: [0, 13.8, 14.8],
+      turn: [-0.1, 0, 0],
+      parts: [
+        { g: G.jaw, m: M.iron, size: [0.84, 0.84, 1.15] },
+        { g: G.holdL, m: furMat(fur), size: 0.98 },
+        { g: G.holdR, m: furMat(fur), size: 0.98 },
+        { g: G.fist, m: furMat(fur), at: [-8, 0.4, 0.8], size: 0.66 },
+        { g: G.fist, m: furMat(fur), at: [8, 0.4, 0.8], size: 0.66 },
+        { g: G.plate, m: M.carrot, at: [0, 0, -0.4], turn: [Math.PI / 2, 0, 0] },
+        ...Array.from({ length: 12 }, (_, i): Part => {
+          const a = ((i + 0.5) / 12) * Math.PI * 2;
+          return { g: G.tooth, m: M.steel, at: [Math.cos(a) * 8.4, Math.sin(a) * 8.4, 0.6], turn: [0, 0, a - Math.PI / 2], size: [1.15, 1.1, 0.8] };
+        }),
+      ],
+    };
+  if (skill === hoppel.TURNER)
+    return {
+      // the key he turns with, across the back
+      at: [0, 19, -13.7],
+      turn: [0, 0, 0.85],
+      parts: [
+        { g: G.stick, m: M.gold, at: [0, 4, 0], size: [1.5, 1, 1.5] },
+        { g: G.keyRing, m: M.gold, at: [-4.8, 24, 0] },
+        { g: G.keyRing, m: M.gold, at: [4.8, 24, 0] },
+        { g: G.bar, m: M.gold, at: [0, -7, 0], size: [0.5, 2.6, 1.6] },
+      ],
+    };
   return null;
 }
 
+/** who carries something on the back wears the strap */
+const strapped = (skill: number) => skill === hoppel.DIGGER || skill === hoppel.TURNER;
 const STRAP: Part[] = [
   { g: G.sling, m: M.strap, at: [0, 19, 0] },
   { g: G.buckle, m: M.band, at: [0.5, 19.5, 13.6], turn: [0, 0, -0.8] },
@@ -194,7 +270,7 @@ export function BodyGear({ skill, used, fur }: { skill: number; used: boolean; f
         <group position={metres(b.at)} rotation={b.turn}>
           <Parts list={b.parts} />
         </group>
-        {skill === hoppel.DIGGER && <Parts list={STRAP} />}
+        {strapped(skill) && <Parts list={STRAP} />}
       </>
     )
   );
@@ -220,7 +296,27 @@ export function gearOf(skill: number, eyes: V3, fur: string): { head: THREE.Grou
     back.position.set(...metres(b.at));
     back.rotation.set(...b.turn);
     body.add(fill(back, b.parts));
-    if (skill === hoppel.DIGGER) fill(body, STRAP);
+    if (strapped(skill)) fill(body, STRAP);
   }
   return { head: fill(new THREE.Group(), headParts(skill, false, eyes)), body };
 }
+
+/** the trap lying on a space, in metres: a plate to step on and two jaws, each half a ring with teeth standing up */
+const TRAP_R = 17.5 * mm;
+const half = new THREE.TorusGeometry(TRAP_R, 1.5 * mm, 6, 18, Math.PI).rotateX(-Math.PI / 2);
+const teeth = mergeGeometries(
+  Array.from({ length: 7 }, (_, i) => {
+    const a = ((i + 0.5) / 7) * Math.PI;
+    return new THREE.ConeGeometry(2.4 * mm, 9 * mm, 5).translate(Math.cos(a) * TRAP_R, 5 * mm, -Math.sin(a) * TRAP_R);
+  }),
+)!;
+export const TRAP = {
+  jaw: half,
+  teeth,
+  plate: new THREE.CylinderGeometry(9 * mm, 9.6 * mm, 2 * mm, 20),
+  // the two hinges, outside the ring
+  spring: mergeGeometries([-1, 1].map((s) => new THREE.BoxGeometry(7 * mm, 2.4 * mm, 5 * mm).translate(s * (TRAP_R + 2.5 * mm), 0, 0)))!,
+  iron: M.iron,
+  steel: M.steel,
+  orange: M.carrot,
+};

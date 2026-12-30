@@ -23,8 +23,7 @@ const TILE =
   'relative rounded-[18px] [border:2px_solid_var(--hp-bark)] [background:#fff8e8] [color:#4a2611] [box-shadow:0_4px_0_var(--hp-bark-2)] text-left';
 const PRESS = 'cursor-pointer [transition:translate_0.18s_cubic-bezier(0.23,_1,_0.32,_1),_background_0.15s] hover:[translate:0_-3px] active:[translate:0_1px]';
 
-function Frame({ card, title, children }: { card: hoppel.HpCard; title: string; children: ReactNode }) {
-  const help = cardHelp(card);
+function Frame({ card, title, children, help = card ? cardHelp(card) : '' }: { card: hoppel.HpCard | null; title: string; children: ReactNode; help?: string }) {
   return (
     <motion.section
       className="hp-pick absolute z-[41] left-[50%] [bottom:calc(var(--safe-b)_+_12px)] [translate:-50%_0] w-max max-w-[calc(100vw_-_20px)] max-h-[46dvh] overflow-auto p-[10px_14px_15px] rounded-[26px] [border:3px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_#fce8c3,_#f0c98a)] [color:#4a2611] [box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_22px_36px_-18px_rgba(40,_20,_5,_0.85)]"
@@ -35,7 +34,11 @@ function Frame({ card, title, children }: { card: hoppel.HpCard; title: string; 
       transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}
     >
       <header className="flex items-center justify-center gap-[12px] m-[0_0_10px]">
-        <motion.img src={cardUrl(card)} alt={cardTitle(card)} className="w-[44px] rounded-[6px] [border:2px_solid_#fffaf1] [box-shadow:0_3px_0_var(--hp-bark-2)]" initial={{ rotate: -14, scale: 0.8 }} animate={{ rotate: -5, scale: 1 }} transition={SPRING} />
+        {card ? (
+          <motion.img src={cardUrl(card)} alt={cardTitle(card)} className="w-[44px] rounded-[6px] [border:2px_solid_#fffaf1] [box-shadow:0_3px_0_var(--hp-bark-2)]" initial={{ rotate: -14, scale: 0.8 }} animate={{ rotate: -5, scale: 1 }} transition={SPRING} />
+        ) : (
+          <RabbitFace skill={hoppel.TRAPPER} size={52} />
+        )}
         <span className="grid max-w-[520px]">
           <b className="[font:900_20px/1.2_system-ui,_sans-serif]">{title}</b>
           {help && <span className="[font:600_13px/1.35_system-ui,_sans-serif] [color:#7a4522]">{help}</span>}
@@ -70,6 +73,24 @@ function Grass() {
     <svg viewBox="0 0 24 21" width="24" height="21" aria-hidden>
       <path d="M2 20C4 14 3 10 1 7c4 2 6 6 6 9 0-6 1-11 5-15-1 5 0 10 1 14 1-4 3-8 8-10-2 4-2 9 1 15Z" fill="#5fa657" stroke="#2f6a26" strokeWidth="1.4" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+/** the trapper: behind him, under him or in front of him */
+export function HpTrap({ options, onPick, onAim, onCancel }: { options: Option[]; onPick: (o: Option) => void; onAim: (o: Option | null) => void; onCancel: () => void }) {
+  return (
+    <Frame card={null} title="Wohin mit der Falle?" help="Nur du siehst, wo sie liegt. Wer darauf landet, muss 3 Felder zurück. Deine Hasen löst sie nicht aus.">
+      <div className="flex items-center justify-center gap-[9px]">
+        {options.map((o, i) => (
+          <span key={o.space} className="flex w-[104px]">
+            <Target o={o} n={i + 1} onPick={onPick} onAim={onAim} />
+          </span>
+        ))}
+        <button type="button" className="hp-pill !h-[44px] ml-[6px]" onClick={onCancel}>
+          Doch nicht
+        </button>
+      </div>
+    </Frame>
   );
 }
 
@@ -115,6 +136,7 @@ export function HpPick(p: PickProps) {
           const mine = options.filter((o) => o.rabbit === r);
           if (!mine.length) return null;
           const spent = !!me.used[r];
+          const kind = me.team[r]!;
           const key = `${me.id}:${r}`;
           return (
             <motion.div
@@ -123,18 +145,18 @@ export function HpPick(p: PickProps) {
               data-on={p.picked === key || undefined}
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0, transition: { delay: 0.06 + r * 0.05 } }}
-              title={SKILLS[r]!.text}
+              title={SKILLS[kind]!.text}
             >
               <div className="flex items-center gap-[8px] mb-[8px]">
                 <span className="relative grid [place-items:center] flex-none size-[44px] rounded-[50%] [box-shadow:inset_0_-3px_0_rgba(0,_0,_0,_0.15)]" style={{ background: `color-mix(in srgb, ${me.color} 55%, #fff4dc)` }}>
-                  <RabbitFace skill={r} size={38} spent={spent} />
+                  <RabbitFace skill={kind} size={38} spent={spent} />
                   {HAS_KEYS && <kbd className={`${KEY} absolute -right-[4px] -bottom-[4px]`}>{r + 1}</kbd>}
                 </span>
                 <span className="grid min-w-0">
-                  <b className="truncate [font:900_16px/1.2_system-ui,_sans-serif]">{SKILLS[r]!.name}</b>
+                  <b className="truncate [font:900_16px/1.2_system-ui,_sans-serif]">{SKILLS[kind]!.name}</b>
                   <small className="truncate [font:700_12px/1.3_system-ui,_sans-serif] [color:#9a4f24]">
                     {where(pos)}
-                    {once(r) && spent && ' · Trick weg'}
+                    {once(kind) && spent && ' · Trick weg'}
                   </small>
                 </span>
               </div>
@@ -181,10 +203,10 @@ function Push({ card, players, me, options, picked, onPicked, onPick, onAim }: P
                       onClick={() => onPicked(picked === key ? null : key)}
                       onPointerEnter={() => onAim({ ...options[0]!, player: pl.id, rabbit: r, space: pos, danger: false })}
                       onPointerLeave={() => onAim(null)}
-                      title={`${SKILLS[r]!.name} (${pl.name})`}
+                      title={`${SKILLS[pl.team[r]!]!.name} (${pl.name})`}
                     >
                       <span className="grid [place-items:center] size-[38px] rounded-[50%]" style={{ background: `color-mix(in srgb, ${pl.color} 60%, #fff4dc)` }}>
-                        <RabbitFace skill={r} size={32} spent={!!pl.used[r]} />
+                        <RabbitFace skill={pl.team[r]!} size={32} spent={!!pl.used[r]} />
                       </span>
                       <small className="mt-[3px] whitespace-nowrap [font:800_11px/1.2_system-ui,_sans-serif] [color:#9a4f24]">Feld {pos}</small>
                     </button>
