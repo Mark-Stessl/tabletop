@@ -63,6 +63,7 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🔴 Der Dicke hält seine Karotte in der Faust, der Buddler trägt einen richtigen Gurt mit Schnalle <sub>v1.71.43</sub>
 - 🔴 Der Gurt vom Buddler liegt am Körper an, der Dicke hält seine Karotte in den Pfoten <sub>v1.71.42</sub>
 - 🔴 Der Buddler trägt seine Schaufel am Gurt auf dem Rücken. <sub>v1.71.38</sub>
 - 🟢 Das Siegerpodium gibt es jetzt auch beim Bachlauf, und die Bilder zeigen die neuen Hasen. <sub>v1.71.37</sub>
