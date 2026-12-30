@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.43` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Dicke hält seine Karotte in der Faust, der Buddler trägt einen richtigen Gurt mit Schnalle
+
+
 - `v1.71.42` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Gurt vom Buddler liegt am Körper an, der Dicke hält seine Karotte in den Pfoten
 
 - `v1.71.41` · 2026-12-30 · Orakel: 🔴 **Fix** · Größeres Namensschild mit größerem ✕ in der Lobby

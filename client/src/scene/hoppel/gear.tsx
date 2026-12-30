@@ -25,7 +25,7 @@ const M = {
   lamp: new THREE.MeshBasicMaterial({ color: '#fff8c8', toneMapped: false }),
   off: mat('#5b5648'),
 };
-/** the strap lies tight on the body: its way round, [along the shovel, front] in millimetres from the middle of the body */
+/** the strap lies tight on the body: its way round, [towards the shoulder, front] in millimetres from the middle of the body */
 const SLING = [[-12.6, 3], [-12.3, -4], [-9.3, -8], [-6.6, -9.6], [-2.8, -11], [2.4, -11.4], [5.6, -9.6], [8.4, -7.2], [10.8, -3.6], [11.7, 0], [10.9, 3.9], [8.7, 7.1], [6.5, 9.4], [3.2, 11.9], [0, 13], [-4.3, 12.3], [-9, 10.6], [-11.8, 7.5]];
 /** fur like the rabbit's own: unlit, with the shade painted on */
 function furry(g: THREE.BufferGeometry) {
@@ -47,7 +47,24 @@ function arm(from: V3, to: V3) {
   const g = new THREE.CylinderGeometry(3.7 * mm, 4.8 * mm, d.length() * mm, 9).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
   return furry(g.translate(...(a.add(b).multiplyScalar(mm / 2).toArray() as V3)));
 }
-const PAWS: V3[] = [[-7.4, 18.6, 27.6], [6.4, 15.2, 27.6]];
+/** a flat leather band along the strap's way, over the shoulder the shovel does not use */
+function band(half: number, thick: number) {
+  const lean = 0.8, up = new THREE.Vector3(Math.sin(lean), Math.cos(lean), 0), side = new THREE.Vector3(Math.cos(lean), -Math.sin(lean), 0);
+  const way = new THREE.CatmullRomCurve3(SLING.map(([s, z]) => up.clone().multiplyScalar(s!).setZ(z!)), true, 'centripetal').getSpacedPoints(64);
+  const pos: number[] = [], idx: number[] = [];
+  way.forEach((p, i) => {
+    const out = new THREE.Vector3(p.x, p.y, p.z).normalize();
+    for (const [w, o] of [[-1, 0], [-1, 1], [1, 1], [1, 0]]) pos.push(...p.clone().addScaledVector(side, w! * half).addScaledVector(out, o! * thick).multiplyScalar(mm).toArray());
+    if (i) for (let k = 0; k < 4; k++) { const a = (i - 1) * 4 + k, b = (i - 1) * 4 + ((k + 1) % 4); idx.push(a, b, a + 4, b, b + 4, a + 4); }
+  });
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const flat = g.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+/** heavy's fist round the carrot */
+const FIST: V3 = [14.5, 16.5, 23.5];
 const bolt = new THREE.Shape([[1, 5], [-2.6, -0.6], [-0.3, -0.6], [-1.2, -5], [2.6, 0.9], [0.3, 0.9]].map(([x, y]) => new THREE.Vector2(x! * mm, y! * mm)));
 const G = {
   band: new THREE.TorusGeometry(12.1 * mm, 1.2 * mm, 8, 32),
@@ -60,16 +77,15 @@ const G = {
   brim: new THREE.CylinderGeometry(17 * mm, 17 * mm, 1.3 * mm, 28),
   socket: new THREE.CylinderGeometry(3.6 * mm, 3.6 * mm, 4 * mm, 16),
   lamp: new THREE.SphereGeometry(3 * mm, 12, 8),
-  stick: new THREE.CylinderGeometry(1.1 * mm, 1.1 * mm, 38 * mm, 8),
+  stick: new THREE.CylinderGeometry(1.1 * mm, 1.1 * mm, 30 * mm, 8),
   blade: new THREE.BoxGeometry(10 * mm, 12 * mm, 1.6 * mm),
   tip: new THREE.CylinderGeometry(5 * mm, 5 * mm, 1.6 * mm, 16, 1, false, -Math.PI / 2, Math.PI),
   patch: new THREE.SphereGeometry(3.7 * mm, 16, 10),
   strap: new THREE.TorusGeometry(13 * mm, 0.6 * mm, 6, 32),
-  sling: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(SLING.map(([s, z]) => new THREE.Vector3(0, s! * mm, (z! + 13.7) * mm)), true, 'centripetal'), 72, 0.9 * mm, 6, true),
-  knot: new THREE.TorusGeometry(1.4 * mm, 0.7 * mm, 6, 14),
-  paw: furry(new THREE.IcosahedronGeometry(4.9 * mm, 1).scale(0.92, 1.05, 0.9)),
-  armL: arm([-16, 19, 15], PAWS[0]!),
-  armR: arm([16, 18.5, 15], PAWS[1]!),
+  sling: band(1.5, 0.9),
+  buckle: new THREE.BoxGeometry(4.6 * mm, 4 * mm, 1 * mm),
+  fist: furry(new THREE.IcosahedronGeometry(5.6 * mm, 1).scale(1, 0.95, 1)),
+  arm: arm([16.5, 18, 14], FIST),
   plaster: new THREE.BoxGeometry(6 * mm, 1.8 * mm, 0.8 * mm),
 };
 
@@ -136,32 +152,33 @@ function carrot(at: V3, tilt: number, size: number): Part[] {
 function bodyParts(skill: number, used: boolean, fur: string): { at: V3; turn: V3; parts: Part[] } | null {
   if (skill === hoppel.HEAVY && !used)
     return {
-      // held across the belly in both paws
       at: [0, 0, 0],
       turn: [0, 0, 0],
       parts: [
-        ...carrot([1.5, 15.6, 25.4], 1.2, 1.45),
-        { g: G.armL, m: furMat(fur) },
-        { g: G.armR, m: furMat(fur) },
-        ...PAWS.map((at): Part => ({ g: G.paw, m: furMat(fur), at })),
+        // upright in one fist, the thick end and the leaves on top
+        ...carrot([FIST[0] + 1.6, FIST[1] + 5, FIST[2] + 0.4], -0.3, 1.15),
+        { g: G.arm, m: furMat(fur) },
+        { g: G.fist, m: furMat(fur), at: FIST },
       ],
     };
   if (skill === hoppel.DIGGER)
     return {
-      // across the back, the blade over the shoulder, on a strap round the chest
+      // across the back, the blade over the shoulder; the strap runs the other way, so the two never look like one stick
       at: [0, 19, -13.7],
       turn: [0, 0, 0.85],
       parts: [
-        { g: G.sling, m: M.strap },
-        { g: G.knot, m: M.strap, at: [0, 7.5, 0], turn: [Math.PI / 2, 0, 0] },
-        { g: G.knot, m: M.strap, at: [0, -8, 0], turn: [Math.PI / 2, 0, 0] },
-        { g: G.stick, m: M.wood },
+                { g: G.stick, m: M.wood, at: [0, 4, 0] },
         { g: G.blade, m: M.steel, at: [0, 24, 0] },
         { g: G.tip, m: M.steel, at: [0, 30, 0], turn: [Math.PI / 2, Math.PI, 0] },
       ],
     };
   return null;
 }
+
+const STRAP: Part[] = [
+  { g: G.sling, m: M.strap, at: [0, 19, 0] },
+  { g: G.buckle, m: M.band, at: [0.5, 19.5, 13.6], turn: [0, 0, -0.8] },
+];
 
 const metres = (v: V3) => v.map((x) => x * mm) as V3;
 const Parts = ({ list }: { list: Part[] }) =>
@@ -173,9 +190,12 @@ export function BodyGear({ skill, used, fur }: { skill: number; used: boolean; f
   const b = bodyParts(skill, used, fur);
   return (
     b && (
-      <group position={metres(b.at)} rotation={b.turn}>
-        <Parts list={b.parts} />
-      </group>
+      <>
+        <group position={metres(b.at)} rotation={b.turn}>
+          <Parts list={b.parts} />
+        </group>
+        {skill === hoppel.DIGGER && <Parts list={STRAP} />}
+      </>
     )
   );
 }
@@ -194,11 +214,13 @@ export function gearOf(skill: number, eyes: V3, fur: string): { head: THREE.Grou
     return to;
   };
   const body = new THREE.Group();
+  const back = new THREE.Group();
   const b = bodyParts(skill, false, fur);
   if (b) {
-    body.position.set(...metres(b.at));
-    body.rotation.set(...b.turn);
-    fill(body, b.parts);
+    back.position.set(...metres(b.at));
+    back.rotation.set(...b.turn);
+    body.add(fill(back, b.parts));
+    if (skill === hoppel.DIGGER) fill(body, STRAP);
   }
   return { head: fill(new THREE.Group(), headParts(skill, false, eyes)), body };
 }
