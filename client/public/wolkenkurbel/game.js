@@ -1,6 +1,13 @@
 // Wolkenkurbel: the floating islands, the pilots and everything that moves on the table.
 // The rules run at the host (packages/shared/src/wolkenkurbel); this only shows what happened.
-window.boot = (T, K, Coat) => {
+window.boot = async (T, K, Coat) => {
+  // The menu starts this page while you still look at the game, so it is built between the frames. Once somebody waits, at once.
+  let since = performance.now();
+  async function breathe() {
+    if (performance.now() - since < 6 || parent.document.querySelector("[data-passage]")) return;
+    await new Promise((r) => (document.hidden ? setTimeout(r, 30) : requestAnimationFrame(() => setTimeout(r))));
+    since = performance.now();
+  }
   // three belongs to the app around this page and only knows the number arrays of that window
   const { Float32Array } = parent;
 const {Vector2, LatheGeometry, Shape, ExtrudeGeometry, WebGLRenderer, PerspectiveCamera, Group, BoxGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Mesh, CylinderGeometry, TorusGeometry, Vector3, CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, BufferAttribute, Scene, HemisphereLight, DirectionalLight, OrthographicCamera, PointLight, MathUtils, PlaneGeometry, BufferGeometry, PointsMaterial, Points, SphereGeometry, TubeGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Quaternion, Raycaster, PCFSoftShadowMap, AdditiveBlending, DoubleSide} = T;
@@ -194,24 +201,31 @@ let RoundedBox = class extends BoxGeometry {
     return a.scale.setScalar(r), a.position.set(t, n, s), i.add(a), a;
   }
   function bake(i) {
+    let job = baking(i);
+    while (!job.next().done);
+  }
+  /** merges what stands still into one shape, a piece at a time */
+  function* baking(i) {
     i.updateWorldMatrix(true, true);
     let e = i.matrixWorld.clone().invert();
     for (let t of [false, true]) {
       let n = [], s = [];
-      if (i.traverse((r) => {
-        if (!r.isMesh || !!r.material.isMeshBasicMaterial !== t || r.material.map) return;
+      i.traverse((r) => { r.isMesh && !!r.material.isMeshBasicMaterial === t && !r.material.map && s.push(r); });
+      for (let r of s) {
         let a = r.geometry.index ? r.geometry.toNonIndexed() : r.geometry.clone();
         a.applyMatrix4(e.clone().multiply(r.matrixWorld)), a.deleteAttribute("uv");
         let o = a.attributes.position.count, l = new Float32Array(o * 3);
         for (let c = 0; c < o; c++) r.material.color.toArray(l, 3 * c);
-        a.setAttribute("color", new BufferAttribute(l, 3)), n.push(a), s.push(r);
-      }), n.length) {
+        a.setAttribute("color", new BufferAttribute(l, 3)), n.push(a);
+        yield;
+      }
+      if (n.length) {
         let r = mergeGeometries(n);
         s.forEach((a) => a.removeFromParent()), mesh(i, r, t ? new MeshBasicMaterial({ vertexColors: true }) : new MeshStandardMaterial({ vertexColors: true, flatShading: true }), 0, 0, 0);
       }
     }
   }
-  function buildWorld() {
+  async function buildWorld() {
     seed = 322;
     let i = new Scene(), e = group(i), t = { scene: i, points: [], tick: [] }, n = Tr === 0, s = Tr === 1, r = Tr === 2, a = _h[Tr][13], o = shine(16764266), l = shine(a), c = _h[Tr][11], h = _h[Tr][12];
     i.add(new HemisphereLight(s ? 12303103 : 14275583, 10910598, s ? 1.04 : 1.41));
@@ -258,7 +272,7 @@ let RoundedBox = class extends BoxGeometry {
       }
       rod(D, GOLD, [0, 0.15, 0], [-0.44 * U, 0.15, -0.34 * U]), rod(D, GOLD, [0, 0.15, 0], [0.26 * U, 0.15, -0.67 * U]), gem(D, o, 0, 0.15, 0, 0.093);
     }
-    function b(_, I) {
+    async function b(_, I) {
       let G = new Float32Array(I * I), U = new Float32Array(65536), D = _.createImageData(I, I);
       for (let V = 0; V < U.length; V++) U[V] = rand() - 0.5;
       function B(V, re) {
@@ -275,6 +289,7 @@ let RoundedBox = class extends BoxGeometry {
         }
       }
       for (let V = 2; V < I - 2; V++) for (let re = 2; re < I - 2; re++) {
+        if (re === 2 && V % 12 === 0) await breathe();
         let Q = V * I + re, J = 0, ne = 0;
         for (let Xe = 4; Xe <= 256; Xe *= 2) J += B(re * Xe / I, V * Xe / I) / Math.pow(Xe, 0.68), ne += B(V * Xe / I, 75 + re * Xe / I) / Math.pow(Xe, 0.68);
         let Ye = MathUtils.clamp(Math.round(V + ne * 24), 1, I - 2) * I + MathUtils.clamp(Math.round(re + J * 27), 1, I - 2), tt = G[Ye];
@@ -284,7 +299,14 @@ let RoundedBox = class extends BoxGeometry {
       }
       _.putImageData(D, 0, 0);
     }
-    let y = Array.from({ length: 5 }, () => new SpriteMaterial({ map: canvasMap(b, 256), transparent: true, depthWrite: false })), C = 0;
+    let y = [], C = 0;
+    while (y.length < 5) {
+      let pen;
+      const map = canvasMap((c) => (pen = c), 256);
+      await b(pen, 256);
+      y.push(new SpriteMaterial({ map, transparent: true, depthWrite: false }));
+      await breathe();
+    }
     t.cloudLayer = new Scene();
     function P(_, I, G, U) {
       let D = new Sprite(y[C % 5]);
@@ -293,20 +315,20 @@ let RoundedBox = class extends BoxGeometry {
     for (let _ = 0; _ < 33; _++) {
       let I = _ * 2.4, G = Math.sqrt(_ / 33);
       P(9 * G * cos(I), -3.1 - rand(), 6 * G * sin(I), 3 + rand() * 1.5);
-    }
+    } await breathe();
     for (let _ = 0; _ < 50; _++) {
       let I = _ * PI / 25, G = 9.35 * Math.sign(cos(I)) * Math.pow(Math.abs(cos(I)), 0.52), U = 6.7 * Math.sign(sin(I)) * Math.pow(Math.abs(sin(I)), 0.52), D = 1.2 + rand() * 1.18;
       P(G, -0.34 - D * 0.69 + Math.max(0, -U * 0.16), U, D);
-    }
+    } await breathe();
     for (let _ = 0; _ < 28; _++) {
       let I = _ % 2 ? 1 : -1;
       P(I * (15 + rand() * 16), -6 - rand() * 9, rand() * 36 - 18, 3 + rand() * 4);
-    }
+    } await breathe();
     let E = new MeshBasicMaterial({ map: glowMap, color: 2508148, transparent: true, opacity: 0.66, depthWrite: false, side: DoubleSide });
     for (let _ = 0; _ < 7; _++) {
       let I = mesh(t.cloudLayer, new PlaneGeometry(10, 12), E, (_ - 3) * 2.5, -0.83, 4.52);
       I.rotation.x = -PI / 2, I.renderOrder = 500;
-    }
+    } await breathe();
     t.banks = y;
     let L = 1;
     function T(_, I, G, U, D) {
@@ -629,7 +651,7 @@ let RoundedBox = class extends BoxGeometry {
         let V = I + B * 1.512, re = G - 3.723 + B % 2 * 0.034;
         B === 0 || B === D * 2 ? (pe(V, U - 0.17, re, B === 0 ? 1.97 : 1.39, 0.563, B === 0 ? _ % 2 : 0), B || w(V, U + 1.259, re + 0.547, 0.342)) : Me(V, U - 0.17, re, _ === 3 ? B + 2 : B + 5);
       }
-    }
+    } await breathe();
     let ie = shine(16764263), De = shine(7733239), me = 1058122;
     function Fe(_, I, G, U, D, B, V) {
       let re = group(_, I, G, U);
@@ -640,7 +662,7 @@ let RoundedBox = class extends BoxGeometry {
       if (_ % 5 === 0) continue;
       let I = t.points[_], G = t.points[_ + 1], U = I.clone().lerp(G, 0.5);
       Fe(e, U.x, U.y - 0.016, U.z, Math.atan2(I.z - G.z, G.x - I.x), 0.137, o);
-    }
+    } await breathe();
     for (let _ = 5; _ < 100; _ += 5) {
       let I = t.points[_], G = t.points[_ + 1], U = G.clone().sub(I), D = Math.atan2(-U.z, U.x);
       if (_ % 25 === 0) {
@@ -668,18 +690,18 @@ let RoundedBox = class extends BoxGeometry {
         let Q = new CatmullRomCurve3(re);
         mesh(e, new TubeGeometry(Q, 27, 0.077, 8, false), DARK, 0, -0.045, 0), mesh(e, new TubeGeometry(Q, 27, 0.039, 8, false), ie, 0, 0.026, 0), Fe(e, I.x + 0.606 * B, V - 0.019, G.z, B === 1 ? PI : 0, 0.235, DARK), Fe(e, I.x + 0.606 * B, V + 0.036, G.z, B === 1 ? PI : 0, 0.19, ie);
       }
-    }
+    } await breathe();
     let ct = group(e, 0, 0.43, 0);
     cylinder(ct, me, 0, -0.55, 0, 1.98, 0.96, 1.58, 64);
-    for (let _ of [1.95, 1.68, 1.24, 0.75]) ring(ct, GOLD, 0, 0, 0, _, 0.051);
+    for (let _ of [1.95, 1.68, 1.24, 0.75]) ring(ct, GOLD, 0, 0, 0, _, 0.051); await breathe();
     for (let _ = 0; _ < 48; _++) {
       let I = group(ct);
       I.rotation.y = _ * PI / 24, box(I, _ % 4 ? COPPER : ie, 0, 0.024, 1.48, _ % 4 ? 0.036 : 0.085, 0.05, _ % 4 ? 0.16 : 0.33), box(I, GOLD, 0, -0.23, 1.99, 0.148, 0.22, 0.28), _ % 4 === 0 && gem(I, De, 0, 0, 1.811, 0.069);
-    }
+    } await breathe();
     for (let _ of [0, 1]) {
       let I = group(i, 0, 0.51 + _ * 0.072, 0);
       box(I, GOLD, 0, 0, _ ? 0.6 : 0.44, 0.086, 0.061, _ ? 1.38 : 1.04), bake(I), t.tick.push((G) => I.rotation.y = 2 + _ * 3 + G * (_ ? 0.24 : 0.036));
-    }
+    } await breathe();
     cylinder(ct, COPPER, 0, 0.24, 0, 0.49, 0.39, 0.69, 32), ring(ct, ie, 0, 0.45, 0, 0.45);
     let R = group(i, 0, 1.67, 0);
     glow(i, 16748602, 0, 1.67, 0, 2.7).material.opacity = 0.42;
@@ -692,12 +714,12 @@ let RoundedBox = class extends BoxGeometry {
         let D = group(I);
         D.rotation.y = U * PI / 16, box(D, U % 4 ? COPPER : ie, 0, 0, G, 0.02, 0.048, U % 4 ? 0.063 : 0.115);
       }
-    }
+    } await breathe();
     for (let _ = 0; _ < 12; _++) {
       let I = group(ct);
       I.rotation.y = _ * PI / 6, cylinder(I, COPPER, 0, 0.11, 1.812, 0.049, 0.18, 0.087), gem(I, o, 0, 0.206, 1.812, 0.048);
-    }
-    bake(R), t.tick.push((_) => R.rotation.y = _ * 0.193);
+    } await breathe();
+    bake(R), t.tick.push((_) => R.rotation.y = _ * 0.193); await breathe();
     {
       let skin = canvasMap((c, S) => {
         let g = c.createLinearGradient(0, 0, 0, S); g.addColorStop(0, "#fff0a0"), g.addColorStop(0.45, "#ffc23c"), g.addColorStop(1, "#f58a1f"), c.fillStyle = g, c.fillRect(0, 0, S, S);
@@ -721,14 +743,14 @@ let RoundedBox = class extends BoxGeometry {
       I.rotation.set(_ * 0.94, _ * 1.35, 0.44);
       let G = group(I), U = group(G, 0, 0, 0.98 + 0.13 * _);
       ve(U, [De, 14243380, 5742549][_], 0, 0, 0, 0.104, 0.104, 0.104), _ === 2 && (ring(U, GOLD, 0, 0, 0, 0.157, 0.018).rotation.z = 0.51), t.tick.push((D) => G.rotation.y = D * (0.96 - _ * 0.213) + _ * 2);
-    }
+    } await breathe();
     for (let _ of [-1, 1]) {
       m(i, _ * 2.35, -0.32, 0, 0.58), m(i, 0, -0.48, _ * 2.45, 0.71);
       let I = S(_ === 1 ? K : se);
       I.scale.setScalar(0.78), t.tick.push((G) => I.position.set(_ * 10.68, 0.78 + 0.3 * sin(G + _), -0.15));
-    }
+    } await breathe();
     ut(0.11, 2.62, -10.29, 0.89, H);
-    for (let _ of y) _.color.set(5853831);
+    for (let _ of y) _.color.set(5853831); await breathe();
     for (let _ = 0; _ < 4; _++) {
       let I = group(i);
       for (let G = 0; G < 31; G++) {
@@ -736,14 +758,14 @@ let RoundedBox = class extends BoxGeometry {
         Math.abs(U) > 2 && Math.abs(D) > 1.65 && Math.abs(U) < 9.36 && Math.abs(D) < 8.05 || gem(I, _ % 2 ? De : ie, U, rand() * 1.48, D, 0.019 + rand() * 0.026);
       }
       bake(I), t.tick.push((G) => I.position.y = 0.17 * sin(G * 0.71 + _));
-    }
+    } await breathe();
     let v = group(i);
     v.visible = false, t.guide = v;
     for (let _ = 1; _ < 100; _++) {
       let I = t.points[_], G = t.points[_ + 1], U = G.clone().sub(I);
       _ % 5 !== 0 && Fe(v, I.x + U.x * 0.5, I.y + 0.081, I.z, U.x > 0 ? 0 : PI, 0.22, De);
-    }
-    bake(v), t.points[0] = t.points[1].clone().add(vec(0, 0, -1.37));
+    } await breathe();
+    bake(v), t.points[0] = t.points[1].clone().add(vec(0, 0, -1.37)); await breathe();
     let q = [t.points[0].clone()];
     for (let _ = 1; _ <= 100; _++) {
       let I = t.points[_], G = t.points[_ + 1];
@@ -755,7 +777,7 @@ let RoundedBox = class extends BoxGeometry {
           B.x += 0.853 * U * sin(D * PI / 8), q.push(B);
         }
       } else _ % 25 === 0 && q.push(I.clone().lerp(G, 0.22), I.clone().lerp(G, 0.78));
-    }
+    } await breathe();
     let j = new CatmullRomCurve3(q);
     j.arcLengthDivisions = 3500;
     let le = j.getLength(), te = group(v), Ke = new MeshBasicMaterial({ color: 12582908, transparent: true });
@@ -919,7 +941,7 @@ let RoundedBox = class extends BoxGeometry {
       let I = new PlaneGeometry(N[_], Y[_]), G = I.attributes.uv;
       for (let U = 0; U < 4; U++) G.setXY(U, (G.getX(U) + (_ - 1) % 10) / 10, (G.getY(U) + 9 - Math.floor((_ - 1) / 10)) / 10);
       I.rotateX(-PI / 2), I.translate(...t.points[_].toArray()), at.push(I);
-    }
+    } await breathe();
     t.board = mesh(i, mergeGeometries(at), new MeshBasicMaterial({ map: He, alphaTest: 0.5 }), 0, 0, 0);
     let nt = 16770731, Ce = 1325131;
     function ft(_, I) {
@@ -953,9 +975,9 @@ let RoundedBox = class extends BoxGeometry {
     function paper(parent, y, k) { let g = group(parent, 0.014 * sin(k * 2.3), y, 0.012 * sin(k * 4.1)); g.rotation.y = 0.02 * sin(k * 7.1); mesh(g, white, k % 2 ? 16775154 : 15656914, 0, 0, 0), mesh(g, blue, 1450072, 0, 0.026, 0); return g; }
     let fe = group(i, -5.84, 0, 0);
     fe.rotation.y = 0.071;
-    for (let _ = 0; _ < 13; _++) paper(fe, 0.016 + 0.0335 * _, _);
-    bake(fe);
-    let rear = document.createElement("canvas"); rear.width = 512, rear.height = 768;
+    for (let _ = 0; _ < 13; _++) paper(fe, 0.016 + 0.0335 * _, _); await breathe();
+    bake(fe); await breathe();
+    let rearUrl, rear = document.createElement("canvas"); rear.width = 512, rear.height = 768;
     let rearMap = new CanvasTexture(rear); rearMap.colorSpace = SRGBColorSpace, rearMap.anisotropy = 8;
     t.top = Ie(fe, 1.26, 1.798, rearMap, 0.467);
     // the top card lights up at its edge while a card is waiting to be drawn
@@ -965,7 +987,7 @@ let RoundedBox = class extends BoxGeometry {
     }, 512);
     let edge = mesh(t.top, new PlaneGeometry(2.5, 3.04), new MeshBasicMaterial({ map: edgeMap, transparent: true, depthWrite: false, opacity: 0 }), 0, 0, 0.012), lit = 0, litAt = 0;
     edge.renderOrder = 5, t.wait = false;
-    t.setBack = (n) => { window.wkCards.back(rear.getContext("2d"), n), rearMap.needsUpdate = true, document.documentElement.style.setProperty("--rueck", "url(" + rear.toDataURL() + ")"); };
+    t.setBack = (n) => { window.wkCards.back(rear.getContext("2d", { willReadFrequently: true }), n), rearMap.needsUpdate = true, rear.toBlob((file) => { let old = rearUrl; rearUrl = URL.createObjectURL(file), document.documentElement.style.setProperty("--rueck", "url(" + rearUrl + ")"), old && URL.revokeObjectURL(old); }); };
     t.setBack(1);
     let We = group(i, -4.22, 0, 0);
     We.rotation.y = -0.065;
@@ -973,7 +995,7 @@ let RoundedBox = class extends BoxGeometry {
     for (let _ = 0; _ < 12; _++) {
       let I = paper(We, 0.02 + 0.033 * _, _ + 3);
       I.visible = false, _e.push(I);
-    }
+    } await breathe();
     let ce = canvasMap((_, I) => {
       _.scale(I / 256, I / 384), _.fillStyle = "#192342", _.fillRect(0, 0, 256, 384), _.strokeStyle = "#c39857", _.setLineDash([12, 8]), _.lineWidth = 5, _.strokeRect(7, 7, 242, 370), _.textAlign = "center", _.fillStyle = "#ffd98d", _.textBaseline = "middle", _.font = "bold 46px Georgia", _.fillText("Ablage", 128, 194);
     }, 256), qe = /* @__PURE__ */ new Map();
@@ -1069,7 +1091,10 @@ let RoundedBox = class extends BoxGeometry {
       let beat = calm ? 1 : 0.5 + 0.5 * sin(_ * 4.2);
       edge.visible = lit > 0.01, edge.material.opacity = lit * (0.6 + 0.4 * beat);
       t.top.position.y = 0.467 + Math.max(0, 1 - (_ - (t.bump ?? -20)) * 2) * 0.24 + lit * (0.14 + 0.12 * beat);
-    }), t.air = S(13846311), t.air.visible = false, t.air.scale.setScalar(0.66), bake(e), renderer.shadowMap.enabled = false; return t;
+    }), t.air = S(13846311), t.air.visible = false, t.air.scale.setScalar(0.66);
+    for (let _ of baking(e)) await breathe();
+    renderer.shadowMap.enabled = false;
+    return t;
   }
   var { rides, CARD, liftFrom } = K;
   // the numbers the board painter knows the fields by
@@ -1086,7 +1111,8 @@ let RoundedBox = class extends BoxGeometry {
   var mine = () => current === me;
   var canAct = () => !!shownView && !busy && !sentTimer && !over && !ask && mine();
   var pause = (ms) => new Promise((done) => setTimeout(done, ms));
-  world = buildWorld();
+  world = await buildWorld();
+  await breathe();
   function resize() {
     let i = skyPen, e = sky.width = innerWidth, t = sky.height = innerHeight, n = i.createLinearGradient(0, 0, 0, t);
     ["#050d28", "#142356", "#493771", "#583e73", "#101c42"].forEach((s, r) => n.addColorStop(r / 4, s)), i.fillStyle = n, i.fillRect(0, 0, e, t), seed = 391;

@@ -17,9 +17,10 @@ import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
 import { LazyBackdrop, type BackdropKind } from './ui/LazyScene';
 import { BackdropBoard, useIdleMount, warmStills } from './ui/BackdropBoard';
-import type { GameId } from '@tabletop/shared';
+import { LOW_POWER } from './scene/quality';
+import { krone, SG_COLORS, stadtgold, type GameId, type RoomInfo, type SgSeat } from '@tabletop/shared';
 import { ConnectionBanner } from './ui/ConnectionBanner';
-import { SgLobby } from './ui/stadtgold/SgLobby';
+import { loadStage, SgLobby } from './ui/stadtgold/SgLobby';
 import { SgGame } from './ui/stadtgold/SgGame';
 
 import { FbLobby } from './ui/farbblitz/FbLobby';
@@ -104,6 +105,13 @@ const roomMotion = {
 
 /** under the menu while the window opens */
 const CUT = { initial: false, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, transition: { duration: 0 } } } as const;
+
+/** what the Stadtgold lobby shows itself while nobody is in a room yet */
+const SG_WAITING = {
+  room: { code: '', hostId: 'me', game: 'stadtgold' } as RoomInfo,
+  seats: [{ id: 'me', name: '', color: SG_COLORS[0]!, token: null, connected: true }] as SgSeat[],
+  settings: stadtgold.defaultSettings(),
+};
 
 /** 3D backdrops kept alive at once (each is a WebGL context): fewer on phones */
 const MAX_BACKDROPS = typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches ? 2 : 4;
@@ -225,9 +233,30 @@ export function App() {
   const desk = veiled ? CUT : deskMotion;
   const room = veiled ? CUT : roomMotion;
   const failed = !r.pending && real === 'landing';
-  const there = passage?.into ? real !== 'landing' && (real !== 'krone' && real !== 'wolkenkurbel' ? true : pageUp) : true;
+  // these say themselves when there is something to see
+  const slowPage = real === 'krone' || real === 'wolkenkurbel' || real === 'sgLobby';
+  const there = passage?.into ? real !== 'landing' && (!slowPage || pageUp) : true;
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
+  /** the game whose page is got ready behind the menu; `visit` gives every room a fresh one */
+  const [early, setEarly] = useState<GameId | null>(null);
+  const [visit, setVisit] = useState(0);
+  const inside = real === 'krone' || real === 'wolkenkurbel';
+  useEffect(() => {
+    if (!inside) return;
+    return () => {
+      setEarly(null);
+      setVisit((n) => n + 1);
+    };
+  }, [inside]);
+  useEffect(() => {
+    if (LOW_POWER || real !== 'landing' || veiled || early === landingGame) return;
+    const id = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => {
+      setEarly(landingGame);
+      if (landingGame === 'stadtgold') void loadStage();
+    }), 700);
+    return () => clearTimeout(id);
+  }, [real, veiled, early, landingGame]);
   const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'krone' && screen !== 'wolkenkurbel' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
@@ -255,6 +284,8 @@ export function App() {
     }, 750);
     return () => clearTimeout(id);
   }, [kind, showBackdrop, mounted, veiled]);
+  // the menu covers it: painted beforehand, the picture of the lobby costs nothing when the window opens
+  const laidOut = screen === 'landing' && early === landingGame;
   const board3d = mounted.includes(kind) && ready3d.includes(kind);
   const leaveFor = (to: Invitation | null) => {
     setInvite(to?.code ?? null);
@@ -309,9 +340,9 @@ export function App() {
     <Veiled.Provider value={veiled}>
     <MotionConfig reducedMotion={veiled ? 'always' : 'user'}>
       <div className={`app relative min-h-[100dvh] [isolation:isolate] ${ACCENT[screen.slice(0, 2)] ?? ACCENT.me}`} data-screen={screen}>
-        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} style={veiled ? { transition: 'none' } : undefined} data-3d={board3d || undefined} aria-hidden>
+        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || laidOut || undefined} style={veiled ? { transition: 'none' } : undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board absolute [inset:-4%] [filter:brightness(0.72)] [transform:scale(1.04)]">
-            {showBackdrop && <BackdropBoard kind={kind} animal={r.cr?.animal} map={kind === 'mensch' ? (r.state?.harbour ? 'harbour' : 'sea') : r.hp?.map} />}
+            {(showBackdrop || laidOut) && <BackdropBoard kind={kind} animal={r.cr?.animal} map={kind === 'mensch' ? (r.state?.harbour ? 'harbour' : 'sea') : r.hp?.map} />}
             {showBackdrop &&
               idle &&
               mounted.map((k) => (
@@ -332,6 +363,13 @@ export function App() {
         </div>
 
         <Holding.Provider value={!!loading?.length}>
+        {/* these two are pages of their own: the menu gets them ready while you look at the game, and the room moves in */}
+        {(screen === 'krone' || (screen === 'landing' && early === 'krone')) && (
+          <KrScreen key={'krone' + visit} room={r.kr ? r.room : null} seats={r.kr?.seats ?? []} game={r.kr?.game ?? null} lands={r.kr?.lands ?? krone.classic} conquest={!!r.kr?.conquest} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLands={r.krLands} onMode={r.krMode} onAction={r.krAction} onFaction={r.krFaction} onPace={r.krPace} onLeave={leave} />
+        )}
+        {(screen === 'wolkenkurbel' || (screen === 'landing' && early === 'wolkenkurbel')) && (
+          <WkScreen key={'wolkenkurbel' + visit} room={r.wk ? r.room : null} seats={r.wk?.seats ?? []} game={r.wk?.game ?? null} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onFigure={r.wkFigure} onAction={r.wkAction} onLeave={leave} />
+        )}
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
             <motion.div key="restoring" className="screen center" {...screenMotion}>
@@ -379,13 +417,14 @@ export function App() {
               />
             </motion.div>
           )}
-          {screen === 'sgLobby' && r.room && r.sg && (
-            <motion.div key="sg-lobby" className="screen" {...room}>
+          {/* its stage is a 3D picture: it stands ready behind the menu too */}
+          {((screen === 'sgLobby' && r.room && r.sg) || (screen === 'landing' && early === 'stadtgold')) && (
+            <motion.div key="sg-lobby" className="screen" {...room} inert={!r.sg} style={r.sg ? undefined : { position: 'fixed', inset: 0, overflow: 'hidden', visibility: 'hidden' }}>
               <SgLobby
-                room={r.room}
-                seats={r.sg.seats}
-                settings={r.sg.settings}
-                playerId={r.playerId}
+                room={r.sg && r.room ? r.room : SG_WAITING.room}
+                seats={r.sg?.seats ?? SG_WAITING.seats}
+                settings={r.sg?.settings ?? SG_WAITING.settings}
+                playerId={r.sg ? r.playerId : 'me'}
                 isHost={r.isHost}
                 hostTab={r.hostTab}
                 onPickToken={r.sgPickToken}
@@ -524,12 +563,6 @@ export function App() {
             <motion.div key="se-game" className="screen screen--game" {...screenMotion}>
               <SeGame room={r.room} se={{ ...r.se, game: r.se.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.seAction} onAgain={r.start} onLeave={leave} />
             </motion.div>
-          )}
-          {screen === 'krone' && r.room && r.kr && (
-            <KrScreen key={r.room.code} room={r.room} seats={r.kr.seats} game={r.kr.game} lands={r.kr.lands} conquest={r.kr.conquest} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLands={r.krLands} onMode={r.krMode} onAction={r.krAction} onFaction={r.krFaction} onPace={r.krPace} onLeave={leave} />
-          )}
-          {screen === 'wolkenkurbel' && r.room && r.wk && (
-            <WkScreen key={r.room.code} room={r.room} seats={r.wk.seats} game={r.wk.game} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onFigure={r.wkFigure} onAction={r.wkAction} onLeave={leave} />
           )}
           {screen === 'donnerbalken' && r.room && r.db && (
             // no blur or scale: the table's frame fills the window

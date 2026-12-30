@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.31` · 2026-12-30 · Alle: 🟢 **Neu** · Alle Spiele öffnen sich fast sofort. Die Lobby steht schon bereit, während du das Spiel im Menü ansiehst, und das Fenster geht schneller auf und zu
+
+
 - `v1.71.30` · 2026-12-29 · Alle: 🔴 **Fix** · Das Fenster in Spielform öffnet sich ruhiger
 
 - `v1.71.29` · 2026-12-29 · Stadtgold: 🔴 **Fix** · Die Lobby hängt nicht mehr, während das Spielbrett im Hintergrund geladen wird

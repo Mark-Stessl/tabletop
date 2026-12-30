@@ -80,7 +80,7 @@ window.wkStartUi = () => {
     const n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); n.buffer = all[i]; n.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = v; f.type = 'lowpass'; f.frequency.value = v < 1 ? 2600 + 13000 * v : 18000; n.connect(f).connect(g).connect(fx); n.start(t);
   };
   // worked out once in silence, so that the first roll is as quick as the others
-  setTimeout(function early() { if (parent.document.querySelector('[data-passage]')) return setTimeout(early, 300); const f = wkWurf.throwTo([0, 1, 0], wkWurf.lying([5.36, 0.634, 0], [0, 0, 0, 1])); if (f) wkWurf.paint(f.hits, wkWurf.style.board, 48000); }, 900);
+  setTimeout(function early() { if (parent.document.querySelector('[data-passage]')) return setTimeout(early, 300); const f = wkWurf.throwTo([0, 1, 0], wkWurf.lying([5.36, 0.634, 0], [0, 0, 0, 1])); if (!f) return; const job = wkWurf.slices(f.hits, wkWurf.style.board, 48000); (function go() { if (!job.next().done) setTimeout(go, 30); })(); }, 900);
   // the roll as a whole: every touch of the falling die
   window.wkFall = (hits) => { if (ac && loud('sfx')) wkWurf.play(ac, fx, hits, ac.currentTime); };
   // a pilot sets down on a field; the wooden bars climb with every step of a move

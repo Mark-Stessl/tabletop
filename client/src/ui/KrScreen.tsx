@@ -8,7 +8,8 @@ import { useEarned } from './MatchCoins';
 import { diceOf } from './profile/dice';
 
 interface Props {
-  room: RoomInfo;
+  /** null: nobody is in a room yet, the page is only got ready while the menu shows this game */
+  room: RoomInfo | null;
   seats: FbSeat[];
   game: krone.View | null;
   /** the map of the next match, already lying behind the lobby */
@@ -115,6 +116,7 @@ export function KrScreen(p: Props) {
     const old = [...windows.current].find(([id]) => pages.some((v) => v.id === id && v.ready && v.map !== map))?.[1].contentWindow as KroneWindow | null | undefined;
     // water, ships and camera go on where the other map stood
     clock.current = old?.kroneClock?.() ?? clock.current;
+    if (!room) return;
     for (const v of pages) {
       const own = v.map === map;
       // a page shows the lobby for any map, but only the match that is played on its own
@@ -143,6 +145,7 @@ export function KrScreen(p: Props) {
             height: '100%',
             border: 0,
             zIndex: v.id === front ? 6 : 5,
+            visibility: room ? 'visible' : 'hidden',
             opacity: v.ready || pages.length === 1 ? 1 : 0,
             pointerEvents: v.id === front ? 'auto' : 'none',
           }}
@@ -150,13 +153,13 @@ export function KrScreen(p: Props) {
           onLoad={async (e) => {
             const win = e.currentTarget.contentWindow as KroneWindow | null;
             // building the map stops the page, so the loading screen fades in first
-            const [three] = await Promise.all([import('three'), new Promise((r) => setTimeout(r, veiled ? 0 : 340))]);
+            const [three] = await Promise.all([import('three'), new Promise((r) => setTimeout(r, veiled || !room ? 0 : 340))]);
             const its = v.map.split(',') as krone.Terrain[];
             if (win && win === windows.current.get(v.id)?.contentWindow) win.boot?.(three, { ...krone, ...krone.boardOf(its), lands: its });
           }}
         />
       ))}
-      <GameLoading game="krone" show={!pages.some((v) => v.ready)} />
+      <GameLoading game="krone" show={!!room && !pages.some((v) => v.ready)} />
     </>
   );
 }

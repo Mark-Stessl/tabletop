@@ -11,11 +11,9 @@ import { outline, SHAPES } from './shapes';
 
 export const calmWished = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const { PI, cos, sin, hypot, max, min, floor } = Math;
-const INTO_MS = 950;
-const BACK_MS = 700;
+const INTO_MS = 620;
+const BACK_MS = 480;
 const WAIT_MAX = 9000;
-/** milliseconds a lobby gets to build before the window opens: these have a 3D stage of their own */
-const HOLD: Partial<Record<GameId, number>> = { stadtgold: 750, crocodoc: 420 };
 /** size of the little window that waits at the button */
 const SEED = 92;
 
@@ -168,7 +166,7 @@ export function Passage({ state, there, failed, menu, step }: { state: PassageSt
       }
       calm = at - before < 24 ? calm + 1 : 0;
       before = at;
-      if (calm >= 4 && at - start > (into ? (HOLD[game] ?? 260) : 60)) return go();
+      if (calm >= 3) return go();
       id = requestAnimationFrame(frame);
     };
     id = requestAnimationFrame(frame);
@@ -176,7 +174,7 @@ export function Passage({ state, there, failed, menu, step }: { state: PassageSt
       cancelAnimationFrame(id);
       clearTimeout(end);
     };
-  }, [phase, there, late, into, game, menu, step]);
+  }, [phase, there, late, into, menu, step]);
 
   useEffect(() => {
     const el = menu.current;

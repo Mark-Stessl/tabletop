@@ -14,7 +14,7 @@ import { play } from '../../audio/sound';
 import { CardTop, CheckIcon, copyText, EASE_IN_OUT, EASE_OUT, LinkIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
 
-const loadStage = () => import('./CharacterStage');
+export const loadStage = () => import('./CharacterStage');
 const CharacterStage = lazy(loadStage);
 
 /** the dark box that stands in until the stage is ready (same size, so nothing jumps) */
@@ -99,10 +99,11 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   const seen = useRef<Set<string> | null>(null);
   const ids = seats.map((p) => p.id).join(',');
   useEffect(() => {
+    if (!room.code) return;
     const now = new Set(ids ? ids.split(',') : []);
     if (seen.current && [...now].some((id) => !seen.current!.has(id))) play('join');
     seen.current = now;
-  }, [ids]);
+  }, [ids, room.code]);
 
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -150,6 +151,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
         {stageOn ? (
         <Suspense fallback={STAGE_FALLBACK}>
           <CharacterStage
+            asleep={!room.code}
             seats={seats}
             meId={playerId}
             hostId={room.hostId}

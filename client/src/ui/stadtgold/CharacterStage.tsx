@@ -14,9 +14,12 @@ import { profileOf } from '../../scene/stadtgold/characters/runtime/resolve';
 import { newAnimState, prefersReducedMotion, safeUpdate, useCharacterInstance } from '../../scene/stadtgold/characters/runtime/useCharacter';
 import { REACTION_SECONDS, type ReactionKind } from '../../scene/stadtgold/characters/types';
 import { BotIcon, CrownIcon, PlusIcon, SPRING, XIcon, SeatDot } from '../common';
+import { usePageUp } from '../../net/loading';
 import { pcs, TOKEN_NAME } from './sg';
 
 export interface CharacterStageProps {
+  /** got ready behind the menu: drawn, then still until there is a room */
+  asleep?: boolean;
   seats: SgSeat[];
   meId: string | null;
   hostId: string;
@@ -78,7 +81,7 @@ export default function CharacterStage(props: CharacterStageProps) {
   );
 }
 
-function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot, single, idle = false }: CharacterStageProps & { single: boolean; idle?: boolean }) {
+function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot, single, idle = false, asleep }: CharacterStageProps & { single: boolean; idle?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
@@ -107,12 +110,14 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
   }, []);
   const zoom = Math.max(1, Math.min(box.w / (cols * COL_W), box.h / VIEW_H));
   const colW = box.w / (cols * zoom);
+  // mine is always "me", so my figure stays where it is when the room comes
+  const keyOf = (s: SgSeat | undefined, i: number) => (!s ? `free-${i}` : s.id === meId ? 'me' : s.id);
   const shown = seats.map((s) => ({ seat: s, token: s.id === meId && preview ? preview : s.token }));
 
   // one pedestal per column, known by who stands on it: it slides when the others move up,
   // and a removed one stays a moment longer to sink into the floor
   const list = Array.from({ length: cols }, (_, i) => ({
-    id: shown[i]?.seat.id ?? `free-${i}`,
+    id: keyOf(shown[i]?.seat, i),
     x: (i + 0.5 - cols / 2) * colW,
     token: shown[i]?.token ?? null,
     color: shown[i]?.seat.color ?? '#9a8f80',
@@ -130,19 +135,22 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
     return () => clearTimeout(t);
   }, [gone]);
 
+  const [drawn, setDrawn] = useState(false);
+  usePageUp(drawn);
   return (
     <div ref={wrap} className="sg-stage__row relative" style={{ '--cols': cols } as React.CSSProperties}>
       <Canvas
         className="sg-stage__canvas"
         dpr={[1, 1.5]}
         resize={{ scroll: false, debounce: 0 }}
-        frameloop={onScreen ? 'always' : idle ? 'demand' : 'never'}
+        frameloop={asleep && drawn ? 'never' : onScreen ? 'always' : idle ? 'demand' : 'never'}
         orthographic
         camera={{ position: [0, 1.6, 12], near: 0.1, far: 60, zoom: 60 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
         // asking after every shader makes the page wait for the graphics card, just while the window opens
         onCreated={({ gl }) => void (gl.debug.checkShaderErrors = false)}
       >
+        <Drawn onDrawn={setDrawn} />
         <StageCamera zoom={zoom} />
         <hemisphereLight args={['#b9c6ff', '#140f1c', 0.75]} />
         <directionalLight position={[2, 6, 6]} intensity={1.7} color="#ffe6c0" />
@@ -157,7 +165,7 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
         {Array.from({ length: cols }, (_, i) => {
           const s = seats[i];
           return (
-            <Slot key={s?.id ?? `free-${i}`}>
+            <Slot key={keyOf(s, i)}>
             <div className="sg-stage__card [--c:#9a8f80] relative min-w-0 m-[0_6px] flex flex-col justify-between rounded-[14px] [background:linear-gradient(180deg,_rgba(227,_181,_78,_0.07),_transparent_35%)] [box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.35),_0_10px_24px_-14px_rgba(0,_0,_0,_0.7)] [transition:transform_0.25s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.25s] data-[me]:[box-shadow:inset_0_0_0_2px_var(--gold,_#e0ae3a),_0_0_22px_-4px_rgba(246,_214,_117,_0.45),_0_14px_30px_-14px_rgba(0,_0,_0,_0.7)] data-[me]:[transform:translateY(-3px)] data-[empty]:[background:transparent] data-[empty]:[box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.16)] max-[640px]:m-[0_3px]" data-empty={!s || undefined} data-me={s?.id === meId || undefined} style={s ? pcs(s.color) : undefined}>
               <div data-rm={(s && onRemove && canRemove?.(s.id)) || undefined} className="sg-stage__head relative min-[641px]:data-[rm]:![padding-inline:42px] flex items-center justify-center gap-[5px] p-[7px_8px] rounded-[8px] [background:linear-gradient(180deg,_#24365a,_#121e38)] [color:#f6d675] [font:700_13px/1.2_var(--font-display)] [text-shadow:none] max-[640px]:text-[11px] max-[640px]:p-[5px_4px] m-[8px_8px_0] [border:1px_solid_var(--gold,_#e0ae3a)] [letter-spacing:0.04em] [box-shadow:inset_0_-3px_0_var(--c),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] max-[480px]:relative max-[480px]:[padding-inline:3px]">
                 <span className="truncate">{s ? s.name : 'Frei'}</span>
@@ -564,4 +572,13 @@ function Figure({ token, color, spin }: { token: SgToken; color: string; spin: R
       <group ref={holder} />
     </group>
   );
+}
+
+/** the window from the menu opens once the first pictures are drawn */
+function Drawn({ onDrawn }: { onDrawn: (yes: true) => void }) {
+  const n = useRef(0);
+  useFrame(() => {
+    if (++n.current === 2) onDrawn(true);
+  });
+  return null;
 }

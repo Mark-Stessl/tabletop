@@ -11,6 +11,7 @@ import { useEarned } from '../MatchCoins';
 import { diceOf } from '../profile/dice';
 import { DbLobby } from './DbLobby';
 import tavern from './tavern.webp';
+import { Painting } from '../Painting';
 import { usePortraits } from './usePortraits';
 
 interface Props {
@@ -135,7 +136,7 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   return (
     <div className="fixed inset-0 z-[5] [background:#160b06]">
       {stage}
-      <img src={tavern} alt="" className="absolute inset-0 size-full object-cover" />
+      <Painting src={tavern} className="absolute inset-0 size-full object-cover" />
       {table && (
         <iframe
           ref={frame}

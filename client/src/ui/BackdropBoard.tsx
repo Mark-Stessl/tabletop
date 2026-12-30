@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { LOW_POWER } from '../scene/quality';
 import { BoxLid } from './BoxLid';
+import { layOut, Painting } from './Painting';
 import { EASE_OUT } from './common';
 import bear from './backdrops/crocodoc-bear.webp';
 import croco from './backdrops/crocodoc-croco.webp';
@@ -52,15 +53,12 @@ export function useIdleMount(delay = 600): boolean {
   return on;
 }
 
-const kept = new Map<string, HTMLImageElement>();
 /** fetches the stills of a game while you still look at its page in the menu */
 export function warmStills(kind: string) {
   if (LOW_POWER) return;
   for (const [name, url] of Object.entries(PICTURES)) {
-    if ((name !== kind && !name.startsWith(`${kind}-`)) || kept.has(url)) continue;
-    const img = Object.assign(new Image(), { src: url });
-    kept.set(url, img);
-    void img.decode().catch(() => kept.delete(url));
+    if ((name !== kind && !name.startsWith(`${kind}-`))) continue;
+    void layOut(url);
   }
 }
 
@@ -84,15 +82,13 @@ function Still({ src }: { src: string }) {
   const [loaded, setLoaded] = useState(false);
   const veiled = useVeiled();
   return (
-    <motion.img
-      src={src}
-      alt=""
-      draggable={false}
-      className="absolute inset-0 size-full object-cover"
-      onLoad={() => setLoaded(true)}
+    <motion.div
+      className="absolute inset-0"
       initial={{ opacity: 0 }}
       animate={{ opacity: loaded ? 1 : 0, transition: { duration: veiled ? 0 : 0.5, ease: EASE_OUT } }}
       exit={{ opacity: 0, transition: veiled ? { duration: 0 } : { duration: 0.3, delay: 0.6 } }}
-    />
+    >
+      <Painting src={src} className="size-full object-cover" onLoad={() => setLoaded(true)} />
+    </motion.div>
   );
 }
