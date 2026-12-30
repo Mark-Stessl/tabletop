@@ -255,13 +255,136 @@ function meadow(g: CanvasRenderingContext2D) {
   g.restore();
 }
 
-const ACCENT: Record<hoppel.HpCard, string> = { hop1: '#7cc4b4', hop2: '#f2a65a', hop3: '#e88aa0', turn: '#e0ae3a' };
+// ---------- the special cards ----------
+function hole(g: CanvasRenderingContext2D, x: number, y: number, s = 1) {
+  ell(g, x, y, 92 * s, 34 * s, 0, '#a8703c', '#6e3f1c', 5); ell(g, x, y + 3 * s, 74 * s, 25 * s, 0, '#2a1710', '', 0);
+}
+function carrot(g: CanvasRenderingContext2D, x: number, y: number, s: number, rot: number) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#5a4a44';
+  for (const r of [-0.5, 0, 0.5]) { g.save(); g.translate(0, -58); g.rotate(r); ell(g, 0, -28, 9, 30, 0, '#6cb04a', '#3f7a2c', 4); g.restore(); }
+  const c = g.createLinearGradient(-36, 0, 36, 0); c.addColorStop(0, '#ffab52'); c.addColorStop(1, '#ec7424');
+  g.beginPath(); g.moveTo(-34, -44); g.quadraticCurveTo(0, -78, 34, -44); g.quadraticCurveTo(32, 30, 0, 96); g.quadraticCurveTo(-32, 30, -34, -44); g.closePath(); g.fillStyle = c; g.fill(); g.stroke();
+  g.lineWidth = 4; g.strokeStyle = '#c65a15'; g.lineCap = 'round';
+  for (const [a, b, yy] of [[-28, -8, -22], [10, 27, -2], [-22, -4, 24], [4, 15, 48]]) { g.beginPath(); g.moveTo(a!, yy!); g.lineTo(b!, yy! + 3); g.stroke(); }
+  g.restore();
+}
+function plank(g: CanvasRenderingContext2D, x: number, y: number, w: number, rot: number) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.lineWidth = 5; g.strokeStyle = '#6e3f1c';
+  const c = g.createLinearGradient(0, -20, 0, 20); c.addColorStop(0, '#e2b271'); c.addColorStop(1, '#bf8443'); g.fillStyle = c;
+  g.beginPath(); g.roundRect(-w / 2, -20, w, 40, 7); g.fill(); g.stroke();
+  g.lineWidth = 2.5; g.strokeStyle = '#94602c'; for (const yy of [-7, 6]) { g.beginPath(); g.moveTo(-w / 2 + 26, yy); g.bezierCurveTo(-w / 6, yy - 5, w / 6, yy + 6, w / 2 - 26, yy); g.stroke(); }
+  for (const sx of [-1, 1]) ell(g, sx * (w / 2 - 14), 0, 5, 5, 0, '#d9dde0', '#5b6166', 2.5);
+  g.restore();
+}
+function arrow(g: CanvasRenderingContext2D, a0: number, a1: number, r: number, y: number) {
+  g.strokeStyle = g.fillStyle = '#5b3f86'; g.lineWidth = 9; g.lineCap = 'round';
+  g.beginPath(); g.arc(W / 2, y, r, a0, a1); g.stroke();
+  g.save(); g.translate(W / 2 + Math.cos(a0) * r, y + Math.sin(a0) * r); g.rotate(a0 - Math.PI / 2);
+  g.beginPath(); g.moveTo(20, 0); g.lineTo(-6, -15); g.lineTo(-6, 15); g.closePath(); g.fill(); g.restore();
+}
+
+interface Special {
+  color: string;
+  /** in the corners */
+  sign: string;
+  size?: number;
+  name: string;
+  draw: (g: CanvasRenderingContext2D) => void;
+}
+const SPECIAL: Partial<Record<hoppel.HpCard, Special>> = {
+  carrot: { color: '#f08a3c', sign: '?', name: 'Karotte', draw: (g) => (rabbit(g, 142, 262, 1.35, 0), carrot(g, 262, 238, 1.12, 0.32)) },
+  pair: { color: '#59b5c9', sign: '2×', size: 38, name: 'Zu zweit', draw: (g) => (rabbit(g, 128, 222, 0.98, 0.75), rabbit(g, 226, 304, 0.98, 0.75)) },
+  rewind: {
+    color: '#8d6cc0',
+    sign: '↺',
+    name: 'Rückwärts!',
+    draw: (g) => {
+      acorn(g, W / 2, 200, hpMap() === 'bach' ? 1.15 : 1.3, true);
+      // the clover is wider: its arrows sit left and right
+      const [a, b] = hpMap() === 'bach' ? [2.75, -0.4] : [-2.75, 0.05];
+      arrow(g, a, a + 0.8, 122, 205);
+      arrow(g, b, b + 0.8, 122, 205);
+    },
+  },
+  plank: { color: '#b98246', sign: '▬', size: 34, name: 'Brett', draw: (g) => (hole(g, W / 2, 322, 1.25), plank(g, W / 2, 312, 268, -0.05), rabbit(g, W / 2 - 14, 226, 1.18, 0)) },
+  push: {
+    color: '#e2606a',
+    sign: '±1',
+    size: 36,
+    name: 'Schubser',
+    draw: (g) => {
+      rabbit(g, 116, 268, 0.98, 0.15);
+      rabbit(g, 258, 246, 0.86, 0.9);
+      g.strokeStyle = '#e2606a';
+      g.lineWidth = 7;
+      g.lineCap = 'round';
+      for (const [x, y, x2, y2] of [[196, 206, 186, 184], [212, 200, 214, 174], [192, 336, 214, 352]] as const) {
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x2, y2);
+        g.stroke();
+      }
+    },
+  },
+  rope: {
+    color: '#5fa657',
+    sign: '↑',
+    name: 'Rettungsseil',
+    draw: (g) => {
+      hole(g, W / 2, 330, 1.3);
+      // only what sticks out of the hole
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, W, 334);
+      g.ellipse(W / 2, 334, 90, 28, 0, 0, Math.PI);
+      g.clip();
+      rabbit(g, W / 2 - 30, 318, 1.3, 0);
+      g.restore();
+      g.beginPath();
+      g.ellipse(W / 2, 334, 96, 32, 0, 0, Math.PI);
+      g.lineWidth = 9;
+      g.strokeStyle = '#a8703c';
+      g.stroke();
+      for (const [w, c] of [[15, '#6e3f1c'], [9, '#e8c88a']] as const) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(268, 34);
+        g.bezierCurveTo(282, 120, 254, 210, 240, 322);
+        g.stroke();
+      }
+      g.strokeStyle = '#a87c3e';
+      g.lineWidth = 2.5;
+      for (let y = 44; y < 300; y += 18) {
+        const x = y < 160 ? 4 : -((y - 160) * 0.15);
+        g.beginPath();
+        g.moveTo(262 + x, y);
+        g.lineTo(275 + x, y + 8);
+        g.stroke();
+      }
+    },
+  },
+};
+/** the name on the card */
+export const cardName = (card: hoppel.HpCard) => SPECIAL[card]?.name;
+
+const ACCENT: Partial<Record<hoppel.HpCard, string>> = { hop1: '#7cc4b4', hop2: '#f2a65a', hop3: '#e88aa0', turn: '#e0ae3a' };
 
 function face(card: hoppel.HpCard): HTMLCanvasElement {
   const [c, g] = canvas();
-  frame(g, ACCENT[card]);
+  const special = SPECIAL[card];
+  const accent = special?.color ?? ACCENT[card]!;
+  frame(g, accent);
   meadow(g);
-  if (card === 'turn') {
+  if (special) {
+    g.save();
+    g.beginPath();
+    g.roundRect(30, 30, W - 60, H - 150, 18);
+    g.clip();
+    special.draw(g);
+    g.restore();
+  } else if (card === 'turn') {
     // the acorn turning: motion arcs round it
     const bach = hpMap() === 'bach';
     acorn(g, W / 2, bach ? 200 : 190, bach ? 1.2 : 1.35, true);
@@ -308,7 +431,13 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
   }
   // the bottom band: paw prints (hops) or the acorn word
   const by = H - 92;
-  if (card === 'turn') {
+  if (special) {
+    g.fillStyle = '#6b4520';
+    g.font = `800 ${special.name.length > 10 ? 32 : 34}px system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(special.name, W / 2 - 30, by + 26);
+  } else if (card === 'turn') {
     g.fillStyle = '#6b4520';
     g.font = '800 33px system-ui, sans-serif';
     g.textAlign = 'center';
@@ -321,8 +450,8 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
     for (let k = 0; k < n; k++) paw(g, W / 2 - 22 + (k - (n - 1) / 2) * 62, by + 32, 1.65, '#6b4f3a');
   }
   // corner numbers
-  const label = card === 'turn' ? '↻' : String(card === 'hop1' ? 1 : card === 'hop2' ? 2 : 3);
-  g.font = '900 54px system-ui, sans-serif';
+  const label = special ? special.sign : card === 'turn' ? '↻' : String(card === 'hop1' ? 1 : card === 'hop2' ? 2 : 3);
+  g.font = `900 ${special ? (special.size ?? 46) : 54}px system-ui, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   for (const [x, y, rot] of [
@@ -337,7 +466,7 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
     g.arc(0, 0, 32, 0, Math.PI * 2);
     g.fill();
     g.lineWidth = 5;
-    g.strokeStyle = ACCENT[card];
+    g.strokeStyle = accent;
     g.stroke();
     g.fillStyle = '#5a4a44';
     g.fillText(label, 0, 3);

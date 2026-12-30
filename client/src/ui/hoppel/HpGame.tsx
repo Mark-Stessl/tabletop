@@ -29,6 +29,8 @@ import { afterTable } from '../../scene/hoppel/hpQueue';
 import { HpRules, StumpSide } from './HpRules';
 import { goalWord, setHpMap, theGoal } from '../../scene/hoppel/hpMap';
 import { AcornIcon, RabbitIcon } from './HpIcons';
+import { HpPick, type Option } from './HpPick';
+import { cardHelp, cardTitle, RabbitFace, SKILLS, WHOM } from './HpSkills';
 import { FbConfetti } from '../farbblitz/FbConfetti';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
@@ -50,7 +52,6 @@ interface Props {
   onLeave: () => void;
 }
 
-const cardText = (card: hoppel.HpCard) => (card === 'turn' ? `${goalWord()} dreht!` : `${card.slice(3)} Hopser`);
 const asState = (g: View): hoppel.State => ({ ...g, deck: [], discard: [] });
 
 export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
@@ -113,23 +114,81 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const canTurn = myTurn && !busy && g.phase === 'turn';
   const turn = () => canTurn && send({ type: 'turn', seq: g.seq });
 
-  /** my rabbits that may hop now -> where they land */
-  const choices = useMemo(() => {
-    const m = new Map<number, { to: number; danger: boolean }>();
-    if (!myTurn || busy || g.phase !== 'move' || !g.card || meIdx < 0) return m;
-    const s = asState(g);
-    for (const r of hoppel.movable(s)) {
-      const path = hoppel.hopPath(s, meIdx, r, hoppel.hops(g.card));
-      const to = path[path.length - 1];
-      if (to !== undefined) m.set(r, { to, danger: g.open.includes(to) });
-    }
-    return m;
+  /** everything I can do with the card on the table */
+  const options = useMemo<Option[]>(() => {
+    if (!myTurn || busy || !g.card || meIdx < 0) return [];
+    const st = asState(g);
+    const seq = g.seq;
+    /** what waits for that rabbit on that space */
+    const at = (player: number, rabbit: number, space: number) => {
+      const p = g.players[player]!;
+      const hole = g.open.includes(space);
+      const saves = hole && !p.used[rabbit] && (rabbit === hoppel.HEAVY || rabbit === hoppel.DIGGER);
+      const hit = player === meIdx && rabbit === hoppel.RASCAL && space >= 1 && space <= hoppel.PATH_LEN && g.phase === 'move' && g.players.some((x, i) => i !== meIdx && x.rabbits.includes(space));
+      const loose = (hoppel.TRAP_SPACES as readonly number[]).includes(space) && !g.planks.some((x) => x.space === space);
+      return {
+        player: p.id,
+        rabbit,
+        space,
+        danger: hole && !saves,
+        note: space >= hoppel.TOP ? 'Ziel!' : space === 0 ? 'Wiese' : saves ? (rabbit === hoppel.HEAVY ? 'hält fest' : 'gräbt') : hole ? 'Loch!' : hit ? 'schubst!' : loose ? 'wacklig' : 'Feld',
+      };
+    };
+    if (g.phase === 'move')
+      return hoppel.movable(st).flatMap((r) =>
+        hoppel.stepsOf(st, r).flatMap((steps, i, all) => {
+          const end = (n: number) => hoppel.hopPath(st, meIdx, r, n).at(-1);
+          const to = end(steps);
+          // close to the top several hops end in the same place: offer it once
+          return to === undefined || (i > 0 && end(all[i - 1]!) === to) ? [] : [{ ...at(meIdx, r, to), label: to >= hoppel.TOP ? 'Ziel' : String(to), action: { type: 'move', seq, rabbit: r, steps } as const }];
+        }),
+      );
+    if (g.phase === 'push')
+      return hoppel.pushes(st).map((p) => ({
+        ...at(p.player, p.rabbit, p.to),
+        label: p.dir > 0 ? 'vor' : 'zurück',
+        action: { type: 'push', seq, player: g.players[p.player]!.id, rabbit: p.rabbit, dir: p.dir } as const,
+      }));
+    if (g.phase === 'plank') return hoppel.plankSpaces(g).map((space) => ({ space, label: String(space), danger: false, note: g.open.includes(space) ? 'offen' : 'wacklig', action: { type: 'plank', seq, space } as const }));
+    if (g.phase === 'rope') return me!.rabbits.flatMap((r, i) => (r === hoppel.FELL ? [{ ...at(meIdx, i, 0), label: '', action: { type: 'rope', seq, rabbit: i } as const }] : []));
+    return [];
   }, [g, myTurn, busy, meIdx]);
-  const move = (r: number) => choices.has(r) && send({ type: 'move', seq: g.seq, rabbit: r });
+  /** the rabbit I chose while it still has more than one way to go */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [aim, setAim] = useState<Option | null>(null);
+  useEffect(() => (setPicked(null), setAim(null)), [g.seq, options.length === 0]);
+  const waysOf = (key: string | null) => options.filter((o) => o.player !== undefined && `${o.player}:${o.rabbit}` === key);
+  const choose = (o: Option | undefined) => {
+    if (!o) return;
+    setAim(null);
+    send(o.action);
+  };
+  /** a rabbit was clicked on the board: go, or show its spaces if there are several */
+  const pickRabbit = (player: string, rabbit: number) => {
+    const key = `${player}:${rabbit}`;
+    const ways = waysOf(key);
+    if (ways.length === 1 && g.phase !== 'push') choose(ways[0]);
+    else if (ways.length) setPicked(picked === key ? null : key);
+  };
+  const picks = useMemo(() => {
+    const m = new Map<string, Option | null>();
+    if (g.phase === 'move' || g.phase === 'push')
+      for (const o of options) {
+        const key = `${o.player}:${o.rabbit}`;
+        m.set(key, m.has(key) || g.phase === 'push' ? null : o);
+      }
+    return m;
+  }, [options, g.phase]);
+  const spots = g.phase === 'plank' ? options : waysOf(picked);
+  /** the number keys: a rabbit, or one of the spaces once it is chosen */
+  const digit = (n: number) => {
+    if (spots.length) choose(spots[n - 1]);
+    else if (me && g.phase !== 'push') g.phase === 'rope' ? choose(options.find((o) => o.rabbit === n - 1)) : pickRabbit(me.id, n - 1);
+  };
 
-  // Space draws (or turns the acorn), 1–4 pick a rabbit
-  const keys = useRef({ draw, move, turn });
-  keys.current = { draw, move, turn };
+  // Space draws (or turns the acorn), 1–8 pick a rabbit or a space, Escape lets go of the rabbit
+  const keys = useRef({ draw, digit, turn, back: () => setPicked(null) });
+  keys.current = { draw, digit, turn, back: () => setPicked(null) };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -138,11 +197,31 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         e.preventDefault();
         keys.current.draw();
         keys.current.turn();
-      } else if (/^Digit[1-4]$/.test(e.code)) keys.current.move(Number(e.code.slice(5)) - 1);
+      } else if (/^Digit[1-8]$/.test(e.code)) keys.current.digit(Number(e.code.slice(5)));
+      else if (e.code === 'Escape') keys.current.back();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  /** heavy held on, or the digger came out again */
+  const saved = (d: hoppel.Drop) => {
+    const own = d.player === myId;
+    const who = own ? `Dein ${SKILLS[d.rabbit]!.name}` : `${SKILLS[d.rabbit]!.name} von ${name(d.player)}`;
+    toast(d.how === 'held' ? `${who} hält sich am Rand fest!` : `${who} gräbt sich ${d.to ? `bei Feld ${d.to}` : 'auf der Wiese'} wieder raus!`);
+  };
+  /** somebody moved somebody's rabbit */
+  const tell = (e: hoppel.Shove, by: string, after: number) => {
+    const mine = e.player === myId;
+    if (by !== myId && e.player !== by) setTimeout(() => toast(`${name(by)} schubst ${mine ? `deinen ${WHOM[e.rabbit]}` : `den ${WHOM[e.rabbit]} von ${name(e.player)}`} ${e.to > e.from ? 'nach vorn' : 'zurück'}.`), after);
+    const d = e.drop;
+    if (!d) return;
+    setTimeout(() => {
+      if (d.how !== 'fell') saved(d);
+      else if (mine) showBanner('fell', 'Plumps!', `Dein ${SKILLS[e.rabbit]!.name} ist ins Loch geschubst worden.`);
+      else toast(`Plumps! ${name(e.player)} verliert den ${WHOM[e.rabbit]}.`);
+    }, after + hoppel.HP_ANIM.hop);
+  };
 
   // sounds, notices and the wait while the table plays the events
   const lastSeq = useRef(hp.eventsSeq);
@@ -161,6 +240,12 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       // the HUD waits until the table has really finished (the rabbit has arrived), not just the estimate
       const stop = afterTable(ms, () => setShowing(false));
       for (const e of hp.events) {
+        if (e.type === 'turned') for (const d of e.saved) setTimeout(() => saved(d), hoppel.HP_ANIM.turn);
+        if (e.type === 'moved') {
+          const walk = e.path.length * hoppel.HP_ANIM.hop;
+          if (e.drop && !e.fell) setTimeout(() => saved(e.drop!), walk);
+          if (e.shoved) tell(e.shoved, e.player, walk);
+        }
         if (e.type === 'turned' && e.fell.length)
           setTimeout(() => {
             const mine = e.fell.filter((f) => f.player === myId).length;
@@ -168,6 +253,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             if (mine) showBanner('fell', 'Plumps!', mine === 1 ? 'Dein Hase ist ins Loch gefallen.' : `${mine} deiner Hasen sind ins Loch gefallen.`);
             if (others.length) toast(`Plumps! ${[...new Set(others.map((f) => name(f.player)))].join(', ')} verliert einen Hasen.`);
           }, hoppel.HP_ANIM.turn);
+        else if (e.type === 'planked' && e.player !== myId) toast(`${name(e.player)} legt ein Brett auf Feld ${e.space}.`);
+        else if (e.type === 'roped' && e.player !== myId) toast(`${name(e.player)} holt den ${WHOM[e.rabbit]} aus dem Loch.`);
+        else if (e.type === 'pushed') tell(e, e.by, hoppel.HP_ANIM.hop);
         else if (e.type === 'moved' && e.fell)
           setTimeout(() => (e.player === myId ? showBanner('fell', 'Plumps!', 'Oh nein – dein Hase ist ins Loch gehoppelt.') : toast(`${name(e.player)} hoppelt ins Loch!`)), e.path.length * hoppel.HP_ANIM.hop + hoppel.HP_ANIM.draw);
         else if (e.type === 'out') setTimeout(() => toast(e.player === myId ? 'Du hast keine Hasen mehr – du bist raus.' : `${name(e.player)} ist raus.`), ms);
@@ -209,10 +297,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       : showing && g.phase === 'draw'
         ? ['Dein Zug', 'Gleich bist du dran …']
         : myTurn
-          ? ['Dein Zug', g.phase === 'turn' ? `${goalWord()} dreht!` : g.phase === 'draw' && !showing ? 'Zieh eine Karte' : 'Moment …']
-          : [out ? 'Du bist raus' : 'Am Zug', g.phase === 'turn' ? `${cur?.name ?? '?'} dreht ${theGoal()}` : (cur?.name ?? '?')];
+          ? ['Dein Zug', g.phase === 'turn' ? cardTitle(g.card!) : g.phase === 'draw' && !showing ? 'Zieh eine Karte' : 'Moment …']
+          : [out ? 'Du bist raus' : 'Am Zug', g.phase === 'turn' ? `${cur?.name ?? '?'} dreht ${theGoal()}` : g.card && !showing ? `${cur?.name ?? '?'}: ${cardTitle(g.card)}` : (cur?.name ?? '?')];
   /** picking a rabbit: nothing over the rabbits */
-  const plate = playing && !intro && !(myTurn && !showing && g.phase === 'move');
+  const plate = playing && !intro && !(myTurn && !showing && g.phase !== 'draw' && g.phase !== 'turn');
   const winner = g.players.find((p) => p.id === g.winner);
   const rabbitsLeft = (p: View['players'][number]) => p.rabbits.filter((r) => r !== hoppel.FELL);
   /** the winner first, then whoever has more rabbits left and higher up */
@@ -226,7 +314,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
-            <HpScene onReady={onSceneReady} game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
+            <HpScene onReady={onSceneReady} game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} picks={picks} onPick={pickRabbit} picked={picked} spots={spots} onSpot={(i) => choose(spots[i])} aim={aim} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
           </Suspense>
           <GameLoading game="hoppel" show={!sceneReady} />
         </SceneBoundary>
@@ -249,7 +337,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       {/* one stump slice: room code, rules and the players with the rabbits they have left */}
-      <section className="hp-board absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[236px] p-[10px_10px_8px] [border:7px_solid_transparent] rounded-[30px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:var(--hp-sapwood),_0_5px_0_#3f1d0a,_0_22px_36px_-18px_rgba(20,_10,_0,_0.75)] [color:#4a2611] max-[520px]:w-[178px] max-[520px]:p-[8px_7px_6px]">
+      <section className="hp-board absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[272px] p-[10px_10px_8px] [border:7px_solid_transparent] rounded-[30px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:var(--hp-sapwood),_0_5px_0_#3f1d0a,_0_22px_36px_-18px_rgba(20,_10,_0,_0.75)] [color:#4a2611] max-[520px]:w-[178px] max-[520px]:p-[8px_7px_6px]">
         <header className="flex justify-between gap-[6px] m-[0_0_7px] p-[0_0_9px] [border-bottom:2px_dashed_rgba(154,_79,_36,_0.32)]">
           <button
             className="hp-chip hp-top-code group relative inline-flex items-center gap-[5px] h-[30px] p-[0_11px] rounded-[999px] [border:2px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [color:#4a2611] [font:800_13px/1_system-ui,_sans-serif] [box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_3px_0_var(--hp-bark-2)] cursor-pointer [transition:transform_0.16s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.16s] hover:[transform:translateY(-1px)] active:[transform:translateY(2px)] active:[box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_1px_0_var(--hp-bark-2)] aria-[disabled]:cursor-default aria-[disabled]:[transform:none] max-[520px]:h-[27px] max-[520px]:p-[0_8px] max-[520px]:text-[12px] [letter-spacing:0.18em]"
@@ -288,8 +376,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                     <AnimatePresence initial={false}>
                       {p.rabbits.map((r, k) =>
                         r === hoppel.FELL ? null : (
-                          <motion.i key={k} exit={{ opacity: 0, y: 10, scale: 0.5, transition: { duration: 0.35, ease: EASE_OUT } }}>
-                            <RabbitIcon size={14} />
+                          <motion.i key={k} title={SKILLS[k]!.name} exit={{ opacity: 0, y: 10, scale: 0.5, transition: { duration: 0.35, ease: EASE_OUT } }}>
+                            <RabbitFace skill={k} size={21} spent={!!p.used[k]} />
                           </motion.i>
                         ),
                       )}
@@ -326,8 +414,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
 
       <div className="absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex items-end justify-center gap-[12px] w-[min(640px,_calc(100vw_-_24px))] pointer-events-none z-[40] max-[520px]:flex-wrap">
         <AnimatePresence mode="popLayout">
-          {g.phase !== 'draw' && g.phase !== 'gameOver' && g.card && !showing && choices.size === 0 && (
-            <motion.img key={`card-${g.seq}`} layout src={cardUrl(g.card)} alt={cardText(g.card)} className="hp-card pointer-events-auto !w-[86px]" initial={{ opacity: 0, y: 30, rotate: -8, scale: 0.8 }} animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.9 }} transition={SPRING} />
+          {g.phase !== 'draw' && g.phase !== 'gameOver' && g.card && !showing && options.length === 0 && (
+            <motion.img key={`card-${g.seq}`} layout src={cardUrl(g.card)} alt={cardTitle(g.card)} className="hp-card pointer-events-auto !w-[86px]" initial={{ opacity: 0, y: 30, rotate: -8, scale: 0.8 }} animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.9 }} transition={SPRING} />
           )}
           {plate && (
             <motion.div
@@ -362,6 +450,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                   </span>
                 )}
               </motion.div>
+              {canTurn && g.card && cardHelp(g.card) && <p className="m-[10px_2px_0] [font:600_14px/1.35_system-ui,_sans-serif] [color:#7a4522]">{cardHelp(g.card)}</p>}
               <AnimatePresence mode="popLayout" initial={false}>
                 {canDraw && (
                   <motion.button key="draw" layout="position" className="hp-pill hp-pill--go relative overflow-hidden justify-center w-full mt-[14px] !h-[64px] !text-[22px]" onClick={draw} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.97 }}>
@@ -373,7 +462,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                 {canTurn && (
                   <motion.button key="turn" layout="position" className="hp-pill hp-pill--acorn justify-center w-full mt-[14px] !h-[64px] !text-[22px]" onClick={turn} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.97, rotate: -3 }}>
                     <AcornIcon size={30} />
-                    {goalWord()} drehen
+                    {goalWord()} {g.card === 'rewind' ? 'zurückdrehen' : 'drehen'}
                     {HAS_KEYS && <kbd>Leertaste</kbd>}
                   </motion.button>
                 )}
@@ -384,7 +473,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       <AnimatePresence>
-        {choices.size > 0 && g.card && <RabbitPicker key="pick" card={g.card} rabbits={me!.rabbits} choices={choices} color={me!.color} onPick={move} />}
+        {options.length > 0 && g.card && <HpPick key={`pick-${g.phase}`} card={g.card} players={g.players} me={me!} options={options} phase={g.phase} second={g.moved.length > 0} picked={picked} onPicked={setPicked} onPick={choose} onAim={setAim} />}
       </AnimatePresence>
 
       <AnimatePresence>
@@ -410,7 +499,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>
         {podium && woodland && (
           <WaldlichtPodium
-            places={ranking.map(p => ({ name: p.name, seat: g.players.indexOf(p), color: p.color, left: rabbitsLeft(p).length, total: p.rabbits.length, me: p.id === myId }))}
+            places={ranking.map(p => ({ hero: heroOf(p), name: p.name, seat: g.players.indexOf(p), color: p.color, left: rabbitsLeft(p).length, total: p.rabbits.length, me: p.id === myId }))}
             again={isHost ? onAgain : undefined}
             back={onLeave}
           />
@@ -443,11 +532,11 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                     >
                       <b className={`grid place-items-center rounded-[9px] [color:#3a2410] [box-shadow:inset_0_-3px_0_#0002] ${first ? 'size-[38px] text-[22px] [background:#ffcf3a]' : 'size-[30px] text-[17px] [background:#d8c29a]'}`}>{place + 1}</b>
                       <span className={`grid place-items-center rounded-full [color:#fff] ${first ? 'size-[56px] [box-shadow:0_0_0_3px_#fff,0_0_0_6px_#e0b020]' : 'size-[42px]'}`} style={{ background: p.color }}>
-                        <RabbitIcon size={first ? 28 : 21} />
+                        <RabbitFace skill={heroOf(p)} size={first ? 46 : 34} />
                       </span>
                       <span className="min-w-0">
                         <span className={`block truncate [font-weight:800] ${first ? 'text-[20px]' : 'text-[16px]'}`}>{first ? '♛ ' : ''}{p.name}{p.id === myId && <small className="ml-[6px] text-[12px] [font-weight:600] [color:#8a5a30]">Du</small>}</span>
-                        {first && <span className="block text-[12px] [font-weight:600] [color:#8a5a30]">{rabbitsLeft(p).length} von {p.rabbits.length} Hasen überlebt</span>}
+                        {first && <span className="block text-[12px] [font-weight:600] [color:#8a5a30]">mit dem {WHOM[heroOf(p)]} gewonnen</span>}
                       </span>
                       <span className="flex gap-[2px]" aria-label={`${rabbitsLeft(p).length} von ${p.rabbits.length} Hasen übrig`}>
                         {p.rabbits.map((r, k) => (
@@ -483,6 +572,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     </div>
   );
 }
+
+/** the rabbit that made it, or got furthest */
+const heroOf = (p: hoppel.Player) => p.rabbits.indexOf(Math.max(...p.rabbits));
 
 /** "Wer fängt an?": everyone's die tumbles and settles, a tie rolls again, then the starter is named */
 function StartRoll({ players, rounds, myId, onDone }: { players: View['players']; rounds: number[][]; myId: string | null; onDone: () => void }) {
@@ -544,77 +636,6 @@ function StartRoll({ players, rounds, myId, onDone }: { players: View['players']
         </ul>
       </motion.section>
     </motion.div>
-  );
-}
-
-/** Which rabbit hops: a stump card with one row per choice, each with its way up to the acorn. All
- *  rabbits still on the meadow are the same choice, so they share a row. */
-function RabbitPicker({ card, rabbits, choices, color, onPick }: { card: hoppel.HpCard; rabbits: number[]; choices: Map<number, { to: number; danger: boolean }>; color: string; onPick: (r: number) => void }) {
-  const rows: { r: number; from: number; to: number; danger: boolean; count: number }[] = [];
-  for (const [r, c] of choices) {
-    const from = rabbits[r]!;
-    const same = from === 0 ? rows.find((x) => x.from === 0) : undefined;
-    if (same) same.count++;
-    else rows.push({ r, from, to: c.to, danger: c.danger, count: 1 });
-  }
-  rows.sort((a, b) => b.from - a.from);
-  const pct = (pos: number) => `${(Math.min(pos, hoppel.TOP) / hoppel.TOP) * 100}%`;
-  return (
-    <motion.section
-      className="hp-pick absolute z-[41] left-[50%] [bottom:calc(var(--safe-b)_+_12px)] [translate:-50%_0] w-max max-w-[calc(100vw_-_20px)] max-h-[46dvh] overflow-auto p-[10px_12px_14px] rounded-[26px] [border:3px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_#fce8c3,_#f0c98a)] [color:#4a2611] [box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_22px_36px_-18px_rgba(40,_20,_5,_0.85)]"
-      aria-label="Hase wählen"
-      initial={{ opacity: 0, y: 40 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 30, transition: { duration: 0.18, ease: EASE_OUT } }}
-      transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}
-    >
-      <header className="flex items-center justify-center gap-[10px] m-[0_0_10px]">
-        <motion.img src={cardUrl(card)} alt={cardText(card)} className="w-[34px] rounded-[5px] [border:2px_solid_#fffaf1] [box-shadow:0_3px_0_var(--hp-bark-2)]" initial={{ rotate: -14, scale: 0.8 }} animate={{ rotate: -5, scale: 1 }} transition={SPRING} />
-        <span className="grid">
-          <span className="[font:800_12px/1.3_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase [color:#9a4f24]">{cardText(card)}</span>
-          <b className="[font:900_21px/1.2_system-ui,_sans-serif]">Wer hüpft?</b>
-        </span>
-      </header>
-      <div className="flex flex-wrap justify-center gap-[9px]">
-        {rows.map((row, i) => (
-          <motion.button
-            key={row.r}
-            type="button"
-            className="group grid [grid-template-columns:auto_1fr_auto] items-center gap-[10px] w-[232px] max-[520px]:w-full p-[9px_11px] text-left cursor-pointer rounded-[18px] [border:2px_solid_var(--hp-bark)] [background:#fff8e8] [color:#4a2611] [box-shadow:0_4px_0_var(--hp-bark-2)] data-[danger]:[border-color:#c2412f] data-[danger]:[background:#ffe4d8] data-[danger]:[box-shadow:0_4px_0_#8f2f22]"
-            data-danger={row.danger || undefined}
-            onClick={() => onPick(row.r)}
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0, transition: { delay: 0.08 + i * 0.06 } }}
-            whileHover={{ y: -4 }}
-            whileTap={{ scale: 0.96 }}
-          >
-            <span className="relative grid [place-items:center] size-[46px] rounded-[50%] [color:#fff] [box-shadow:inset_0_-3px_0_rgba(0,_0,_0,_0.18)] [transition:translate_200ms_cubic-bezier(0.23,_1,_0.32,_1)] group-hover:[translate:0_-3px]" style={{ background: color }}>
-              <RabbitIcon size={28} />
-              {HAS_KEYS && <kbd className="absolute -right-[4px] -bottom-[4px] grid [place-items:center] size-[19px] rounded-[6px] [background:#4a2611] [color:#fff8e8] [font:800_11px/1_system-ui,_sans-serif]">{row.r + 1}</kbd>}
-            </span>
-            <span className="grid gap-[7px] min-w-[0]">
-              <span className="[font:800_14px/1.2_system-ui,_sans-serif]">
-                {row.from === 0 ? 'Von der Wiese' : `Von Feld ${row.from}`}
-                {row.count > 1 && <small className="[color:#9a4f24]"> · {row.count} warten</small>}
-              </span>
-              {/* the way up: where it is, the hop in the player's colour, the acorn at the end */}
-              <span className="relative block h-[8px] mr-[8px] rounded-full [background:rgba(154,_79,_36,_0.2)]" aria-hidden>
-                <span className="absolute inset-y-[0] left-[0] rounded-full [background:#9a4f24]" style={{ width: pct(row.from) }} />
-                <span className="absolute inset-y-[0] rounded-full opacity-[0.8]" style={{ left: pct(row.from), width: `calc(${pct(row.to)} - ${pct(row.from)})`, background: color }} />
-                <i className="absolute top-[50%] size-[14px] rounded-[50%] [translate:-50%_-50%] [border:3px_solid_#fff] [box-shadow:0_1px_3px_rgba(0,_0,_0,_0.4)]" style={{ left: pct(row.to), background: color }} />
-                <span className="absolute -right-[12px] top-[50%] flex [translate:0_-50%]">
-                  <AcornIcon size={16} />
-                </span>
-              </span>
-            </span>
-            <span className="grid [justify-items:center] min-w-[46px]">
-              <b className="[font:900_24px/1_system-ui,_sans-serif]">{row.to >= hoppel.TOP ? <AcornIcon size={28} /> : row.to}</b>
-              <small className="[font:800_11px/1.4_system-ui,_sans-serif] uppercase [color:#9a4f24] group-data-[danger]:[color:#c2412f]">{row.to >= hoppel.TOP ? 'Ziel' : row.danger ? 'Loch!' : 'Feld'}</small>
-            </span>
-          </motion.button>
-        ))}
-      </div>
-    </motion.section>
   );
 }
 

@@ -5,28 +5,36 @@ import { motion } from 'motion/react';
 import { hoppel } from '@tabletop/shared';
 import { XIcon, RULES_CARD, RULES_VEIL } from '../common';
 import { cardUrl } from '../../scene/hoppel/cardArt';
+import { cardHelp, cardTitle, RabbitFace, SKILLS } from './HpSkills';
 import { goalWord, hpMap, theGoal } from '../../scene/hoppel/hpMap';
 
-const rules = (): { card?: hoppel.HpCard; title: string; text: string }[] => {
+/** the words of the map: goal, holes, and what the acorn moves */
+const words = () => {
   const stream = hpMap() === 'bach';
   const gorge = hpMap() === 'schlucht';
-  const hole = stream ? 'einem Strudel' : gorge ? 'einer offenen Falltür' : 'einem offenen Loch';
-  return [
-    { title: 'Ziel', text: stream ? 'Bring als Erster einen Hasen den Bach entlang bis zum Glücksklee in der Mitte.' : gorge ? 'Bring als Erster einen Hasen über die Hängebrücken bis zur goldenen Eichel auf dem höchsten Felsen.' : 'Bring als Erster einen Hasen ganz nach oben zur goldenen Eichel.' },
-    { card: 'hop1', title: '1, 2 oder 3 Hopser', text: `Zieh eine Karte und hoppel mit einem deiner Hasen so viele Felder den Pfad hinauf. Besetzte Felder werden übersprungen und nicht mitgezählt. ${hoppel.DECK_MIX.hop1 + hoppel.DECK_MIX.hop2 + hoppel.DECK_MIX.hop3} Hopser-Karten sind im Stapel.` },
-    { card: 'turn', title: `${goalWord()} dreht!`, text: `Dreh ${theGoal()} ein Stück weiter – klick auf ${theGoal()} oder drück die Leertaste. Dabei ${stream ? 'tauchen Seerosenblätter unter und wieder auf' : gorge ? 'gehen Falltüren in den Brücken auf und zu' : 'klappen Rindenstücke auf und zu'} – sitzt ein Hase auf ${hole}, plumpst er hinein und ist aus dem Spiel.` },
-    { title: stream ? 'Strudel' : gorge ? 'Falltüren' : 'Offene Löcher', text: `Landet ein Hase auf ${hole}, fällt er sofort hinein. Beim Zielen zeigt dir ein roter Ring, dass es gefährlich wird.` },
-    { title: 'Raus', text: 'Wer keinen Hasen mehr hat, ist raus. Bleibt nur einer übrig, gewinnt er.' },
-  ];
+  return {
+    goal: stream ? 'Bring als Erster einen Hasen den Bach entlang bis zum Glücksklee in der Mitte.' : gorge ? 'Bring als Erster einen Hasen über die Hängebrücken bis zur goldenen Eichel auf dem höchsten Felsen.' : 'Bring als Erster einen Hasen ganz nach oben zur goldenen Eichel.',
+    hole: stream ? 'einem Strudel' : gorge ? 'einer offenen Falltür' : 'einem offenen Loch',
+    moves: stream ? 'tauchen Seerosenblätter unter und wieder auf' : gorge ? 'gehen Falltüren in den Brücken auf und zu' : 'klappen Rindenstücke auf und zu',
+  };
 };
+const HOPS: hoppel.HpCard[] = ['hop1', 'hop2', 'hop3'];
+const SPECIALS: hoppel.HpCard[] = ['carrot', 'pair', 'plank', 'rewind', 'push', 'rope'];
+const PIC = 'w-[74px] flex-none rounded-[8px] [border:2px_solid_#fffaf1] [box-shadow:0_4px_10px_-4px_rgba(0,_0,_0,_0.5)]';
+const BOX = 'flex items-center gap-[12px] rounded-[16px] p-[10px_12px] [background:rgba(255,_248,_232,_0.7)]';
+const HEAD = 'm-[20px_0_9px] [font:900_18px/1.2_system-ui,_sans-serif]';
+const TEXT = 'm-[3px_0_0] [font:500_15px/1.4_system-ui,_sans-serif] [color:#5e371c]';
+const count = (n: number) => <small className="ml-[6px] whitespace-nowrap [font:800_12px/1_system-ui,_sans-serif] [color:#9a4f24]">{n}× im Stapel</small>;
 
 export function HpRules({ onClose }: { onClose: () => void }) {
+  const w = words();
   return (
     <motion.div className="hp-rules-veil" {...RULES_VEIL} onClick={onClose}>
       <motion.div
         className="hp-rules hp-stump"
         role="dialog"
         aria-label="Regeln"
+        style={{ width: 'min(860px, 100%)' }}
         {...RULES_CARD}
         onClick={(e) => e.stopPropagation()}
       >
@@ -39,24 +47,72 @@ export function HpRules({ onClose }: { onClose: () => void }) {
           <XIcon />
         </button>
         <h2 className="hp-rules__title m-[0_0_14px] !pr-[44px] [font:900_22px/1.2_system-ui,_sans-serif]">So spielt man Hoppelstumpf</h2>
-        <ul className="hp-rules__list grid gap-[12px] m-[0] p-[0] [list-style:none]">
-          {rules().map((r) => (
-            <li key={r.title}>
-              {r.card ? <img src={cardUrl(r.card)} alt="" className="w-[48px] rounded-[5px] [box-shadow:0_4px_10px_-4px_rgba(0,_0,_0,_0.4)]" /> : <span className="hp-rules__dot [justify-self:center] w-[16px] h-[16px] mt-[3px] rounded-[50%] [background:#e8b43a] [box-shadow:0_0_0_4px_rgba(232,_180,_58,_0.25)]" aria-hidden />}
+        <p className="m-[0] [font:600_16px/1.45_system-ui,_sans-serif] [color:#5e371c]">
+          {w.goal} Wer dran ist, zieht eine Karte und macht, was darauf steht. Verliert jemand alle Hasen, ist er raus. Bleibt nur einer übrig, gewinnt er.
+        </p>
+
+        <h3 className={HEAD}>Deine vier Hasen</h3>
+        <ul className="grid [grid-template-columns:1fr_1fr] max-[720px]:[grid-template-columns:1fr] gap-[9px] m-[0] p-[0] [list-style:none]">
+          {SKILLS.map((k, i) => (
+            <li key={k.name} className={BOX}>
+              <span className="grid [place-items:center] flex-none size-[74px] rounded-[50%] [background:#f3d29b] [box-shadow:inset_0_-4px_0_rgba(110,_53,_23,_0.15)]">
+                <RabbitFace skill={i} size={62} />
+              </span>
               <div>
-                <b>{r.title}</b>
-                <p>{r.text}</p>
+                <b className="[font:900_16px/1.2_system-ui,_sans-serif]">{k.name}</b>
+                <p className={TEXT}>{k.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <h3 className={HEAD}>Hoppeln und drehen</h3>
+        <ul className="grid gap-[9px] m-[0] p-[0] [list-style:none]">
+          <li className={BOX}>
+            <span className="flex flex-none">
+              {HOPS.map((h, i) => (
+                <img key={h} src={cardUrl(h)} alt="" className={`${PIC} ${i ? '-ml-[34px]' : ''}`} />
+              ))}
+            </span>
+            <div>
+              <b className="[font:900_16px/1.2_system-ui,_sans-serif]">1, 2 oder 3 Hopser{count(HOPS.reduce((n, h) => n + hoppel.DECK_MIX[h], 0))}</b>
+              <p className={TEXT}>Hoppel mit einem deiner Hasen so viele Felder den Pfad hinauf. Besetzte Felder werden übersprungen und nicht mitgezählt.</p>
+            </div>
+          </li>
+          <li className={BOX}>
+            <img src={cardUrl('turn')} alt="" className={PIC} />
+            <div>
+              <b className="[font:900_16px/1.2_system-ui,_sans-serif]">{goalWord()} dreht!{count(hoppel.DECK_MIX.turn)}</b>
+              <p className={TEXT}>
+                Klick auf {theGoal()} oder drück die Leertaste. Dabei {w.moves}. Wer auf {w.hole} sitzt oder landet, plumpst hinein und ist weg. Ein roter Ring warnt dich davor.
+              </p>
+            </div>
+          </li>
+        </ul>
+
+        <h3 className={HEAD}>Besondere Karten</h3>
+        <ul className="grid [grid-template-columns:1fr_1fr] max-[720px]:[grid-template-columns:1fr] gap-[9px] m-[0] p-[0] [list-style:none]">
+          {SPECIALS.map((k) => (
+            <li key={k} className={BOX}>
+              <img src={cardUrl(k)} alt="" className={PIC} />
+              <div>
+                <b className="[font:900_16px/1.2_system-ui,_sans-serif]">{cardTitle(k)}{count(hoppel.DECK_MIX[k])}</b>
+                <p className={TEXT}>
+                  {cardHelp(k)}
+                  {k === 'push' && ' Fremde Hasen kannst du nicht ins Ziel schieben.'}
+                  {k === 'rope' && ' Ist keiner gefallen, hoppelst du 1 Feld.'}
+                </p>
               </div>
             </li>
           ))}
         </ul>
         {/* the keys as their own card, readable like the rules above */}
-        <div className="mt-[12px] rounded-[14px] p-[12px_14px] [background:rgba(255,_248,_232,_0.65)]">
+        <div className="mt-[20px] rounded-[14px] p-[12px_14px] [background:rgba(255,_248,_232,_0.65)]">
           <b className="block mb-[8px] text-[14px] [color:#4a2611]">Steuerung</b>
           <dl className="m-[0] grid [grid-template-columns:auto_1fr] items-center gap-[8px_12px] text-[14px] [color:#6b3d1f]">
             {[
               ['Leertaste', `Karte ziehen oder ${goalWord()} drehen`],
-              ['1 – 4', 'Hase wählen'],
+              ['1 – 4', 'Hase wählen, danach sein Feld'],
               ['Maus ziehen', 'Tisch drehen'],
             ].map(([key, what]) => (
               <Fragment key={key}>

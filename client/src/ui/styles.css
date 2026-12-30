@@ -6425,3 +6425,32 @@ html:has(.sgl) {
     opacity: 0.55;
   }
 }
+
+/* Hoppelstumpf: the number on a space one can choose, right on the board */
+.hp-spot {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border: 2px solid #2f6a26;
+  border-radius: 999px;
+  background: #f2ffe9;
+  color: #234d1c;
+  font: 900 15px/1 system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 3px 0 #2f6a26, 0 8px 16px -6px rgba(0, 0, 0, 0.6);
+  transition: scale 0.16s var(--ease-out);
+}
+.hp-spot[data-danger] {
+  border-color: #8f2f22;
+  background: #ffe4d8;
+  color: #8f2f22;
+  box-shadow: 0 3px 0 #8f2f22, 0 8px 16px -6px rgba(0, 0, 0, 0.6);
+}
+.hp-spot[data-aim] {
+  scale: 1.14;
+}
+.hp-spot:active {
+  scale: 0.95;
+}
