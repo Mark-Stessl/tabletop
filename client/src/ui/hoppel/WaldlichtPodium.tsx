@@ -19,7 +19,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  useEffect(()=>{
  const players=JSON.parse(roster) as Place[]
  const canvas=ref.current!,renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-116,116,68,-68,.1,1000)
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-116,116,76,-68,.1,1000)
  camera.position.set(0,164,420);camera.lookAt(0,63,0)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let seed=157
