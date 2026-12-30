@@ -17,10 +17,14 @@
 //   * push: any rabbit on the path goes 1 space up or down (nobody is pushed onto the acorn by others).
 //   * rope: one of your fallen rabbits is back on the meadow.
 //   A push or rope card that nobody can use is a plain hop of 1.
-// - Every rabbit has a skill (the same four for everybody, by its number):
+// - Everybody plays four of the six kinds of rabbits (`team`); each kind has a skill:
 //   * 0 runner: with a 1 it may hop 2. * 1 heavy: holds on at its first hole.
 //   * 2 digger: at its first hole it digs its way out at the next loose space below (or the meadow).
 //   * 3 rascal: counts spaces with other players' rabbits; landing on one shoves that rabbit 1 space down.
+//   * 4 trapper: once, before drawing, he sets a trap on his space or the one before or behind it. Only its owner
+//     knows where it lies. A rabbit of anybody else that lands on it goes 3 spaces back (and may fall there).
+//     The rope gives him a new one.
+//   * 5 turner: on every third turn of his player he may turn the acorn a notch before drawing; unused it is gone.
 // - The deck is reshuffled from the discards as soon as it runs out.
 // - A player whose rabbits have all fallen is out. If only one player has rabbits left, they win.
 
@@ -58,6 +62,17 @@ export const RUNNER = 0;
 export const HEAVY = 1;
 export const DIGGER = 2;
 export const RASCAL = 3;
+export const TRAPPER = 4;
+export const TURNER = 5;
+export const KINDS = 6;
+export const TEAM: readonly number[] = [RUNNER, HEAVY, DIGGER, RASCAL];
+/** a trap sends a rabbit this many spaces back */
+export const TRAP_BACK = 3;
+/** the turner may turn on every n-th turn of his player */
+export const TURNER_EVERY = 3;
+/** four different kinds */
+export const isTeam = (t: unknown): t is number[] =>
+  Array.isArray(t) && t.length === RABBITS && new Set(t).size === RABBITS && t.every((k) => Number.isInteger(k) && k >= 0 && k < KINDS);
 /** a plank holds this many turns of the acorn */
 export const PLANK_TURNS = 2;
 export const hops = (c: HpCard) => (c === 'hop1' ? 1 : c === 'hop2' ? 2 : c === 'hop3' ? 3 : 0);
@@ -74,6 +89,8 @@ export const HP_ANIM = {
   dig: 1500,
   /** the rope pulls a rabbit up */
   rope: 1260,
+  /** a trap snaps shut */
+  snap: 900,
   /** the dice for who starts, and each tie that rolls again */
   startRoll: 3300,
   reroll: 2000,
@@ -85,11 +102,20 @@ export interface Player {
   color: string;
   /** per rabbit: 0 meadow, 1..PATH_LEN path, TOP acorn, FELL fallen */
   rabbits: number[];
-  /** per rabbit: its one-time skill (heavy, digger) is used up */
+  /** per rabbit: its kind */
+  team: number[];
+  /** how many turns this player has begun */
+  turns: number;
+  /** per rabbit: its one-time skill (heavy, digger, trapper) is used up */
   used: boolean[];
   out: boolean;
   /** 1 for the first to drop out, 2 for the next ... */
   outRank?: number;
+}
+
+export interface Trap {
+  owner: string;
+  space: number;
 }
 
 export interface Plank {
@@ -112,6 +138,10 @@ export interface State {
   discard: HpCard[];
   notch: number;
   planks: Plank[];
+  /** secret: views show each player only their own */
+  traps: Trap[];
+  /** the turner has turned the acorn in this turn */
+  spun: boolean;
   /** my rabbits that have hopped with the 'pair' card on the table */
   moved: number[];
   winner: string | null;
@@ -123,6 +153,8 @@ export interface State {
 
 export type Action = { type: 'draw'; seq: number } | { type: 'turn'; seq: number } | { type: 'move'; seq: number; rabbit: number; steps?: number }
   | { type: 'plank'; seq: number; space: number }
+  | { type: 'trap'; seq: number; space: number }
+  | { type: 'spin'; seq: number }
   | { type: 'push'; seq: number; player: string; rabbit: number; dir: 1 | -1 }
   | { type: 'rope'; seq: number; rabbit: number };
 
@@ -133,16 +165,25 @@ export interface Fallen {
 }
 /** what an open hole did to a rabbit: gone, held on at the rim, or dug out again at `to` */
 export type Drop = Fallen & { how: 'fell' | 'held' | 'dug'; to: number };
+/** a trap went off: whose, where, and where the rabbit ends up */
+export interface Snap {
+  owner: string;
+  space: number;
+  to: number;
+  drop?: Drop;
+}
 
 export type GameEvent =
   | { type: 'started'; players: string[] }
   | { type: 'startRoll'; rounds: number[][]; first: string }
   | { type: 'drew'; player: string; card: HpCard }
   | { type: 'reshuffled'; count: number }
-  | { type: 'turned'; notch: number; back: boolean; open: number[]; fell: Fallen[]; saved: Drop[]; broke: number[] }
-  | { type: 'moved'; player: string; rabbit: number; from: number; to: number; path: number[]; fell: boolean; drop?: Drop; shoved?: Shove }
+  | { type: 'turned'; notch: number; back: boolean; open: number[]; fell: Fallen[]; saved: Drop[]; broke: number[]; /** the player whose turner did it */ by?: string }
+  | { type: 'moved'; player: string; rabbit: number; from: number; to: number; path: number[]; fell: boolean; drop?: Drop; shoved?: Shove; snap?: Snap }
   | ({ type: 'pushed'; by: string } & Shove)
   | { type: 'planked'; player: string; space: number }
+  /** the space is told to the owner only */
+  | { type: 'trapSet'; player: string; rabbit: number; space?: number }
   | { type: 'roped'; player: string; rabbit: number }
   | { type: 'out'; player: string }
   | { type: 'won'; player: string }
@@ -155,6 +196,7 @@ export interface Shove {
   from: number;
   to: number;
   drop?: Drop;
+  snap?: Snap;
 }
 
 export type Result = { state: State; events: GameEvent[] } | { error: 'NOT_YOUR_TURN' | 'ILLEGAL' | 'STALE'; message: string };
@@ -174,9 +216,9 @@ export function makeDeck(): HpCard[] {
   return d;
 }
 
-export function createGame(seats: { id: string; name: string; color: string }[], rng: Rng): State {
+export function createGame(seats: { id: string; name: string; color: string; team?: number[] }[], rng: Rng): State {
   return {
-    players: seats.map((s) => ({ ...s, rabbits: Array(RABBITS).fill(0), used: Array(RABBITS).fill(false), out: false })),
+    players: seats.map((s, i) => ({ ...s, team: [...(isTeam(s.team) ? s.team : TEAM)], turns: i ? 0 : 1, rabbits: Array(RABBITS).fill(0), used: Array(RABBITS).fill(false), out: false })),
     current: 0,
     phase: 'draw',
     card: null,
@@ -184,6 +226,8 @@ export function createGame(seats: { id: string; name: string; color: string }[],
     discard: [],
     notch: 0,
     planks: [],
+    traps: [],
+    spun: false,
     moved: [],
     winner: null,
     seq: 0,
@@ -193,10 +237,12 @@ export function createGame(seats: { id: string; name: string; color: string }[],
 /** Roll for who starts: highest wins, a tie is rolled again by the tied players only. */
 export function rollForStart(s: State, rng: Rng): { state: State; event: GameEvent } {
   const { rounds, first } = castLots(s.players.length, rng);
-  return { state: { ...s, current: first, startRolls: rounds }, event: { type: 'startRoll', rounds, first: s.players[first]!.id } };
+  return { state: { ...s, current: first, players: s.players.map((p, i) => ({ ...p, turns: i === first ? 1 : 0 })), startRolls: rounds }, event: { type: 'startRoll', rounds, first: s.players[first]!.id } };
 }
 
-const clone = (s: State): State => ({ ...s, players: s.players.map((p) => ({ ...p, rabbits: [...p.rabbits], used: [...p.used] })), planks: s.planks.map((p) => ({ ...p })), moved: [...s.moved], deck: [...s.deck], discard: [...s.discard] });
+const clone = (s: State): State => ({ ...s, players: s.players.map((p) => ({ ...p, rabbits: [...p.rabbits], used: [...p.used] })), planks: s.planks.map((p) => ({ ...p })), traps: [...s.traps], moved: [...s.moved], deck: [...s.deck], discard: [...s.discard] });
+
+const kind = (s: State, playerIdx: number, rabbit: number) => s.players[playerIdx]!.team[rabbit]!;
 
 /** every rabbit on the path (not meadow, not top, not fallen) */
 function occupied(s: State): Set<number> {
@@ -210,7 +256,7 @@ export function hopPath(s: State, playerIdx: number, rabbit: number, n: number):
   const from = s.players[playerIdx]!.rabbits[rabbit]!;
   if (from < 0 || from >= TOP || n <= 0) return [];
   // the rascal does not hop over other players' rabbits
-  const occ = rabbit === RASCAL ? new Set(s.players[playerIdx]!.rabbits) : occupied(s);
+  const occ = kind(s, playerIdx, rabbit) === RASCAL ? new Set(s.players[playerIdx]!.rabbits) : occupied(s);
   occ.delete(from);
   const path: number[] = [];
   let pos = from;
@@ -227,7 +273,7 @@ export function hopPath(s: State, playerIdx: number, rabbit: number, n: number):
 export function stepsOf(s: State, rabbit: number): number[] {
   if (s.card === 'carrot') return [1, 2, 3];
   const n = s.card ? hops(s.card) || 1 : 0;
-  return rabbit === RUNNER && s.card === 'hop1' ? [1, 2] : [n];
+  return kind(s, s.current, rabbit) === RUNNER && s.card === 'hop1' ? [1, 2] : [n];
 }
 
 /** where a push takes a rabbit; null: not that way */
@@ -268,11 +314,11 @@ function drop(s: State, playerIdx: number, rabbit: number): Drop | undefined {
   const space = p.rabbits[rabbit]!;
   if (!danger(s).includes(space)) return;
   const at = { player: p.id, rabbit, space };
-  if (rabbit === HEAVY && !p.used[rabbit]) {
+  if (p.team[rabbit] === HEAVY && !p.used[rabbit]) {
     p.used[rabbit] = true;
     return { ...at, how: 'held', to: space };
   }
-  if (rabbit === DIGGER && !p.used[rabbit]) {
+  if (p.team[rabbit] === DIGGER && !p.used[rabbit]) {
     p.used[rabbit] = true;
     const occ = occupied(s);
     const to = [...TRAP_SPACES].reverse().find((t) => t < space && !occ.has(t)) ?? 0;
@@ -283,13 +329,65 @@ function drop(s: State, playerIdx: number, rabbit: number): Drop | undefined {
   return { ...at, how: 'fell', to: FELL };
 }
 
+/** a trap of somebody else under a rabbit that has just landed: 3 spaces back, on past taken ones, down to the meadow */
+function snap(s: State, playerIdx: number, rabbit: number): Snap | undefined {
+  const p = s.players[playerIdx]!;
+  const space = p.rabbits[rabbit]!;
+  const at = s.traps.findIndex((t) => t.space === space && t.owner !== p.id);
+  if (space < 1 || at < 0) return;
+  const [trap] = s.traps.splice(at, 1);
+  const occ = occupied(s);
+  let to = Math.max(0, space - TRAP_BACK);
+  while (to > 0 && occ.has(to)) to--;
+  p.rabbits[rabbit] = to;
+  const d = drop(s, playerIdx, rabbit);
+  return { owner: trap!.owner, space, to, ...(d ? { drop: d } : {}) };
+}
+
+/** what waits on the space a rabbit has just come to: a hole, or else a trap */
+function land(s: State, playerIdx: number, rabbit: number): { drop?: Drop; snap?: Snap } {
+  const d = drop(s, playerIdx, rabbit);
+  if (d) return { drop: d };
+  const t = snap(s, playerIdx, rabbit);
+  return t ? { snap: t } : {};
+}
+
+/** where the current player's trapper may set his trap now */
+export function trapSpaces(s: State): number[] {
+  const p = s.players[s.current]!;
+  const r = p.team.indexOf(TRAPPER);
+  const at = p.rabbits[r] ?? 0;
+  if (s.phase !== 'draw' || r < 0 || p.used[r] || at < 1 || at > PATH_LEN) return [];
+  // not under a rabbit of somebody else, nor twice on one space
+  return [at - 1, at, at + 1].filter((t) => t >= 1 && t <= PATH_LEN && !s.traps.some((x) => x.owner === p.id && x.space === t) && !s.players.some((x) => x.id !== p.id && x.rabbits.includes(t)));
+}
+
+/** may the current player's turner turn the acorn now? */
+export function canSpin(s: Pick<State, 'phase' | 'players' | 'current' | 'spun'>): boolean {
+  const p = s.players[s.current]!;
+  const r = p.team.indexOf(TURNER);
+  return s.phase === 'draw' && r >= 0 && p.rabbits[r]! >= 0 && !s.spun && p.turns > 0 && p.turns % TURNER_EVERY === 0;
+}
+
+/** the acorn turns one notch: worn-out planks break, holes open, rabbits fall */
+function turnAcorn(s: State, back: boolean): Extract<GameEvent, { type: 'turned' }> {
+  s.notch = (s.notch + (back ? NOTCHES.length - 1 : 1)) % NOTCHES.length;
+  // a worn-out plank breaks before the holes open
+  const broke = s.planks.filter((p) => p.left <= 0).map((p) => p.space);
+  s.planks = s.planks.filter((p) => p.left > 0).map((p) => ({ ...p, left: p.left - 1 }));
+  const holes = danger(s);
+  // first who stands on one now: a digger coming out somewhere else is not caught again
+  const drops = s.players.flatMap((p, k) => p.rabbits.flatMap((r, i) => (holes.includes(r) ? [[k, i] as const] : []))).map(([k, i]) => drop(s, k, i)!);
+  const fell = drops.filter((d) => d.how === 'fell').map(({ player, rabbit, space }) => ({ player, rabbit, space }));
+  return { type: 'turned', notch: s.notch, back, open: openHoles(s.notch), fell, saved: drops.filter((d) => d.how !== 'fell'), broke };
+}
+
 function shove(s: State, by: number, playerIdx: number, rabbit: number, dir: 1 | -1): Shove {
   const p = s.players[playerIdx]!;
   const from = p.rabbits[rabbit]!;
   const to = pushTo(s, by, playerIdx, rabbit, dir)!;
   p.rabbits[rabbit] = to;
-  const d = drop(s, playerIdx, rabbit);
-  return { player: p.id, rabbit, from, to, ...(d ? { drop: d } : {}) };
+  return { player: p.id, rabbit, from, to, ...land(s, playerIdx, rabbit) };
 }
 
 /** what a drawn card asks for (a card nobody can use is a plain hop) */
@@ -325,23 +423,25 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
     s.phase = phaseOf(s, card);
   } else if (action.type === 'turn') {
     if (s.phase !== 'turn' || !s.card) return { error: 'ILLEGAL', message: 'Erst eine Karte ziehen.' };
-    {
-      const back = s.card === 'rewind';
-      s.discard.push(s.card);
-      s.card = null;
-      refill(s, events, rng);
-      s.notch = (s.notch + (back ? NOTCHES.length - 1 : 1)) % NOTCHES.length;
-      // a worn-out plank breaks before the holes open
-      const broke = s.planks.filter((p) => p.left <= 0).map((p) => p.space);
-      s.planks = s.planks.filter((p) => p.left > 0).map((p) => ({ ...p, left: p.left - 1 }));
-      const open = openHoles(s.notch);
-      const holes = danger(s);
-      // first who stands on one now: a digger coming out somewhere else is not caught again
-      const drops = s.players.flatMap((p, k) => p.rabbits.flatMap((r, i) => (holes.includes(r) ? [[k, i] as const] : []))).map(([k, i]) => drop(s, k, i)!);
-      const fell = drops.filter((d) => d.how === 'fell').map(({ player, rabbit, space }) => ({ player, rabbit, space }));
-      events.push({ type: 'turned', notch: s.notch, back, open, fell, saved: drops.filter((d) => d.how !== 'fell'), broke });
-      endTurn(s, events);
-    }
+    const back = s.card === 'rewind';
+    s.discard.push(s.card);
+    s.card = null;
+    refill(s, events, rng);
+    events.push(turnAcorn(s, back));
+    endTurn(s, events);
+  } else if (action.type === 'spin') {
+    if (!canSpin(s)) return { error: 'ILLEGAL', message: 'Der Eicheldreher ist gerade nicht dran.' };
+    s.spun = true;
+    events.push({ ...turnAcorn(s, false), by: me.id });
+    // somebody may be out now, even the one who turned
+    if (s.players.filter(alive).length <= 1 || !alive(me)) endTurn(s, events);
+    else dropOuts(s, events);
+  } else if (action.type === 'trap') {
+    if (!trapSpaces(s).includes(action.space)) return { error: 'ILLEGAL', message: 'Da passt die Falle nicht hin.' };
+    const r = me.team.indexOf(TRAPPER);
+    me.used[r] = true;
+    s.traps.push({ owner: me.id, space: action.space });
+    events.push({ type: 'trapSet', player: me.id, rabbit: r, space: action.space });
   } else if (action.type === 'plank') {
     if (s.phase !== 'plank' || !plankSpaces(s).includes(action.space)) return { error: 'ILLEGAL', message: 'Da passt das Brett nicht hin.' };
     s.planks.push({ space: action.space, left: PLANK_TURNS });
@@ -357,6 +457,8 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
   } else if (action.type === 'rope') {
     if (s.phase !== 'rope' || me.rabbits[action.rabbit] !== FELL) return { error: 'ILLEGAL', message: 'Dieser Hase ist nicht gefallen.' };
     me.rabbits[action.rabbit] = 0;
+    // back in the race he has a new trap
+    if (me.team[action.rabbit] === TRAPPER) me.used[action.rabbit] = false;
     events.push({ type: 'roped', player: me.id, rabbit: action.rabbit });
     finishCard(s, events, rng);
   } else {
@@ -372,8 +474,8 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
     // the rascal on somebody else's space
     const k = to <= PATH_LEN ? s.players.findIndex((p, i) => i !== s.current && p.rabbits.includes(to)) : -1;
     const shoved = k < 0 ? undefined : shove(s, s.current, k, s.players[k]!.rabbits.indexOf(to), -1);
-    const d = drop(s, s.current, r);
-    events.push({ type: 'moved', player: me.id, rabbit: r, from, to, path, fell: d?.how === 'fell', ...(d ? { drop: d } : {}), ...(shoved ? { shoved } : {}) });
+    const { drop: d, snap: caught } = land(s, s.current, r);
+    events.push({ type: 'moved', player: me.id, rabbit: r, from, to, path, fell: d?.how === 'fell', ...(d ? { drop: d } : {}), ...(caught ? { snap: caught } : {}), ...(shoved ? { shoved } : {}) });
     s.moved.push(r);
     if (to >= TOP) win(s, events);
     // the second rabbit of a pair
@@ -407,14 +509,18 @@ function refill(s: State, events: GameEvent[], rng: Rng) {
   events.push({ type: 'reshuffled', count: s.deck.length });
 }
 
-/** players knocked out, last one standing, next player */
-function endTurn(s: State, events: GameEvent[]) {
+function dropOuts(s: State, events: GameEvent[]) {
   for (const p of s.players)
     if (!p.out && !alive(p)) {
       p.outRank = s.players.filter((x) => x.out).length + 1;
       p.out = true;
       events.push({ type: 'out', player: p.id });
     }
+}
+
+/** players knocked out, last one standing, next player */
+function endTurn(s: State, events: GameEvent[]) {
+  dropOuts(s, events);
   const left = s.players.filter((p) => !p.out);
   if (left.length <= 1) {
     s.phase = 'gameOver';
@@ -430,22 +536,29 @@ function endTurn(s: State, events: GameEvent[]) {
   do i = (i + 1) % s.players.length;
   while (s.players[i]!.out);
   s.current = i;
+  s.players[i]!.turns += 1;
+  s.spun = false;
   events.push({ type: 'turnStarted', player: s.players[i]!.id });
 }
 
 // ---------- views ----------
 
 /** what the players see: everything but the deck's order */
-export type View = Omit<State, 'deck' | 'discard'> & { deckCount: number; discardTop: HpCard | null; /** the holes one can fall into (without those under a plank) */ open: number[] };
+export type View = Omit<State, 'deck' | 'discard'> & { /** per player: how many traps lie somewhere */ trapsOut: number[]; deckCount: number; discardTop: HpCard | null; /** the holes one can fall into (without those under a plank) */ open: number[] };
 
-export function viewFor(s: State): View {
+export function viewFor(s: State, viewer?: string): View {
   const { deck, discard, ...rest } = s;
-  return { ...rest, deckCount: deck.length, discardTop: discard[discard.length - 1] ?? null, open: danger(s) };
+  return { ...rest, traps: s.traps.filter((t) => t.owner === viewer), trapsOut: s.players.map((p) => s.traps.filter((t) => t.owner === p.id).length), deckCount: deck.length, discardTop: discard[discard.length - 1] ?? null, open: danger(s) };
 }
+
+/** the events as this player may see them */
+export const eventsFor = (events: GameEvent[], viewer: string): GameEvent[] =>
+  events.map((e) => (e.type === 'trapSet' && e.player !== viewer ? { type: e.type, player: e.player, rabbit: e.rabbit } : e));
 
 const dropTime = (d?: Drop) => (!d ? 0 : d.how === 'fell' ? HP_ANIM.fall : d.how === 'held' ? HP_ANIM.save : HP_ANIM.dig);
 /** back to the meadow it takes the burrow */
-const shoveTime = (e: Shove) => (e.to === 0 ? 2 : 1) * HP_ANIM.hop + dropTime(e.drop);
+const snapTime = (t?: Snap) => (t ? HP_ANIM.snap + (t.to === 0 ? 2 : 1) * HP_ANIM.hop + dropTime(t.drop) : 0);
+const shoveTime = (e: Shove) => (e.to === 0 ? 2 : 1) * HP_ANIM.hop + dropTime(e.drop) + snapTime(e.snap);
 
 /** Time the table needs to show these events. */
 export function animTime(events: GameEvent[]): number {
@@ -454,11 +567,11 @@ export function animTime(events: GameEvent[]): number {
     if (e.type === 'startRoll') t += HP_ANIM.startRoll + (e.rounds.length - 1) * HP_ANIM.reroll;
     else if (e.type === 'drew') t += HP_ANIM.draw;
     else if (e.type === 'turned') t += HP_ANIM.turn + Math.max(e.fell.length ? HP_ANIM.fall : 0, ...e.saved.map(dropTime));
-    else if (e.type === 'planked') t += HP_ANIM.save;
+    else if (e.type === 'planked' || e.type === 'trapSet') t += HP_ANIM.save;
     else if (e.type === 'roped') t += HP_ANIM.rope;
     else if (e.type === 'pushed') t += shoveTime(e);
     // from the meadow it takes a few more hops round the stump's foot
-    else if (e.type === 'moved') t += (e.path.length + (e.from === 0 ? 4 : 0)) * HP_ANIM.hop + dropTime(e.drop) + (e.shoved ? shoveTime(e.shoved) : 0);
+    else if (e.type === 'moved') t += (e.path.length + (e.from === 0 ? 4 : 0)) * HP_ANIM.hop + dropTime(e.drop) + snapTime(e.snap) + (e.shoved ? shoveTime(e.shoved) : 0);
   }
   return t;
 }
@@ -471,8 +584,9 @@ function worth(s: State, playerIdx: number, rabbit: number, to: number): number 
   if (to < 0) return -60;
   let v = to * 3;
   const p = s.players[playerIdx]!;
-  const safe = (rabbit === HEAVY || rabbit === DIGGER) && !p.used[rabbit];
-  if (danger(s).includes(to)) v -= rabbit === HEAVY && safe ? 30 : safe ? 45 : 500;
+  const heavy = p.team[rabbit] === HEAVY;
+  const safe = (heavy || p.team[rabbit] === DIGGER) && !p.used[rabbit];
+  if (danger(s).includes(to)) v -= heavy && safe ? 30 : safe ? 45 : 500;
   else if ((TRAP_SPACES as readonly number[]).includes(to) && !s.planks.some((k) => k.space === to)) v -= safe ? 8 : 25;
   return v;
 }
@@ -487,7 +601,18 @@ export function botAction(s: State): Action | null {
   switch (s.phase) {
     case 'gameOver':
       return null;
-    case 'draw':
+    case 'draw': {
+      if (canSpin(s)) {
+        // what the next notch does to everybody: good for me, bad for the others
+        const next = { ...s, notch: (s.notch + 1) % NOTCHES.length };
+        const gain = s.players.reduce((sum, p, i) => sum + p.rabbits.reduce((v, r, k) => v + (danger(next).includes(r) && (p.used[k] || (p.team[k] !== HEAVY && p.team[k] !== DIGGER)) ? 20 + r : 0), 0) * (i === me ? -2 : 1), 0);
+        if (gain > 0) return { type: 'spin', seq };
+      }
+      // where the most rabbits of others are 1 to 3 hops away
+      const trap = best(trapSpaces(s), (t) => s.players.reduce((v, p, i) => v + (i === me ? 0 : p.rabbits.filter((r) => r > 0 && t > r && t - r <= 3).length), 0) + (danger(s).includes(t) ? -9 : 0) + t / 100);
+      if (trap !== undefined && s.players.some((p, i) => i !== me && p.rabbits.some((r) => r > 0 && trap > r && trap - r <= 3))) return { type: 'trap', seq, space: trap };
+      return { type: 'draw', seq };
+    }
     case 'turn':
       return { type: s.phase, seq };
     case 'plank': {
@@ -511,7 +636,7 @@ export function botAction(s: State): Action | null {
         movable(s).flatMap((rabbit) => stepsOf(s, rabbit).map((steps) => ({ rabbit, steps, to: hopPath(s, me, rabbit, steps).at(-1)! }))),
         (x) => {
           const from = mine.rabbits[x.rabbit]!;
-          const hit = x.rabbit === RASCAL && s.players.some((p, i) => i !== me && x.to <= PATH_LEN && p.rabbits.includes(x.to));
+          const hit = mine.team[x.rabbit] === RASCAL && s.players.some((p, i) => i !== me && x.to <= PATH_LEN && p.rabbits.includes(x.to));
           return worth(s, me, x.rabbit, x.to) + ((TRAP_SPACES as readonly number[]).includes(from) ? 15 : 0) - (from === 0 ? 4 : 0) + (hit ? 8 : 0);
         },
       );

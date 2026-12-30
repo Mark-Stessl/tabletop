@@ -3,7 +3,7 @@
 
 import { HP_MAPS, HP_SEAT_COLORS, type HpMap, type HpSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { HP_MAX_PLAYERS, HP_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, rollForStart, viewFor, type Action, type GameEvent, type State } from '../hoppel';
+import { HP_MAX_PLAYERS, HP_MIN_PLAYERS, TEAM, animTime, applyAction, botAction, createGame, isError, rollForStart, viewFor, type Action, type GameEvent, type State } from '../hoppel';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -187,7 +187,7 @@ export class HoppelModule implements GameModule<HpRoom> {
       emptyTimer: null,
       seats: copy.hp.seats.map((s) => ({ ...s, connected: !!s.isBot })),
       // a game saved before the special cards has no planks or skills yet
-      match: copy.hp.game && { ...copy.hp.game, planks: copy.hp.game.planks ?? [], moved: copy.hp.game.moved ?? [], players: copy.hp.game.players.map((p) => ({ ...p, used: p.used ?? p.rabbits.map(() => false) })) },
+      match: copy.hp.game && { ...copy.hp.game, planks: copy.hp.game.planks ?? [], traps: copy.hp.game.traps ?? [], spun: copy.hp.game.spun ?? false, moved: copy.hp.game.moved ?? [], players: copy.hp.game.players.map((p) => ({ ...p, team: p.team ?? [...TEAM], turns: p.turns ?? 1, used: p.used ?? p.rabbits.map(() => false) })) },
       map: copy.hp.map ?? 'stump',
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
