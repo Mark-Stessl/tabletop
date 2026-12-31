@@ -27,12 +27,10 @@ const XZ: P2[] = (() => {
 })();
 const TOPS = ISLES.map((_, i) => 0.625 + 0.02 * i + (i > 5 ? 0.008 * (i - 5) : 0));
 const isleOf = (k: number) => ISLES.findIndex((s) => s.includes(k));
-/** the ladder up to the first space: its foot on the table and its top */
-export const LADDER = [0.108, 0.041].map((out, i) => {
-  const [x, z] = XZ[0]!;
-  const r = Math.hypot(x, z);
-  return V(x * (1 + out / r), i ? TOPS[0]! + 0.006 : TABLE, z * (1 + out / r));
-});
+/** the top of the ladder up to the first space, and how far from the middle a rabbit comes up in front of it */
+const FIRST = Math.hypot(...XZ[0]!);
+export const LADDER = V(XZ[0]![0] * (1 + 0.041 / FIRST), TOPS[0]! + 0.006, XZ[0]![1] * (1 + 0.041 / FIRST));
+export const LADDER_FOOT = FIRST + 0.108 + 0.038;
 /** where a rabbit stands on each space */
 export const SPACE = XZ.map(([x, z], i) => {
   const isle = isleOf(i + 1);

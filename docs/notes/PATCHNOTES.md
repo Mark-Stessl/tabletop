@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.71.66` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Bachlauf: Das Kleeblatt flimmert in der Mitte nicht mehr
+
+- `v1.71.65` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Hasen kommen frei vor der Treppe aus dem Loch und stecken nicht mehr in den Stufen
+
+
 - `v1.71.64` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Bachlauf: Seerosen klappen weg und wieder hoch wie die Holzdeckel
 
 - `v1.71.63` · 2026-12-31 · Hoppelstumpf: 🟢 **Neu** · Erst den Hasen antippen, dann das Zielfeld – so siehst du vorher, wo er landet; die ganze Hasenkarte ist anklickbar

@@ -12,6 +12,8 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🔴 Bachlauf: Das Kleeblatt flimmert in der Mitte nicht mehr <sub>v1.71.66</sub>
+- 🔴 Hasen kommen frei vor der Treppe aus dem Loch und stecken nicht mehr in den Stufen <sub>v1.71.65</sub>
 - 🟡 Bachlauf: Seerosen klappen weg und wieder hoch wie die Holzdeckel <sub>v1.71.64</sub>
 - 🟢 Erst den Hasen antippen, dann das Zielfeld – so siehst du vorher, wo er landet; die ganze Hasenkarte ist anklickbar <sub>v1.71.63</sub>
 - 🔴 Jeder Hase schlüpft am Start in ein Loch und kommt direkt vor der Treppe wieder heraus <sub>v1.71.62</sub>
