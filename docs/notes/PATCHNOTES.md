@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.67` · 2026-12-31 · Alle: 🟡 **Überarbeitung** · Neues Vorschaubild beim Teilen des Links, mit echten Bildern aus fünf Spielen
+
+
 - `v1.71.66` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Bachlauf: Das Kleeblatt flimmert in der Mitte nicht mehr
 
 - `v1.71.65` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Hasen kommen frei vor der Treppe aus dem Loch und stecken nicht mehr in den Stufen
