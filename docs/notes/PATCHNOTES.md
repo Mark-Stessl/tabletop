@@ -1,5 +1,18 @@
 # Patch notes
 
+- `v1.71.57` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Größere Spielerleiste mit größeren Namen und Hasen, Tonregler im Holz-Look
+
+- `v1.71.56` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Auf dem Siegerpodium bleiben die Hasen nach dem Tanz in Bewegung
+
+- `v1.71.55` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Die Ohren des Fallenstellers kippen nicht mehr durch Hut und Gesicht
+
+- `v1.71.54` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Bachlauf: Das Wasser fließt ruhig, auch nach langer Spielzeit, und der Glücksklee dreht sich ohne Ruckeln
+
+- `v1.71.53` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Bachlauf: Seerosenblätter liegen auf dem Wasser und werden vom Strudel hinuntergezogen; keine Blüten mehr auf dem Bach und am Glücksklee
+
+- `v1.71.52` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Der Fallensteller legt seine Falle ganz heimlich: Die anderen erfahren erst davon, wenn jemand hineintappt. Sie wirft 3 Felder zurück, aber nie mehr bis auf die Wiese
+
+
 - `v1.71.51` · 2026-12-30 · Alle: 🔴 **Fix** · Das Profilbild oben rechts ist größer
 
 - `v1.71.50` · 2026-12-30 · Wolkenkurbel: 🔴 **Fix** · Nach Rückwärtsgang und Goldballon wird nicht mehr gewürfelt
