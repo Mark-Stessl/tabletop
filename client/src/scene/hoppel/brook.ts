@@ -62,6 +62,8 @@ export const TOP = (() => {
 /** the stairs up to the first space: halfway up and on top */
 const [STEPS, TREAD] = [6, 0.0105];
 const RISE = (LOW + 0.0015 - TABLE) / STEPS;
+/** how far from the middle a rabbit comes up in front of them */
+export const STAIRS_FOOT = RIM + 0.004 + STEPS * TREAD + 0.038;
 export const STAIRS = [V(...pt(TS[0]!, RIM + 0.004 + 3 * TREAD, TABLE + 3.4 * RISE)), V(...pt(TS[0]!, RIM - 0.012, LOW + 0.012))];
 
 // ---------- the shape of the hill ----------

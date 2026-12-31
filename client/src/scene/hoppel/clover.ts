@@ -12,9 +12,10 @@ function painted(geo: THREE.BufferGeometry, color: string) {
   return geo;
 }
 
-/** one heart-shaped leaf: u runs from the stem outwards, v from side to side */
+/** one heart-shaped leaf: u runs from the stem outwards, v from side to side. It stays inside its quarter
+ * and its height follows the way out, not u: sides that stand up in the middle or leaves in each other flicker */
 function leaf() {
-  const [nu, nv] = [22, 26];
+  const [nu, nv] = [36, 48];
   const pos: number[] = [];
   const rgb: number[] = [];
   const index: number[] = [];
@@ -23,10 +24,11 @@ function leaf() {
       const u = i / nu;
       const a = (j / nv - 0.5) * 2;
       const notch = 1 - 0.3 * Math.exp(-((a / 0.2) ** 2));
-      const r = 0.052 * u * notch * Math.max(0, 1 - Math.abs(a) ** 7) ** 0.35;
-      pos.push(Math.cos(a * 0.867) * r + 0.002, 0.046 + 0.017 * Math.sin(u * 2.3) - 0.011 * (1 - Math.min(1, Math.abs(a) * 2.2)) * u, Math.sin(a * 0.867) * r);
-      const band = Math.abs(u - (0.62 - Math.abs(a) * 0.16)) < 0.055;
-      const c = band ? new THREE.Color('#c4ec9c') : mix('#3f9a3a', '#63bd4a', u);
+      const out = u * notch * Math.max(0, 1 - Math.abs(a) ** 7) ** 0.35;
+      const r = 0.052 * out;
+      pos.push(Math.cos(a * 0.77) * r + 0.002, 0.046 + 0.017 * Math.sin(out * 2.3) - 0.011 * (1 - Math.min(1, Math.abs(a) * 2.2)) * out, Math.sin(a * 0.77) * r);
+      const band = Math.exp(-(((u - 0.62 + Math.abs(a) * 0.16) / 0.055) ** 4));
+      const c = mix('#3f9a3a', '#63bd4a', u).lerp(new THREE.Color('#c4ec9c'), band);
       rgb.push(c.r, c.g, c.b);
     }
   for (let i = 0; i < nu; i++)
@@ -44,7 +46,9 @@ function leaf() {
 }
 
 export function cloverGeometry() {
-  const parts = [painted(new THREE.CylinderGeometry(0.0034, 0.0046, 0.052, 12).translate(0, 0.022, 0), '#8ccf62')];
+  const parts = [painted(new THREE.CylinderGeometry(0.0034, 0.0046, 0.047, 12).translate(0, 0.0205, 0), '#8ccf62')];
+  // a knob where the leaves meet
+  parts.push(painted(new THREE.SphereGeometry(0.0046, 16, 12).translate(0, 0.045, 0), '#8ccf62'));
   for (let i = 0; i < 4; i++) parts.push(leaf().rotateY(0.4 + (i * Math.PI) / 2));
   return mergeGeometries(parts).scale(1.3, 1.3, 1.3).translate(0, 0.007, 0);
 }

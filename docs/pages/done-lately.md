@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ Hoppelstumpf: rabbits come up clear of the stairs on every map; the clover no longer flickers.
 - ✅ Hoppelstumpf: wider table with a wooden tray for the cards; every rabbit starts through a hole to the foot of the stairs; first choose a rabbit, then its space (Q, W, E); the lily pads fold down like the lids of the stump.
 - ✅ Hoppelstumpf: every team waits two by two in its own corner of the table, the cards lie at the right; both are drawn once for all three maps (`scene/hoppel/start.ts`).
 - ✅ Hoppelstumpf polish: traps are fully secret until they snap shut and never throw a rabbit off the path; calm water, lily pads that lie on the water and sink into a whirl, clover without base and blossoms; trapper's ears fixed; the podium keeps moving; larger player panel, wooden sound panel.
@@ -22,6 +23,7 @@
 
 **What it taught us**
 
+- 🎲 Its leaves had sides standing up in the middle, right on top of each other.
 - 🎲 Thin leaves turn black when they stand up under the lamp, so they get a little light of their own
 - 🎲 A canvas pays for its first drawing, so the whole show is drawn once while the figure is only looked at
 

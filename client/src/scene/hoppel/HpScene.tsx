@@ -22,8 +22,8 @@ import grainUrl from './models/waldlicht.webp?url';
 import roomUrl from './models/playroom.glb?url';
 import layout from './waldlicht.json';
 import { cloverGeometry } from './clover';
-import { CLOVER, layBrook, SPACE as BROOK, STAIRS, TOP as BROOK_TOP } from './brook';
-import { ACORN as GORGE_ACORN, LADDER, layGorge, SPACE as GORGE, TOP as GORGE_TOP, TRAPS } from './gorge';
+import { CLOVER, layBrook, SPACE as BROOK, STAIRS, STAIRS_FOOT, TOP as BROOK_TOP } from './brook';
+import { ACORN as GORGE_ACORN, LADDER, LADDER_FOOT, layGorge, SPACE as GORGE, TOP as GORGE_TOP, TRAPS } from './gorge';
 import { type Board, TABLE as MADE_TABLE } from './parts';
 import { DECK, DISCARD, layStart, PAD_H } from './start';
 import { atOnce, discard, Unveil, usePrepared } from '../bites';
@@ -79,7 +79,7 @@ export { HP_FUR };
 const V = (a: number[]) => new THREE.Vector3(a[0]!, a[1]!, a[2]!);
 const TABLE_Y = layout.topZ;
 /** everything a table needs to know about where things are (stump: layout.json, stream: brook.ts, gorge: gorge.ts) */
-function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, climb: THREE.Vector3[] = []) {
+function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, foot: number, climb: THREE.Vector3[] = []) {
   return {
     spaces: j.spaces.map(V),
     /** the acorn, or the clover */
@@ -89,10 +89,12 @@ function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; le
     legs: j.legs.map((l) => l.map(V)),
     /** from the table up to the first space */
     climb,
+    /** how far from the middle a rabbit comes out of the ground, clear of the stairs */
+    foot,
   };
 }
 /** a table made here: its spaces, the goal and the winner's place, and the way up from the table */
-const made = (spaces: THREE.Vector3[], goal: THREE.Vector3, top: THREE.Vector3, climb: THREE.Vector3[]) =>
+const made = (spaces: THREE.Vector3[], goal: THREE.Vector3, top: THREE.Vector3, foot: number, climb: THREE.Vector3[]) =>
   tableOf(
     {
       spaces: spaces.map((p) => p.toArray()),
@@ -100,12 +102,13 @@ const made = (spaces: THREE.Vector3[], goal: THREE.Vector3, top: THREE.Vector3, 
       topSpot: top.toArray(),
       legs: [...spaces, top].map((p, k) => [spaces[k - 1] ?? climb.at(-1)!, p].map((v) => v.toArray())),
     },
+    foot,
     climb,
   );
 const TABLES = {
-  stump: tableOf(layout),
-  bach: made(BROOK, CLOVER, BROOK_TOP, STAIRS),
-  schlucht: made(GORGE, GORGE_ACORN, GORGE_TOP, LADDER),
+  stump: tableOf(layout, 0.413),
+  bach: made(BROOK, CLOVER, BROOK_TOP, STAIRS_FOOT, STAIRS),
+  schlucht: made(GORGE, GORGE_ACORN, GORGE_TOP, LADDER_FOOT, [LADDER]),
 };
 const T = () => TABLES[hpMap()];
 /** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
@@ -1482,7 +1485,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
           if (!last && (holes.includes(space) || sitting.includes(space))) return;
           const steps = i - prevIdx;
           const to = poseOf(e.player, e.rabbit, space);
-          const hopAlong = (way: THREE.Vector3[], dest: Pose, over: boolean, n: number) => {
+          const hopAlong = (way: THREE.Vector3[], dest: Pose, over: boolean, n: number, h = 0.024) => {
             // over a rabbit or a hole: one crisp leap round the stump, not a long float along the trail
             const path = over ? leapPath(prev.pos, dest.pos, true) : way;
             const cum = [0];
@@ -1490,7 +1493,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
             const arcs = over ? 1 : Math.max(1, n);
             const far = cum[cum.length - 1]!;
             const dur = (over ? 1.2 + far : arcs) * A.hop;
-            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? (board ? 0.08 : 0.06) + far * 0.18 : 0.024 });
+            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? (board ? 0.08 : 0.06) + far * 0.18 : h });
             play(last || !over ? 'hopLand' : 'hop', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
             at += dur;
             prev = dest;
@@ -1498,15 +1501,17 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
           if (prevPos === 0) {
             // down a hole at the start and out of another one at the foot of the stairs
             const first = T().spaces[0]!;
-            const { climb } = T();
+            const { climb, foot: far } = T();
             const r = Math.hypot(first.x, first.z);
-            const foot = new THREE.Vector3(first.x, 0, first.z).multiplyScalar((r + 0.125) / r).setY(MADE_TABLE + 0.001);
+            const foot = new THREE.Vector3(first.x, 0, first.z).multiplyScalar(far / r).setY(MADE_TABLE + 0.001);
             const out = { pos: foot, yaw: yawTo(-foot.x, -foot.z) };
             pushAnim(key, { kind: 'dig', from: prev, to: out, start: at, dur: 2 * A.hop });
             play('hop', { delay: Math.max(0, (at - nowMs()) / 1000) });
             at += 2 * A.hop;
             prev = out;
-            if (space === 1) hopAlong([foot.clone(), ...climb, first.clone()], to, false, 1 + climb.length);
+            // up the stairs with one jump for each place to land on, high enough to clear them
+            if (space === 1)
+              for (const p of [...climb, to.pos]) hopAlong([prev.pos, p], p === to.pos ? to : { pos: p, yaw: out.yaw }, false, 1, 0.024 + 0.2 * p.distanceTo(prev.pos));
             // everybody in between sits on the trail: over all of them
             else hopAlong([], to, true, 1);
           } else hopAlong(trailPath(prevPos, space, prev.pos), to, steps > 1 || space - prevPos > 1, steps);
