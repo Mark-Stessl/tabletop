@@ -1,5 +1,5 @@
 // The sparks of a skinned die in the flat throws for who begins: a canvas over the die for about a second.
-import { markOf, sheetOf, SPARKS } from '../../scene/dice/sparkArt';
+import { clockAt, handOf, markOf, sheetOf, SPARKS } from '../../scene/dice/sparkArt';
 
 const MS = 1150;
 
@@ -20,6 +20,7 @@ export function dieBurst(el: Element | null | undefined, skin: number) {
   const g = c.getContext('2d')!;
   const sheet = sheetOf(skin);
   const mark = markOf(skin);
+  const hour = 1 + Math.floor(Math.random() * 12);
   const bits = Array.from({ length: s.knock + 8 }, (_, i) => {
     const a = Math.random() * 6.28;
     const v = 2 + Math.random() * 4;
@@ -44,6 +45,13 @@ export function dieBurst(el: Element | null | undefined, skin: number) {
     g.scale(1, 0.42);
     g.rotate(u * 0.5);
     g.drawImage(mark, -wide, -wide, wide * 2, wide * 2);
+    if (s.hands)
+      clockAt(u, hour).forEach((a, i) => {
+        g.save();
+        g.rotate(a);
+        g.drawImage(handOf(skin, i as 0 | 1), -wide, -wide, wide * 2, wide * 2);
+        g.restore();
+      });
     g.restore();
     const t = (u * MS) / 1000;
     const slow = (1 - Math.exp(-t * 2.6)) / 2.6;
