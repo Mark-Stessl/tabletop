@@ -10,6 +10,10 @@
 
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
+<p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
+
+- 🟡 Neues Vorschaubild beim Teilen des Links, mit echten Bildern aus fünf Spielen <sub>v1.71.67</sub>
+
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
 - 🔴 Bachlauf: Das Kleeblatt flimmert in der Mitte nicht mehr <sub>v1.71.66</sub>
