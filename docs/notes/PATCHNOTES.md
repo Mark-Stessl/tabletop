@@ -1,5 +1,78 @@
 # Patch notes
 
+- `v1.71.64` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Bachlauf: Seerosen klappen weg und wieder hoch wie die Holzdeckel
+
+- `v1.71.63` · 2026-12-31 · Hoppelstumpf: 🟢 **Neu** · Erst den Hasen antippen, dann das Zielfeld – so siehst du vorher, wo er landet; die ganze Hasenkarte ist anklickbar
+
+- `v1.71.62` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Jeder Hase schlüpft am Start in ein Loch und kommt direkt vor der Treppe wieder heraus
+
+
+# 🚀 `v1.71.61` · 2026-12-31 · Alle: Hasen, Fenster und Würfelwurf
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+---
+
+![Alle](docs/patch/alle.svg)
+
+- 🟢 **Neu** · Alle Spiele öffnen sich fast sofort, durch ein Fenster in der Form des Spiels
+- 🟢 **Neu** · Ein Einladungslink öffnet sich im Tab, der schon offen ist
+- 🟢 **Neu** · Lautstärke gilt für alle Spiele zusammen; Musik, Effekte und Umgebung lassen sich einzeln ausschalten
+- 🟢 **Neu** · Würfel ausprobieren: Im Profil wirfst du jeden Würfel mit seinem Effekt
+- 🔴 **Fix** · Die Leertaste würfelt überall, wo gewürfelt wird
+- 🔴 **Fix** · Größeres Profilbild oben rechts, und das ✕ sitzt bei Bots ganz rechts
+
+---
+
+![Hoppelstumpf](docs/patch/hoppelstumpf.svg)
+
+- 🟢 **Neu** · Sechs Hasen mit eigener Fähigkeit: Vor jeder Partie wählst du vier für dein Team
+- 🟢 **Neu** · Sechs neue Karten und ein neues Regelbuch mit Bildern
+- 🟡 **Überarbeitung** · Der Bachlauf ist eine neue Karte mit Mühle, Steinen und Seerosen über einem Strudel
+- 🟡 **Überarbeitung** · Jedes Team wartet in seiner Ecke, die Karten liegen rechts in einer Holzschale
+- 🟡 **Überarbeitung** · Fallen bleiben geheim, bis jemand hineintappt
+- 🔴 **Fix** · Ruhiges Wasser, und die Hasen halten Karotte, Schaufel und Hut richtig
+
+---
+
+![Zinnenwacht](docs/patch/zinnenwacht.svg)
+
+- 🟢 **Neu** · Vor der Partie wird gewürfelt, wer beginnt, und dein Würfel fliegt über den ganzen Tisch
+- 🟢 **Neu** · Namensschilder mit Wappen leuchten, wenn jemand dran ist
+- 🟡 **Überarbeitung** · Siegerpodest mit vier Türmen, Fahnen und Feuerwerk
+
+---
+
+![Orakel](docs/patch/orakel.svg)
+
+- 🟢 **Neu** · Neues Bild im Hauptmenü, und jede Kerze in der Lobby wird angezündet, wenn jemand kommt
+- 🟡 **Überarbeitung** · Karten werden sichtbar gemischt und einzeln vom Stapel ausgeteilt
+
+---
+
+![Krone](docs/patch/krone.svg)
+
+- 🟢 **Neu** · Neues Ziel in der Lobby: Eroberung, das letzte Haus mit Land gewinnt
+- 🟡 **Überarbeitung** · Wer ein Land einnimmt, zieht dort seine Flagge hoch; Wellen und Schiffe sind schöner
+- 🔴 **Fix** · Die Lobby öffnet sich etwa dreimal so schnell
+
+---
+
+![Wolkenkurbel](docs/patch/wolkenkurbel.svg)
+
+- 🟡 **Überarbeitung** · Karten kommen wirklich vom Stapel, und was du nicht spielen kannst, ist ausgegraut
+- 🔴 **Fix** · Nach Rückwärtsgang und Goldballon wird nicht mehr gewürfelt
+
+---
+
+![Stadtgold](docs/patch/stadtgold.svg)
+
+- 🟢 **Neu** · Dein Avatar steht in der Lobby direkt am Namen
+- 🔴 **Fix** · Die Lobby hängt nicht mehr beim Laden
+
+
 - `v1.71.60` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Der Tisch ist breiter, die Karten liegen rechts in einer Holzschale
 
 

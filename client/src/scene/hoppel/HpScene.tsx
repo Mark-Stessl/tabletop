@@ -1514,7 +1514,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
           prevIdx = i;
         });
         t = at;
-        // the rascal's tray sends the other one off as it comes down
+        // the rascal's landing sends the other one off as it comes down
         if (e.shoved) t += shoveAt(e.shoved, t - A.hop * 0.45);
         t += dropAt(e.drop, t);
         t += snapAt(e.snap, e.player, e.rabbit, t);
