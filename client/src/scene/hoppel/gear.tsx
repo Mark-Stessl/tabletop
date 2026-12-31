@@ -133,9 +133,12 @@ export const EARS: [V3, V3][] = [
   [[0, 0, 0], [0, 0, 0]],
   [[5 * mm, 0, 0.3], [5 * mm, 0, -0.3]],
   [[0, 0, 0.75], [0, 0, -0.1]],
-  [[4 * mm, -0.12, 0.42], [4 * mm, -0.12, -0.42]],
+  [[3 * mm, -0.2, 0.62], [3 * mm, -0.2, -0.62]],
   [[3 * mm, 0, 0.62], [3 * mm, 0, -0.62]],
 ];
+
+/** how far the ears may swing: through a hat only a little, or they tip into it and into the face */
+export const EAR_PLAY = [1, 1, 0.35, 1, 0.2, 0.35];
 
 /** worn on the head, round the head's joint */
 function headParts(skill: number, used: boolean, eyes: V3): Part[] {

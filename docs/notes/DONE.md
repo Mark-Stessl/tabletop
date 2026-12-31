@@ -6,6 +6,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 ## What is done
 
+- Hoppelstumpf polish: traps are fully secret until they snap shut and never throw a rabbit off the path; calm water, lily pads that lie on the water and sink into a whirl, clover without base and blossoms; trapper's ears fixed; the podium keeps moving; larger player panel, wooden sound panel.
 - The Bachlauf of Hoppelstumpf is built in code like the Schlucht (`scene/hoppel/brook.ts`, shared parts in `parts.ts`), with lily pads that fold open over a whirl; name plates light up at the table in Zinnenwacht and its die stays where it lands. Learned: thin leaves turn black when they stand up under the lamp, so they get a little light of their own
 - A bought avatar cracks and bursts open to drums, each rarity with its own length; colours, dice and the welcome gift have their own sound. Learned: a canvas pays for its first drawing, so the whole show is drawn once while the figure is only looked at
 - Five dice skins for Flutwacht, Stadtgold and Wolkenkurbel, each game can keep its own die; Sternenglas is the welcome gift for every account

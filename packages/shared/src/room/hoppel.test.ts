@@ -116,7 +116,7 @@ describe('hoppel rooms', () => {
     expect(new Set(env.match().players[1]!.team).size).toBe(4);
   });
 
-  it('tells only the owner where a trap lies', () => {
+  it('tells only the owner about a trap', () => {
     env = new Env();
     env.send('c1', { t: 'create', name: 'Mark', game: 'hoppel' });
     env.send('c2', { t: 'join', code: env.code(), name: 'Ida' });
@@ -129,7 +129,7 @@ describe('hoppel rooms', () => {
     expect(env.last(mine!).game!.traps).toHaveLength(1);
     expect(env.last(mine!).events[0]).toMatchObject({ type: 'trapSet', space: 8 });
     expect(env.last(other!).game!).toMatchObject({ traps: [] });
-    expect(env.last(other!).events[0]).not.toHaveProperty('space');
+    expect(env.last(other!).events).toEqual([]);
   });
 
   it('survives an export / import round trip', () => {

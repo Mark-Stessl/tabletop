@@ -71,7 +71,7 @@ export function HpRules({ onClose }: { onClose: () => void }) {
           <li className={BOX}>
             <span className="flex-none"><RabbitFace skill={hoppel.TRAPPER} size={48} /></span>
             <p className={`${TEXT} !m-[0]`}>
-              <b>Falle legen:</b> Steht der Fallensteller auf dem Pfad, darfst du vor dem Ziehen seine Falle hinter ihn, unter ihn oder vor ihn legen. Nur du siehst, wo sie liegt, und deine eigenen Hasen lösen sie nicht aus. Holst du ihn mit dem Seil zurück, hat er eine neue.
+              <b>Falle legen:</b> Steht der Fallensteller auf dem Pfad, darfst du vor dem Ziehen seine Falle hinter ihn, unter ihn oder vor ihn legen. Die anderen erfahren nichts davon, bis jemand hineintappt, und deine eigenen Hasen lösen sie nicht aus. Vom Pfad auf die Wiese wirft sie niemanden zurück. Holst du ihn mit dem Seil zurück, hat er eine neue.
             </p>
           </li>
           <li className={BOX}>

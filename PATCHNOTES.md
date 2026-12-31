@@ -68,6 +68,12 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🟡 Größere Spielerleiste mit größeren Namen und Hasen, Tonregler im Holz-Look <sub>v1.71.57</sub>
+- 🟡 Auf dem Siegerpodium bleiben die Hasen nach dem Tanz in Bewegung <sub>v1.71.56</sub>
+- 🔴 Die Ohren des Fallenstellers kippen nicht mehr durch Hut und Gesicht <sub>v1.71.55</sub>
+- 🔴 Bachlauf: Das Wasser fließt ruhig, auch nach langer Spielzeit, und der Glücksklee dreht sich ohne Ruckeln <sub>v1.71.54</sub>
+- 🟡 Bachlauf: Seerosenblätter liegen auf dem Wasser und werden vom Strudel hinuntergezogen; keine Blüten mehr auf dem Bach und am Glücksklee <sub>v1.71.53</sub>
+- 🟡 Der Fallensteller legt seine Falle ganz heimlich: Die anderen erfahren erst davon, wenn jemand hineintappt. Sie wirft 3 Felder zurück, aber nie mehr bis auf die Wiese <sub>v1.71.52</sub>
 - 🟡 Der Bachlauf ist eine neue Karte: ein Bach fließt in Stufen um den Hügel, mit Mühle, Steinen und Seerosen, die sich über einem Strudel öffnen <sub>v1.71.47</sub>
 - 🟢 Zwei neue Hasen: Fallensteller und Eicheldreher. Vor jeder Partie wählst du dein Team aus vier von sechs Hasen. <sub>v1.71.46</sub>
 - 🔴 Der Dicke hält die Faust mit der Karotte nah am Bauch <sub>v1.71.44</sub>

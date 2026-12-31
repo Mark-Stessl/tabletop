@@ -33,7 +33,7 @@ import { CARD_H, CARD_W, cardCanvas } from './cardArt';
 import { RabbitIcon } from '../../ui/hoppel/HpIcons';
 import { hpQueue } from './hpQueue';
 import { HP_FUR } from './fur';
-import { BodyGear, BUILD, EARS, HeadGear, TRAP } from './gear';
+import { BodyGear, BUILD, EAR_PLAY, EARS, HeadGear, TRAP } from './gear';
 
 type View = hoppel.View;
 type GameEvent = hoppel.GameEvent;
@@ -438,7 +438,12 @@ function Lid({ space, open }: { space: number; open: boolean }) {
 }
 
 
+/** the clover: from standing to standing without a jerk */
+const cloverEase = (t: number) => THREE.MathUtils.smootherstep(t, 0, 1);
+
 interface AcornTurn {
+  /** the turn before; it goes on until this one starts */
+  prev?: AcornTurn;
   from: number;
   to: number;
   start: number;
@@ -466,23 +471,26 @@ function Acorn({ board, turn, now, canTurn, onTurn }: { board: Board | null; tur
   const g = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
   const home = T().acorn;
-  useFrame((state) => {
+  const shine = useRef(0);
+  useFrame((state, dt) => {
     const o = g.current;
-    const a = turn.current;
+    let a = turn.current;
     if (!o || !a) return;
+    if (a.prev && now() < a.start) a = a.prev;
     const t = (now() - a.start) / a.dur;
-    const e = turnEase(t);
+    const e = isStream ? cloverEase(t) : turnEase(t);
     o.rotation.y = a.from + (a.to - a.from) * e;
     const active = t > 0 && t < 1;
-    // it sits in its hollow; while turning it rises just a little out of it
-    const lift = active ? Math.sin(Math.PI * Math.min(1, t * 1.15)) : 0;
-    o.position.set(home.x, home.y + Math.max(0, lift) * (isStream ? 0.012 : 0.005), home.z);
+    // it sits in its hollow; while turning it rises just a little out of it (the clover is rooted)
+    const lift = active && !isStream ? Math.sin(Math.PI * Math.min(1, t * 1.15)) : 0;
+    o.position.set(home.x, home.y + Math.max(0, lift) * 0.005, home.z);
     const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
+    shine.current += (pulse - shine.current) * Math.min(1, dt * 8);
     // only a soft shine while it may be turned; no glow while or after it turns
-    o.scale.setScalar(isStream ? 1 : 1 + pulse * 0.06);
+    o.scale.setScalar(isStream ? 1 : 1 + shine.current * 0.06);
     board?.acorn?.position.set(0, 0, 0);
-    cloverMat.emissiveIntensity = 0.55 + pulse * 0.6;
-    if (light.current) light.current.intensity = pulse * 0.06;
+    cloverMat.emissiveIntensity = 0.55 + shine.current * 0.6;
+    if (light.current) light.current.intensity = shine.current * 0.06;
   });
   return (
     <>
@@ -731,8 +739,8 @@ function Rabbit({
       if (!ear) continue;
       const back = -0.7 * air - (sink ? 0.9 : 0);
       const perk = keen ? 0.12 + Math.sin(el * 7 + k) * 0.08 : 0;
-      ear.rotation.x += (back + perk - twitch(k + seed) * 0.5 - ear.rotation.x) * Math.min(1, dt * 14);
-      ear.rotation.z += (sx * (keen ? -0.12 : 0.05 * Math.sin(el * 0.8 + k)) - ear.rotation.z) * Math.min(1, dt * 8);
+      ear.rotation.x += ((back + perk - twitch(k + seed) * 0.5) * EAR_PLAY[skill]! - ear.rotation.x) * Math.min(1, dt * 14);
+      ear.rotation.z += (sx * EAR_PLAY[skill]! * (keen ? -0.12 : 0.05 * Math.sin(el * 0.8 + k)) - ear.rotation.z) * Math.min(1, dt * 8);
     }
     const m = marker.current;
     if (m) {
@@ -1149,18 +1157,24 @@ function FlyingCard({ f, now }: { f: CardFlight; now: () => number }) {
 // ---------- name plates ----------
 const overlayHost: { current: HTMLDivElement } = { current: null as unknown as HTMLDivElement };
 
+/** beside the player panel at the top left, never under it */
+const plateAt: typeof plateOnScreen = (el, camera, size) => {
+  const [x, y] = plateOnScreen(el, camera, size) as [number, number];
+  return [y < 320 ? Math.max(x, 462) : x, y];
+};
+
 function Plate({ p, k, n, current }: { p: hoppel.Player; k: number; n: number; current: boolean }) {
   const [x, z] = seatXZ(k, n, 0.62);
   const left = p.rabbits.filter((r) => r !== hoppel.FELL).length;
   const best = Math.max(0, ...p.rabbits);
   return (
-    <Html position={[x, 0.86, z]} center zIndexRange={[20, 0]} portal={overlayHost} calculatePosition={plateOnScreen}>
+    <Html position={[x, 0.86, z]} center zIndexRange={[20, 0]} portal={overlayHost} calculatePosition={plateAt}>
       <div className="hp-plate" data-current={current || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
         <span className="hp-plate__log" />
         <span className="hp-plate__body">
           <b className="hp-plate__name">{p.name}</b>
           <span className="hp-plate__count">
-            {p.out ? 'raus' : Array.from({ length: left }, (_, k) => <RabbitIcon key={k} size={11} />)}
+            {p.out ? 'raus' : Array.from({ length: left }, (_, k) => <RabbitIcon key={k} size={14} />)}
             {!p.out && best >= hoppel.TOP && ' · oben!'}
           </span>
         </span>
@@ -1345,12 +1359,11 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
     play('hpSnap', { delay: Math.max(0, (at + SNAP_CLOSE * 0.6 - nowMs()) / 1000) });
     pushAnim(key, { kind: 'caught', from, to: from, start: at, dur: A.snap });
     const go = at + A.snap;
-    const home = s.to === 0;
-    const dur = (home ? 2 : 1) * A.hop;
+    const dur = A.hop;
     const path = leapPath(from.pos, to.pos);
     const cum = [0];
     for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
-    pushAnim(key, home ? { kind: 'dig', from, to, start: go, dur } : { kind: 'hop', from, to, start: go, dur, path, cum, arcs: 1, h: (board ? 0.08 : 0.06) + cum[cum.length - 1]! * 0.18 });
+    pushAnim(key, { kind: 'hop', from, to, start: go, dur, path, cum, arcs: 1, h: s.to === s.space ? 0.024 : (board ? 0.08 : 0.06) + cum[cum.length - 1]! * 0.18 });
     play('whoosh', { delay: Math.max(0, (go - nowMs()) / 1000), volume: 0.5 });
     play('hopLand', { delay: Math.max(0, (go + dur * 0.9 - nowMs()) / 1000) });
     return A.snap + dur + dropAt(s.drop, go + dur);
@@ -1392,7 +1405,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         const steps = (8 - (notch.current % 8)) % 8;
         if (steps) {
           const from = turn.current.to;
-          turn.current = { from, to: from - steps * STEP, start: t, dur: A.turn };
+          turn.current = { from, to: from - steps * STEP, start: t, dur: A.turn, prev: { ...turn.current, prev: undefined } };
         }
         notch.current = 0;
       } else if (e.type === 'drew') {
@@ -1440,7 +1453,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         const steps = e.back ? -1 : ((e.notch - notch.current) % 8 + 8) % 8 || 1;
         notch.current = e.notch;
         const from = turn.current.to;
-        turn.current = { from, to: from - steps * STEP, start: t, dur: A.turn };
+        turn.current = { from, to: from - steps * STEP, start: t, dur: A.turn, prev: { ...turn.current, prev: undefined } };
         play('whoosh', { delay: Math.max(0, (t - nowMs()) / 1000) + 0.15 });
         const holes = e.open;
         later(t + A.turn * 0.5, () => setOpen(holes));
@@ -1457,12 +1470,11 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         play('hopLand', { delay: Math.max(0, (t - nowMs()) / 1000) + 0.36 });
         t += A.save;
       } else if (e.type === 'trapSet') {
-        // he digs it in; only its owner is told where
+        // he digs it in; only its owner sees it
         const here = game.players.find((p) => p.id === e.player)!.rabbits[e.rabbit]!;
         const at = poseOf(e.player, e.rabbit, here);
         pushAnim(keyOf(e.player, e.rabbit), { kind: 'dig', from: at, to: at, start: t, dur: A.dig });
-        const { space } = e;
-        if (space !== undefined) later(t + A.dig * 0.55, () => setTraps((l) => [...l, space]));
+        later(t + A.dig * 0.55, () => setTraps((l) => [...l, e.space]));
         play('hop', { delay: Math.max(0, (t - nowMs()) / 1000) + 0.05 });
         play('place', { delay: Math.max(0, (t + A.dig * 0.55 - nowMs()) / 1000) });
         play('hopLand', { delay: Math.max(0, (t + A.dig * 0.95 - nowMs()) / 1000) });

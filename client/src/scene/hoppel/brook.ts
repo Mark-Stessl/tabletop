@@ -47,7 +47,7 @@ const pt = (t: number, r: number, y: number): P3 => {
   const [x, z] = xz(t, r);
   return [x, y, z];
 };
-const SPOTS = TS.map((t, i) => pt(t, RS[i]!, H(t) + (trap(i + 1) ? 0.009 : 0.0135)));
+const SPOTS = TS.map((t, i) => pt(t, RS[i]!, H(t) + (trap(i + 1) ? 0.0034 : 0.0135)));
 
 /** the middle of the hilltop: the point farthest from its edge */
 const MID: P2 = [-0.036, -0.045];
@@ -278,7 +278,7 @@ function stream(clock: Clock) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv!, 2));
   g.setAttribute('open', new THREE.Float32BufferAttribute(open!, 1));
   g.setAttribute('steep', new THREE.Float32BufferAttribute(steep!, 1));
-  const stones = SPOTS.map((p, i) => new THREE.Vector4(p[0], p[2], p[1], trap(i + 1) ? 0.026 : 0.0255));
+  const stones = SPOTS.map((p, i) => new THREE.Vector4(p[0], p[2], p[1], trap(i + 1) ? -0.0252 : 0.0255));
   return new THREE.Mesh(
     g,
     new THREE.ShaderMaterial({
@@ -287,8 +287,10 @@ function stream(clock: Clock) {
       vertexShader: 'attribute float steep, open; varying vec2 u; varying vec3 p; varying float st, op; void main(){ u=uv; op=open; st=steep; p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform float time; uniform vec4 stones[24]; varying vec2 u; varying vec3 p; varying float st, op;${NOISE}
 void main(){
-  float d=1.; for(int i=0;i<24;i++) if(abs(stones[i].z-p.y)<.03) d=min(d,length(p.xz-stones[i].xy)-stones[i].w);
-  float across=u.y, run=u.x+time*mix(.03,.055,st);
+  float d=1., pad=1.;
+  for(int i=0;i<24;i++) if(abs(stones[i].z-p.y)<.03){ float q=length(p.xz-stones[i].xy)-abs(stones[i].w); if(stones[i].w>0.) d=min(d,q); else pad=min(pad,q); }
+  // one speed everywhere: with different ones the pattern is squeezed more and more as time goes by
+  float across=u.y, run=u.x+time*.036;
   vec2 warp=vec2(noise(vec2(run*16.,across*30.)),noise(vec2(run*16.+9.,across*30.)));
   float w=fbm(vec2(run*26.,across*44.)+warp*2.2);
   float side=mix(.0365-abs(across),.05,smoothstep(.0,.55,op)), edge=min(d,side);
@@ -300,6 +302,9 @@ void main(){
   float streak=smoothstep(.42,.62,fbm(vec2(u.x*22.+time*1.6,across*190.)));
   foam+=st*(.35+.65*streak);
   c=mix(c,vec3(.94,.99,1.),clamp(foam,0.,1.)*.92);
+  // the lily pads lie flat on it: a dark edge and one soft ripple
+  c=mix(c,vec3(.66,.94,.95),smoothstep(.0016,.0,abs(pad-.0042-w*.002))*.4);
+  c*=1.-.5*smoothstep(.0042,.0,pad);
   gl_FragColor=vec4(c,1.);${OUT}`,
     }),
   );
@@ -324,7 +329,9 @@ function spill(clock: Clock, path: THREE.Vector3[], width: (u: number) => number
       vertexShader: 'varying vec2 u; void main(){ u=vec2(uv.x,1.-uv.y); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform float time,len,from; varying vec2 u;${NOISE}
 void main(){
-  float fall=smoothstep(from-.12,from+.3,u.y), run=u.y*len*16.-time*mix(.8,2.1,fall);
+  // it speeds up by stretching the pattern, never by running at two speeds (that squeezes it as time goes by)
+  float fall=smoothstep(from-.12,from+.3,u.y), over=max(u.y-from,0.);
+  float run=len*16.*(min(u.y,from)+.3*(sqrt(1.+over/.15)-1.))-time*1.25;
   float w=fbm(vec2(u.x*3.2,run*.55)), a=fbm(vec2(u.x*13.,run)), b=noise(vec2(u.x*30.+3.,run*1.3));
   vec3 calm=mix(vec3(.03,.33,.50),vec3(.06,.55,.68),smoothstep(.25,.7,w)); calm=mix(calm,vec3(.66,.94,.95),smoothstep(.63,.70,w)*.5);
   vec3 c=mix(calm,mix(vec3(.10,.55,.70),vec3(.40,.83,.90),smoothstep(.25,.6,a)),fall);
@@ -338,8 +345,10 @@ void main(){
 /** the whirl under an open lily pad */
 const whirl = (clock: Clock) =>
   new THREE.Mesh(
-    new THREE.CircleGeometry(0.0258, 36).rotateX(-Math.PI / 2),
+    new THREE.CircleGeometry(0.0275, 40).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
       uniforms: { time: clock.time },
       vertexShader: 'varying vec2 u; void main(){ u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform float time; varying vec2 u;${NOISE}
@@ -348,8 +357,8 @@ void main(){
   float arm=sin(a*3.+r*9.+time*5.)*.5+.5, w=noise(vec2(a*2.+time*2.,r*7.));
   vec3 c=mix(vec3(.01,.07,.14),vec3(.05,.46,.60),smoothstep(.1,.95,r));
   c=mix(c,vec3(.80,.97,1.),smoothstep(.62,.95,arm+(w-.5)*.35)*smoothstep(.2,.7,r)*.85);
-  c=mix(c,vec3(.94,.99,1.),smoothstep(.86,1.,r));
-  gl_FragColor=vec4(c,1.);${OUT}`,
+  c=mix(c,vec3(.94,.99,1.),smoothstep(.72,.86,r+(w-.5)*.12)*.8);
+  gl_FragColor=vec4(c,smoothstep(1.,.86,r+(w-.5)*.1));${OUT}`,
     }),
   );
 
@@ -688,49 +697,39 @@ export function* layBrook(seats: Seat[] = []): Steps<Board> {
   group.add(face);
   yield;
 
-  // the lily pads: six flaps each, that fold open round their rim over a whirl; and a water lily beside each
-  const FLAPS = 6;
-  const [PAD_R, NOTCH] = [0.0252, 0.22];
-  const wedge = (TAU - 2 * NOTCH) / FLAPS;
-  // with some light of their own, or they are black when they stand up under the lamp
+  // the lily pads: they lie on the water; one that opens is caught by a whirl, turns, tips and goes under
+  const PAD_R = 0.0252;
+  // with some light of their own, or they are black when they tip away from the lamp
   const art = lilyArt();
-  const leaf = new THREE.MeshStandardMaterial({ map: art, roughness: 0.6, emissive: '#ffffff', emissiveMap: art, emissiveIntensity: 0.4 });
-  const under = new THREE.MeshStandardMaterial({ color: '#5cb544', roughness: 0.7, emissive: '#5cb544', emissiveIntensity: 0.4 });
+  const leaf = new THREE.MeshStandardMaterial({ map: art, roughness: 0.6, emissive: '#ffffff', emissiveMap: art, emissiveIntensity: 0.3 });
+  const under = new THREE.MeshStandardMaterial({ color: '#4a9c3c', roughness: 0.7, emissive: '#4a9c3c', emissiveIntensity: 0.3 });
   const pads = SPOTS.flatMap((p, i) => (trap(i + 1) ? [{ p, i, want: 0, open: 0, whirl: whirl(clock) }] : []));
-  const flaps = Array.from({ length: FLAPS }, (_, k) => {
-    const from = NOTCH + k * wedge;
-    const mid = from + wedge / 2;
-    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(PAD_R, PAD_R * 0.96, 0.003, 7, 1, false, from, wedge).translate(0, -0.0013, 0), [under, leaf, under], pads.length);
-    m.castShadow = m.receiveShadow = true;
-    m.frustumCulled = false;
-    group.add(m);
-    return { m, rim: V(Math.sin(mid) * PAD_R, 0, Math.cos(mid) * PAD_R), axis: V(Math.cos(mid), 0, -Math.sin(mid)) };
-  });
-  const [turned, hinge, back] = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
+  const NOTCH = 0.17;
+  const leaves = new THREE.InstancedMesh(new THREE.CylinderGeometry(PAD_R, PAD_R * 0.97, 0.0016, 44, 1, false, NOTCH, TAU - 2 * NOTCH).translate(0, -0.0008, 0), [under, leaf, under], pads.length);
+  leaves.receiveShadow = true;
+  leaves.frustumCulled = false;
+  group.add(leaves);
+  const lie = new THREE.Object3D();
+  lie.rotation.order = 'XZY';
   const pose = () => {
-    flaps.forEach(({ m, rim, axis }, k) => {
-      pads.forEach((pad, n) => {
-        // each flap a moment after its neighbour
-        const a = 1.75 * THREE.MathUtils.smootherstep(pad.open, k * 0.07, 0.65 + k * 0.07);
-        turned.makeRotationY(pad.i).setPosition(...pad.p);
-        m.setMatrixAt(n, turned.multiply(hinge.makeRotationAxis(axis, a).setPosition(rim)).multiply(back.makeTranslation(-rim.x, 0, -rim.z)));
-      });
-      m.instanceMatrix.needsUpdate = true;
+    pads.forEach((pad, n) => {
+      const [x, y, z] = pad.p;
+      const go = THREE.MathUtils.smootherstep(pad.open, 0.12, 1);
+      const tip = Math.sin(Math.PI * Math.min(1, go * 1.1));
+      lie.position.set(x, y - go * go * 0.02, z);
+      lie.rotation.set(tip * 0.34, pad.i + go * 4.2, tip * 0.16);
+      lie.scale.setScalar(1 - 0.45 * go);
+      lie.updateMatrix();
+      leaves.setMatrixAt(n, lie.matrix);
+      const w = pad.whirl;
+      w.visible = pad.open > 0.01;
+      w.scale.setScalar(0.35 + 0.65 * THREE.MathUtils.smoothstep(pad.open, 0, 0.6));
     });
-    for (const { whirl: w, open } of pads) w.visible = open > 0.02;
+    leaves.instanceMatrix.needsUpdate = true;
   };
-  for (const { p, i, whirl: w } of pads) {
-    w.position.set(p[0], p[1] - 0.0045, p[2]);
+  for (const { p, whirl: w } of pads) {
+    w.position.set(p[0], p[1] - 0.0014, p[2]);
     group.add(w);
-    const a = i + 2.4;
-    const [x, z] = [p[0] + 0.0305 * Math.cos(a), p[2] + 0.0305 * Math.sin(a)];
-    for (let l = 0; l < 2; l++)
-      for (let q = 0; q < 6; q++) {
-        const b = q * 1.047 + l;
-        const r = 0.0034 * (1 - l * 0.4);
-        add(place(new THREE.SphereGeometry(0.0034 - l * 0.0008, 6, 4).scale(0.6, 0.5, 1.2), [x + r * Math.sin(b), p[1] + 0.0022 + l * 0.0016, z + r * Math.cos(b)], b, -0.5), l ? '#ffd3e2' : '#ff9fc0');
-      }
-    add(place(new THREE.SphereGeometry(0.0015, 6, 5), [x, p[1] + 0.0044, z]), '#ffc93a');
   }
   pose();
   yield;
@@ -890,7 +889,7 @@ export function* layBrook(seats: Seat[] = []): Steps<Board> {
       wheel.rotation.z = -time * 0.9;
       ducks.forEach((d, i) => (d.rotation.z = 0.06 * Math.sin(time * 2 + i * 2)));
       if (pads.every((p) => p.open === p.want)) return;
-      for (const p of pads) p.open = THREE.MathUtils.clamp(p.open + (p.want ? dt : -dt) / 0.6, 0, 1);
+      for (const p of pads) p.open = THREE.MathUtils.clamp(p.open + (p.want ? dt : -dt) / 0.9, 0, 1);
       pose();
     },
   };

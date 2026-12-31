@@ -15,7 +15,7 @@ export function SoundToggle({ className = '', bar = false, bare = false, ambient
   const vol = useVolumes(), off = useOff();
   const muted = useSoundMuted() || channels.every((c) => off.includes(c) || !vol[c]);
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState({ top: 0, right: 0, bg: '', edge: '', ink: '' });
+  const [at, setAt] = useState({ top: 0, right: 0, bg: '', edge: '', ink: '', rim: '' });
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -48,7 +48,7 @@ export function SoundToggle({ className = '', bar = false, bare = false, ambient
           if (r && btn.current) {
             // the bar's own colours (--bar-*), so the panel always fits the game
             const st = getComputedStyle(btn.current);
-            setAt({ top: r.bottom + 10, right: Math.max(8, window.innerWidth - r.right - 4), bg: st.getPropertyValue('--bar-bg').trim(), edge: st.getPropertyValue('--bar-edge').trim(), ink: st.getPropertyValue('--bar-ink').trim() });
+            setAt({ top: r.bottom + 10, right: Math.max(8, window.innerWidth - r.right - 4), bg: st.getPropertyValue('--bar-bg').trim(), edge: st.getPropertyValue('--bar-edge').trim(), ink: st.getPropertyValue('--bar-ink').trim(), rim: st.getPropertyValue('--bar-rim').trim() });
           }
           setOpen((o) => !o);
         }}
@@ -65,7 +65,7 @@ export function SoundToggle({ className = '', bar = false, bare = false, ambient
               role="dialog"
               aria-label="Ton"
               className="fixed z-[200] w-[284px] rounded-[18px] p-[12px_14px] [font:700_14px/1.2_var(--font-sans)] [box-shadow:0_18px_40px_-12px_#000a]"
-              style={{ ['--vol' as string]: at.edge || '#ffd23a', top: at.top, right: at.right, transformOrigin: 'top right', background: at.bg || 'linear-gradient(180deg,#1c2b45,#13203a)', border: `2px solid ${at.edge || '#e0ae3a'}`, color: at.ink || '#fff8ec' }}
+              style={{ ['--vol' as string]: at.edge || '#ffd23a', top: at.top, right: at.right, transformOrigin: 'top right', background: at.bg || 'linear-gradient(180deg,#1c2b45,#13203a)', border: at.rim || `2px solid ${at.edge || '#e0ae3a'}`, color: at.ink || '#fff8ec' }}
               initial={{ opacity: 0, y: -12, scale: 0.88 }}
               animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', duration: 0.45, bounce: 0.2 } }}
               exit={{ opacity: 0, y: -8, scale: 0.94, transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}

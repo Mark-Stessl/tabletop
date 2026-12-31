@@ -1,4 +1,4 @@
-// The goal of the stream map: a four-leaf clover with three small blossoms, as one vertex-coloured shape.
+// The goal of the stream map: a four-leaf clover, as one vertex-coloured shape.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -44,16 +44,7 @@ function leaf() {
 }
 
 export function cloverGeometry() {
-  const parts = [painted(new THREE.CylinderGeometry(0.05, 0.05, 0.006, 48), '#86ad45'), painted(new THREE.CylinderGeometry(0.0034, 0.0046, 0.052, 12).translate(0, 0.022, 0), '#4e9440')];
+  const parts = [painted(new THREE.CylinderGeometry(0.0034, 0.0046, 0.052, 12).translate(0, 0.022, 0), '#8ccf62')];
   for (let i = 0; i < 4; i++) parts.push(leaf().rotateY(0.4 + (i * Math.PI) / 2));
-  for (const [x, z, h, s] of [[0.044, 0.036, 0.03, 1], [-0.046, 0.03, 0.024, 0.85], [0.006, -0.054, 0.026, 0.9]] as const) {
-    parts.push(painted(new THREE.CylinderGeometry(0.0014, 0.0018, h, 8).translate(x, h / 2, z), '#5d9f48'));
-    for (let i = 0; i < 26; i++) {
-      const y = 1 - (i / 25) * 1.5;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)) * 0.0085 * s;
-      const bud = new THREE.SphereGeometry(0.0031 * s, 8, 6).translate(x + Math.cos(i * 2.4) * r, h + 0.004 + y * 0.0085 * s, z + Math.sin(i * 2.4) * r);
-      parts.push(painted(bud, i > 16 ? '#f2a8c8' : '#fff6fa'));
-    }
-  }
   return mergeGeometries(parts).scale(1.3, 1.3, 1.3).translate(0, 0.007, 0);
 }

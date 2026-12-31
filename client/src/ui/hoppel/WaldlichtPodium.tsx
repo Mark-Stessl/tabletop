@@ -4,7 +4,7 @@ import {useGLTF} from '@react-three/drei'
 import modelUrl from '../../scene/hoppel/models/waldlicht.glb?url'
 import layout from '../../scene/hoppel/waldlicht.json'
 import {HP_FUR} from '../../scene/hoppel/HpScene'
-import {BUILD,EARS,gearOf} from '../../scene/hoppel/gear'
+import {BUILD,EAR_PLAY,EARS,gearOf} from '../../scene/hoppel/gear'
 import {RabbitIcon} from './HpIcons'
 import {RabbitFace,WHOM} from './HpSkills'
 import {CoinLine} from '../MatchCoins'
@@ -96,6 +96,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  const gear=gearOf(hero,joints.eyes as [number,number,number],fur);head.add(gear.head);rig.add(gear.body)
  part(head,'head',fur);part(head,'face')
  const eyes=group(head);eyes.position.fromArray(joints.eyes);part(eyes,'eyes')
+ const play=EAR_PLAY[hero]!
  const ears=['l','r'].map((side,i)=>{const base=group(head);base.position.fromArray(i?joints.earR:joints.earL);const [up,back,out]=EARS[hero]![i]!;base.position.y+=up;base.rotation.set(back,0,out);const ear=group(base);part(ear,'ear_'+side,fur);part(ear,'pink_'+side);return ear})
  const crown=group(body,0,66,2)
  if(rank===0){
@@ -109,18 +110,22 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  animate.push(t=>{
  const age=t-(1.74-rank*.28),u=clamp(1+age/.49)
  const height=4*28*u*(1-u),bounce=age<0?0:sin(pi*clamp(age/.23))
- const dance=age>.56&&rank===0?((age-.56)%2.24):1
- const hop=dance<.52?sin(pi*dance/.52):0
- const breath=sin(t*3.1+rank)*.012
+ // the winner dances; later on they only sit there breathing, with a small hop now and then, each in turn
+ const calm=clamp((t-13)/2)
+ const dance=age<=.56?1:t<13?(rank===0?(age-.56)%2.24:1):(t-13+rank*2.3)%6.9
+ const hop=dance<.52?sin(pi*dance/.52)*(1-.35*calm):0
+ // breathing and looking about, at half the pace once the party is over
+ const s=t<13?t:13+(t-13)*.45
+ const breath=sin(s*3.1+rank)*.012
  body.visible=u>0
  body.position.set(x+(1-u)*(rank===1?-16:rank===2?16:0),h+2.6+height-35*(1-u)+hop*6,z-22*(1-u))
  body.scale.set(scale*(1+.09*bounce),scale*(1-.14*bounce+breath+.055*hop),scale)
  shadow.scale.set(17*(1-.34*hop),.42,14);shadow.visible=age>-.12
- head.rotation.x=.1*sin(t*4+rank)+.28*bounce-.12*hop
- head.rotation.z=.09*sin(t*2.7+rank)+.14*(rank===1?-1:rank===2?1:0)
- head.rotation.y=(rank===1?.23:rank===2?-.23:0)+.075*sin(t*2.8)
+ head.rotation.x=.1*sin(s*4+rank)+.28*bounce-.12*hop
+ head.rotation.z=.09*sin(s*2.7+rank)+.14*(rank===1?-1:rank===2?1:0)
+ head.rotation.y=(rank===1?.23:rank===2?-.23:0)+(.075+.2*calm)*sin(s*2.8+rank*calm)
  eyes.scale.y=1-.93*Math.pow(Math.max(0,cos((t+rank*.71)*2.1)),150)
- ears.forEach((ear,i)=>{ear.rotation.z=(i?1:-1)*(.18*sin(5*t+i+rank)+.21*hop-.34*bounce);ear.rotation.x=.22*sin(4*t+i*.8)+.3*bounce})
+ ears.forEach((ear,i)=>{ear.rotation.z=(i?1:-1)*play*(.18*sin(5*s+i+rank)+.21*hop-.34*bounce);ear.rotation.x=play*(.22*sin(4*s+i*.8)+.3*bounce)})
  crown.visible=rank===0&&age>=0
  crown.position.y=(hero===1?75:hero===2?70:67)+7*(1-clamp(age/.33))**2+1.3*sin(4*t)
  crown.rotation.z=.08*sin(t*3)
@@ -139,7 +144,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  animate.forEach(f=>f(t))
  if(reduced)bits.forEach(o=>o.visible=false)
  renderer.render(scene,camera)
- if(!reduced&&t<13)frame=requestAnimationFrame(render)
+ if(!reduced)frame=requestAnimationFrame(render)
  }
  const resize=()=>{renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);cancelAnimationFrame(frame);render()}
  const observer=new ResizeObserver(resize);observer.observe(canvas);resize()

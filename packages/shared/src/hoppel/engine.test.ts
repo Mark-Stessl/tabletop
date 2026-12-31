@@ -252,11 +252,26 @@ describe('trapper and turner', () => {
     expect(trapSpaces(game([0, 0, 5, 0], [6, 0, 0, 0]))).toEqual([4, 5]);
   });
 
-  it('only the owner learns where it lies', () => {
+  it('only the owner learns that there is one', () => {
     const r = ok(applyAction(game([0, 0, 5, 0], [0, 0, 0, 0]), 'a', { type: 'trap', seq: 0, space: 5 }, rng));
     expect(viewFor(r.state, 'a').traps).toHaveLength(1);
-    expect(viewFor(r.state, 'b')).toMatchObject({ traps: [], trapsOut: [1, 0] });
-    expect(JSON.stringify(eventsFor(r.events, 'b'))).not.toContain('space');
+    expect(viewFor(r.state, 'a').players[0]!.used[2]).toBe(true);
+    expect(viewFor(r.state, 'b').traps).toEqual([]);
+    expect(viewFor(r.state, 'b').players[0]!.used[2]).toBe(false);
+    expect(eventsFor(r.events, 'b')).toEqual([]);
+    // once it has snapped shut everybody knows
+    expect(viewFor({ ...r.state, traps: [] }, 'b').players[0]!.used[2]).toBe(true);
+  });
+
+  it('a trap never sends anybody back to the start', () => {
+    const after = (space: number, own: number[]) => {
+      let s = withNext({ ...game([0, 0, 12, 0], [space - 1, ...own]), current: 1, traps: [{ owner: 'a', space }] }, 'hop1');
+      s = ok(applyAction(s, 'b', { type: 'draw', seq: 0 }, rng)).state;
+      return ok(applyAction(s, 'b', { type: 'move', seq: 1, rabbit: 0, steps: 1 }, rng)).state.players[1]!.rabbits[0];
+    };
+    expect(after(2, [0, 0, 0])).toBe(1);
+    expect(after(5, [2, 1, 0])).toBe(3);
+    expect(after(2, [0, 0, 1])).toBe(2);
   });
 
   it('sends a rabbit of somebody else 3 back, once; the own team walks over it', () => {

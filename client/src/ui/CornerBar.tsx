@@ -14,7 +14,7 @@ export const BAR_THEME = {
   farbblitz: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#1f6a47,#0e3624_80%)] [--bar-deep:#0e3624] [--bar-drop:#3a2415] [--bar-edge:#ffd23a] [--bar-line:#5a3a22] [--bar-ink:#fff3c4]',
   gnadenlos: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#4a1712,#170606_80%)] [--bar-deep:#170606] [--bar-drop:#000] [--bar-edge:#f5c518] [--bar-ink:#ffd9a0]',
   // the stump slice in its bark (.hp-board)
-  hoppel: '!rounded-[24px] !p-[2px_4px] ![border:4px_solid_transparent] ![background:var(--hp-rings)_padding-box,var(--hp-barkface)_border-box] ![box-shadow:var(--hp-sapwood),0_5px_0_#3f1d0a,0_22px_36px_-18px_rgba(20,10,0,0.75)] [--bar-edge:#9a4f24] [--bar-ink:#4a2611] [--bar-on:#fff6e4]',
+  hoppel: '!rounded-[24px] !p-[2px_4px] ![border:4px_solid_transparent] ![background:var(--hp-rings)_padding-box,var(--hp-barkface)_border-box] ![box-shadow:var(--hp-sapwood),0_5px_0_#3f1d0a,0_22px_36px_-18px_rgba(20,10,0,0.75)] [--bar-bg:var(--hp-rings)_padding-box,var(--hp-barkface)_border-box] [--bar-rim:5px_solid_transparent] [--bar-edge:#9a4f24] [--bar-ink:#4a2611] [--bar-on:#fff6e4]',
   // the cabin's blue with its foam rim (PANEL in crocodoc/crStyle)
   crocodoc: '!rounded-[24px] ![border:2px_solid_#6bdaf6] ![background:linear-gradient(165deg,#116693,#064473_60%,#063559)] ![box-shadow:0_4px_0_#032740,0_10px_24px_rgba(3,20,43,0.5),inset_0_2px_2px_rgba(186,255,255,0.22)] [--bar-edge:#6bdaf6] [--bar-ink:#eafcff] [--bar-on:#144319]',
   // the pine panel with its gold edge (PANEL in eichhoernchen/ecStyle)

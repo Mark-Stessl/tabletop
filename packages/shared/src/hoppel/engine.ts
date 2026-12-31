@@ -22,7 +22,8 @@
 //   * 2 digger: at its first hole it digs its way out at the next loose space below (or the meadow).
 //   * 3 rascal: counts spaces with other players' rabbits; landing on one shoves that rabbit 1 space down.
 //   * 4 trapper: once, before drawing, he sets a trap on his space or the one before or behind it. Only its owner
-//     knows where it lies. A rabbit of anybody else that lands on it goes 3 spaces back (and may fall there).
+//     knows that it is there. A rabbit of anybody else that lands on it goes 3 spaces back (and may fall there),
+//     but never off the path.
 //     The rope gives him a new one.
 //   * 5 turner: on every third turn of his player he may turn the acorn a notch before drawing; unused it is gone.
 // - The deck is reshuffled from the discards as soon as it runs out.
@@ -187,8 +188,8 @@ export type GameEvent =
   | { type: 'moved'; player: string; rabbit: number; from: number; to: number; path: number[]; fell: boolean; drop?: Drop; shoved?: Shove; snap?: Snap }
   | ({ type: 'pushed'; by: string } & Shove)
   | { type: 'planked'; player: string; space: number }
-  /** the space is told to the owner only */
-  | { type: 'trapSet'; player: string; rabbit: number; space?: number }
+  /** told to the owner only */
+  | { type: 'trapSet'; player: string; rabbit: number; space: number }
   | { type: 'roped'; player: string; rabbit: number }
   | { type: 'out'; player: string }
   | { type: 'won'; player: string }
@@ -340,7 +341,8 @@ function drop(s: State, playerIdx: number, rabbit: number): Drop | undefined {
   return { ...at, how: 'fell', to: FELL };
 }
 
-/** a trap of somebody else under a rabbit that has just landed: 3 spaces back, on past taken ones, down to the meadow */
+/** a trap of somebody else under a rabbit that has just landed: 3 spaces back, on past taken ones, but it stays on the
+ * path: with nothing free down there it takes the nearest free space further up, at worst the one it is on */
 function snap(s: State, playerIdx: number, rabbit: number): Snap | undefined {
   const p = s.players[playerIdx]!;
   const space = p.rabbits[rabbit]!;
@@ -348,8 +350,11 @@ function snap(s: State, playerIdx: number, rabbit: number): Snap | undefined {
   if (space < 1 || at < 0) return;
   const [trap] = s.traps.splice(at, 1);
   const occ = occupied(s);
-  let to = Math.max(0, space - TRAP_BACK);
+  occ.delete(space);
+  const back = Math.max(1, space - TRAP_BACK);
+  let to = back;
   while (to > 0 && occ.has(to)) to--;
+  if (!to) for (to = back; occ.has(to); ) to++;
   p.rabbits[rabbit] = to;
   const d = drop(s, playerIdx, rabbit);
   return { owner: trap!.owner, space, to, ...(d ? { drop: d } : {}) };
@@ -569,22 +574,26 @@ function endTurn(s: State, events: GameEvent[]) {
 // ---------- views ----------
 
 /** what the players see: everything but the deck's order */
-export type View = Omit<State, 'deck' | 'discard'> & { /** per player: how many traps lie somewhere */ trapsOut: number[]; deckCount: number; discardTop: HpCard | null; /** the holes one can fall into (without those under a plank) */ open: number[] };
+export type View = Omit<State, 'deck' | 'discard'> & { deckCount: number; discardTop: HpCard | null; /** the holes one can fall into (without those under a plank) */ open: number[] };
 
 export function viewFor(s: State, viewer?: string): View {
   const { deck, discard, ...rest } = s;
   // nobody sees the others' teams before all have chosen
-  const players = s.phase === 'team' ? s.players.map((p) => (p.id === viewer ? p : { ...p, team: [...TEAM] })) : s.players;
-  return { ...rest, players, traps: s.traps.filter((t) => t.owner === viewer), trapsOut: s.players.map((p) => s.traps.filter((t) => t.owner === p.id).length), deckCount: deck.length, discardTop: discard[discard.length - 1] ?? null, open: danger(s) };
+  const players = s.players.map((p) => {
+    if (p.id === viewer) return p;
+    if (s.phase === 'team') return { ...p, team: [...TEAM] };
+    // a trap nobody has stepped on yet: he still seems to carry it
+    return s.traps.some((t) => t.owner === p.id) ? { ...p, used: p.used.map((u, r) => u && p.team[r] !== TRAPPER) } : p;
+  });
+  return { ...rest, players, traps: s.traps.filter((t) => t.owner === viewer), deckCount: deck.length, discardTop: discard[discard.length - 1] ?? null, open: danger(s) };
 }
 
 /** the events as this player may see them */
 export const eventsFor = (events: GameEvent[], viewer: string): GameEvent[] =>
-  events.map((e) => (e.type === 'trapSet' && e.player !== viewer ? { type: e.type, player: e.player, rabbit: e.rabbit } : e));
+  events.filter((e) => e.type !== 'trapSet' || e.player === viewer);
 
 const dropTime = (d?: Drop) => (!d ? 0 : d.how === 'fell' ? HP_ANIM.fall : d.how === 'held' ? HP_ANIM.save : HP_ANIM.dig);
-/** back to the meadow it takes the burrow */
-const snapTime = (t?: Snap) => (t ? HP_ANIM.snap + (t.to === 0 ? 2 : 1) * HP_ANIM.hop + dropTime(t.drop) : 0);
+const snapTime = (t?: Snap) => (t ? HP_ANIM.snap + HP_ANIM.hop + dropTime(t.drop) : 0);
 const shoveTime = (e: Shove) => (e.to === 0 ? 2 : 1) * HP_ANIM.hop + dropTime(e.drop) + snapTime(e.snap);
 
 /** Time the table needs to show these events. */

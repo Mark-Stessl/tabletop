@@ -10,7 +10,7 @@ export const SKILLS: { name: string; text: string }[] = [
   { name: 'Dicker', text: 'Beim ersten Loch hält er sich fest und fällt nicht. Das geht nur einmal.' },
   { name: 'Buddler', text: 'Fällt er, gräbt er sich beim nächsten wackligen Feld weiter unten wieder raus. Das geht nur einmal.' },
   { name: 'Frechdachs', text: 'Er springt nicht über fremde Hasen. Landet er auf einem, schubst er ihn 1 Feld zurück.' },
-  { name: 'Fallensteller', text: 'Er legt einmal eine geheime Falle. Wer darauf landet, muss 3 Felder zurück.' },
+  { name: 'Fallensteller', text: 'Er legt einmal heimlich eine Falle. Wer darauf landet, muss 3 Felder zurück.' },
   { name: 'Eicheldreher', text: 'In jeder 3. Runde darf er vor dem Ziehen einmal drehen.' },
 ];
 /** "Dein Dicker", "deinen Dicken" */
