@@ -18,7 +18,17 @@ export const DICE: DiceSkin[] = [
   { name: 'Perlmutt', rarity: 'selten', price: 250 },
   { name: 'Runenstein', rarity: 'legendaer', price: 500 },
   { name: 'Glutstein', rarity: 'legendaer', price: 500 },
+  { name: 'Lebkuchen', rarity: 'gewoehnlich', price: 100 },
+  { name: 'Knopfstoff', rarity: 'gewoehnlich', price: 100 },
+  { name: 'Frosteis', rarity: 'selten', price: 250 },
+  { name: 'Goldriss', rarity: 'selten', price: 250 },
+  { name: 'Uhrwerk', rarity: 'legendaer', price: 500 },
 ];
+/** the order they are shown in: by rarity, the numbers above never change */
+const RANK: Rarity[] = ['frei', 'gewoehnlich', 'selten', 'legendaer'];
+export const DICE_SHOWN = DICE.map((_, i) => i).sort((a, b) => RANK.indexOf(DICE[a]!.rarity) - RANK.indexOf(DICE[b]!.rarity) || a - b);
+/** these do not shine by themselves: they have no picture of their light */
+export const UNLIT = [3, 6, 7, 9];
 /** the welcome present for everybody with an account */
 export const GIFT = 1;
 
@@ -56,7 +66,7 @@ const listeners = new Set<() => void>();
 export function wearDice(looks: Record<string, [number, number, number?]> | undefined) {
   worn = diceOf(looks);
   for (const id of Object.values(worn))
-    if (id && !faces.has(id)) faces.set(id, (['farbe', 'licht'] as const).filter((l) => l === 'farbe' || id !== 3).map((l) => Object.assign(new Image(), { src: diceFile(id, l) })));
+    if (id && !faces.has(id)) faces.set(id, (['farbe', 'licht'] as const).filter((l) => l === 'farbe' || !UNLIT.includes(id)).map((l) => Object.assign(new Image(), { src: diceFile(id, l) })));
   listeners.forEach((l) => l());
 }
 export function useWornDice(player: string | null | undefined): number {

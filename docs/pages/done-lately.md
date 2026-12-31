@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ Five new dice skins (6–10): Lebkuchen, Knopfstoff, Frosteis, Goldriss, Uhrwerk. A throw can now end on a real thing (gingerbread, jeans, plate) and a clock with turning hands. The profile shows dice sorted by rarity (`DICE_SHOWN`); a new die also needs its row in `shop_items`.
 - ✅ New link preview picture (`client/public/og-v3.png`) made of real game shots. Give it a new file name on every change, or messengers keep showing the old one.
 - ✅ Hoppelstumpf: rabbits come up clear of the stairs on every map; the clover no longer flickers.
 - ✅ Hoppelstumpf: wider table with a wooden tray for the cards; every rabbit starts through a hole to the foot of the stairs; first choose a rabbit, then its space (Q, W, E); the lily pads fold down like the lids of the stump.

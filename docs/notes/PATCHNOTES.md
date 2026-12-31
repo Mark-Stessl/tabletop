@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.68` · 2026-12-31 · Alle: 🟢 **Neu** · Fünf neue Würfel im Profil: Lebkuchen, Knopfstoff, Frosteis, Goldriss und Uhrwerk, jeder mit eigenem Effekt beim Werfen
+
+
 - `v1.71.67` · 2026-12-31 · Alle: 🟡 **Überarbeitung** · Neues Vorschaubild beim Teilen des Links, mit echten Bildern aus fünf Spielen
 
 
