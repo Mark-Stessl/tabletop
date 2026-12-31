@@ -312,13 +312,6 @@ export function garden(land: THREE.BufferGeometry[] = []) {
   return { land, add, grass, mushroom, flower, put, stone, bush, room, pine, ivy, WOOD, ROPE };
 }
 
-export interface Seat {
-  color: string;
-  /** place round the table, as the rabbits' own angle */
-  angle: number;
-  /** where the four rabbits stand */
-  spots: P2[];
-}
 /** a table that is made here */
 export interface Board {
   group: THREE.Group;
@@ -330,4 +323,4 @@ export interface Board {
   open(spaces: number[]): void;
   tick(time: number, dt: number): void;
 }
-export type Layout = (seats: Seat[]) => Steps<Board>;
+export type Layout = () => Steps<Board>;

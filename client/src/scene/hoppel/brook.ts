@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type Steps } from '../bites';
 import { TRAPS } from './gorge';
-import { type Board, type Clock, type P2, type P3, NOISE, OUT, type Seat, Skin, TABLE, TAU, V, between, canvas, cascade, flat, garden, layer, mix, pawPrint, pick, place, ramp, reseed, river, rnd, solid, tube } from './parts';
+import { type Board, type Clock, type P2, type P3, NOISE, OUT, Skin, TABLE, TAU, V, between, canvas, cascade, flat, garden, layer, mix, pawPrint, pick, place, ramp, reseed, river, rnd, solid, tube } from './parts';
 
 const D = Math.PI / 180;
 const trap = (space: number) => TRAPS.includes(space);
@@ -458,7 +458,7 @@ const goalArt = () =>
 // ---------- the board ----------
 
 /** in small steps, to be spread over many frames */
-export function* layBrook(seats: Seat[] = []): Steps<Board> {
+export function* layBrook(): Steps<Board> {
   reseed(11);
   const group = new THREE.Group();
   const clock: Clock = { time: { value: 0 } };
@@ -633,8 +633,9 @@ export function* layBrook(seats: Seat[] = []): Steps<Board> {
       if (toEdge(x, z) > 0.014 && offGoal(x, z) > 0.03 && room(x, z, wide(k))) plant(x, top(t, r) - 0.001, z, k);
     }
   };
-  stand([[232, 0.4, 1.25], [252, 0.395, 1.05], [205, 0.402, 1.1], [270, 0.375, 1.3], [285, 0.4, 0.95], [173, 0.408, 0.9], [160, 0.17, 1], [186, 0.15, 1.15], [214, 0.11, 0.95]], (k) => 0.02 * k, tree);
-  stand([[220, 0.4, 1.3], [243, 0.41, 1.1], [262, 0.4, 1.4], [150, 0.2, 1.2], [171, 0.155, 1.4], [200, 0.13, 1.2], [280, 0.355, 1], [192, 0.41, 1]], () => 0.015, pine);
+  // none between 245 and 300: a team waits in the corner of the table behind there
+  stand([[232, 0.4, 1.25], [205, 0.402, 1.1], [173, 0.408, 0.9], [160, 0.17, 1], [186, 0.15, 1.15], [214, 0.11, 0.95]], (k) => 0.02 * k, tree);
+  stand([[220, 0.4, 1.3], [150, 0.2, 1.2], [171, 0.155, 1.4], [200, 0.13, 1.2], [192, 0.41, 1]], () => 0.015, pine);
   yield;
   for (let i = 0; i < 620; i++) {
     if (i % 60 === 59) yield;
@@ -815,39 +816,6 @@ export function* layBrook(seats: Seat[] = []): Steps<Board> {
     group.add(d);
     return d;
   });
-
-  // start places, as in the gorge
-  for (const { color, angle, spots } of seats) {
-    const deep = new THREE.Color(color).multiplyScalar(0.62).getStyle();
-    const pale = new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.62).getStyle();
-    spots.forEach(([x, z], i) => {
-      add(place(new THREE.CylinderGeometry(0.0385, 0.041, 0.004, 18), [x, TABLE + 0.002, z], i), '#7fbf43', 0.05);
-      add(new THREE.CylinderGeometry(0.031, 0.0325, 0.0042, 30).translate(x, TABLE + 0.0052, z), deep, 0.02);
-      add(new THREE.CylinderGeometry(0.0298, 0.031, 0.0022, 30).translate(x, TABLE + 0.0082, z), color, 0.02);
-      add(new THREE.TorusGeometry(0.0262, 0.0011, 5, 34).rotateX(Math.PI / 2).translate(x, TABLE + 0.0094, z), pale, 0);
-      for (let q = 0; q < 6; q++) {
-        const a = between(0, TAU);
-        const at: P3 = [x + 0.0365 * Math.cos(a), TABLE + 0.003, z + 0.0365 * Math.sin(a)];
-        if (q % 3) grass(...at, 0.7);
-        else flower(...at);
-      }
-    });
-    const r = Math.hypot(...spots[0]!) - 0.022;
-    const [ux, uz] = [-Math.sin(angle), Math.cos(angle)];
-    for (const q of [-1, 1]) {
-      const [x, z] = [ux * r - uz * q * 0.153, uz * r + ux * q * 0.153];
-      add(new THREE.CylinderGeometry(0.0022, 0.0028, 0.135, 7).translate(x, TABLE + 0.067, z), '#8a5a30');
-      add(new THREE.SphereGeometry(0.0052, 9, 7).translate(x, TABLE + 0.137, z), '#f0b93a', 0.02);
-      const f = new Skin();
-      for (const w of [0.0004, -0.0004]) {
-        const [a, b] = [x + ux * w, z + uz * w];
-        f.tri([a, TABLE + 0.13, b], [a, TABLE + 0.1, b], [a + uz * q * 0.038, TABLE + 0.115, b - ux * q * 0.038], color, 0.02);
-      }
-      hard.push(f.geometry());
-      bush(x + ux * 0.006, TABLE, z + uz * 0.006, 0.0085);
-    }
-  }
-  yield;
 
   // water: the brook, its way out into a pond on the table, and the spring
   group.add(stream(clock));

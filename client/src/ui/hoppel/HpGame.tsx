@@ -147,7 +147,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         rabbit,
         space,
         danger: hole && !saves,
-        note: space >= hoppel.TOP ? 'Ziel!' : space === 0 ? 'Wiese' : saves ? (kind === hoppel.HEAVY ? 'hält fest' : 'gräbt') : hole ? 'Loch!' : hit ? 'schubst!' : loose ? 'wacklig' : 'Feld',
+        note: space >= hoppel.TOP ? 'Ziel!' : space === 0 ? 'Start' : saves ? (kind === hoppel.HEAVY ? 'hält fest' : 'gräbt') : hole ? 'Loch!' : hit ? 'schubst!' : loose ? 'wacklig' : 'Feld',
       };
     };
     if (g.phase === 'move')
@@ -228,7 +228,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const saved = (d: hoppel.Drop) => {
     const own = d.player === myId;
     const who = own ? `Dein ${SKILLS[kindOf(d.player, d.rabbit)]!.name}` : `${SKILLS[kindOf(d.player, d.rabbit)]!.name} von ${name(d.player)}`;
-    toast(d.how === 'held' ? `${who} hält sich am Rand fest!` : `${who} gräbt sich ${d.to ? `bei Feld ${d.to}` : 'auf der Wiese'} wieder raus!`);
+    toast(d.how === 'held' ? `${who} hält sich am Rand fest!` : `${who} gräbt sich ${d.to ? `bei Feld ${d.to}` : 'am Start'} wieder raus!`);
   };
   /** a trap has caught a rabbit */
   const caught = (s: hoppel.Snap, player: string, rabbit: number, after: number) => {

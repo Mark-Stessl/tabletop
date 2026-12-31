@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.71.59` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Kartenstapel und Ablage liegen zusammen auf einem Holzsteg rechts am Tisch
+
+- `v1.71.58` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Jedes Team wartet in seiner eigenen Ecke des Tisches, auf allen drei Karten gut zu sehen
+
+
 - `v1.71.57` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Größere Spielerleiste mit größeren Namen und Hasen, Tonregler im Holz-Look
 
 - `v1.71.56` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Auf dem Siegerpodium bleiben die Hasen nach dem Tanz in Bewegung

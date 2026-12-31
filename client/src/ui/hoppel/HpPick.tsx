@@ -110,7 +110,7 @@ interface PickProps {
   onAim: (o: Option | null) => void;
 }
 
-const where = (pos: number) => (pos === hoppel.FELL ? 'im Loch' : pos === 0 ? 'Wiese' : `Feld ${pos}`);
+const where = (pos: number) => (pos === hoppel.FELL ? 'im Loch' : pos === 0 ? 'Start' : `Feld ${pos}`);
 
 export function HpPick(p: PickProps) {
   const { card, me, options, phase, onPick, onAim } = p;
