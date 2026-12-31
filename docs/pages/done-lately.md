@@ -4,7 +4,8 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
-- ✅ Hoppelstumpf: every team waits two by two in its own corner of the table, the cards lie on a landing at the right; both are drawn once for all three maps (`scene/hoppel/start.ts`).
+- ✅ Hoppelstumpf: wider table with a wooden tray for the cards; every rabbit starts through a hole to the foot of the stairs; first choose a rabbit, then its space (Q, W, E); the lily pads fold down like the lids of the stump.
+- ✅ Hoppelstumpf: every team waits two by two in its own corner of the table, the cards lie at the right; both are drawn once for all three maps (`scene/hoppel/start.ts`).
 - ✅ Hoppelstumpf polish: traps are fully secret until they snap shut and never throw a rabbit off the path; calm water, lily pads that lie on the water and sink into a whirl, clover without base and blossoms; trapper's ears fixed; the podium keeps moving; larger player panel, wooden sound panel.
 - ✅ The Bachlauf of Hoppelstumpf is built in code like the Schlucht (`scene/hoppel/brook.ts`, shared parts in `parts.ts`), with lily pads that fold open over a whirl; name plates light up at the table in Zinnenwacht and its die stays where it lands.
 - ✅ A bought avatar cracks and bursts open to drums, each rarity with its own length; colours, dice and the welcome gift have their own sound.
