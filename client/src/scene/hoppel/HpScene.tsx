@@ -1,7 +1,7 @@
 // 3D Hoppelstumpf table (metres, y up): the kids' table in the playroom (models/playroom.glb,
 // assets/playroom.py), the tree stump with its spiral trail and the recessed acorn on top
 // (models/waldlicht.glb; space positions in waldlicht.json). Pure view of the game:
-// rabbits wait on the meadow in front of their player, hop along the trail one space at a time,
+// rabbits wait in the corner of the table that belongs to their player, hop along the trail one space at a time,
 // drop into the holes the bark lids uncover when the acorn turns. Drawn cards fly up, show their
 // face and land on the discard pile.
 
@@ -24,7 +24,8 @@ import layout from './waldlicht.json';
 import { cloverGeometry } from './clover';
 import { CLOVER, layBrook, SPACE as BROOK, STAIRS, TOP as BROOK_TOP } from './brook';
 import { ACORN as GORGE_ACORN, LADDER, layGorge, SPACE as GORGE, TOP as GORGE_TOP, TRAPS } from './gorge';
-import { type Board, TABLE as MADE_TABLE, type Seat } from './parts';
+import { type Board, TABLE as MADE_TABLE } from './parts';
+import { DECK, DISCARD, layStart, PAD_H } from './start';
 import { atOnce, discard, Unveil, usePrepared } from '../bites';
 import { hpMap, setHpMap } from './hpMap';
 import type { HpMap } from '@tabletop/shared';
@@ -78,7 +79,7 @@ export { HP_FUR };
 const V = (a: number[]) => new THREE.Vector3(a[0]!, a[1]!, a[2]!);
 const TABLE_Y = layout.topZ;
 /** everything a table needs to know about where things are (stump: layout.json, stream: brook.ts, gorge: gorge.ts) */
-function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, meadowY: number, meadowR: number, wayR: number, pile: [number, number], climb: THREE.Vector3[] = []) {
+function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, wayR: number, climb: THREE.Vector3[] = []) {
   return {
     spaces: j.spaces.map(V),
     /** the acorn, or the clover */
@@ -86,14 +87,10 @@ function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; le
     topSpot: V(j.topSpot),
     /** the trail from space k to k + 1 (0: from the table, 24: to the acorn) */
     legs: j.legs.map((l) => l.map(V)),
-    /** where the waiting rabbits sit, and the lane they take to the first space */
-    meadowY,
-    meadowR,
+    /** the lane the waiting rabbits take to the first space */
     wayR,
     /** from there up to the first space */
     climb,
-    deck: new THREE.Vector3(-pile[0], TABLE_Y, pile[1]),
-    discard: new THREE.Vector3(pile[0], TABLE_Y, pile[1]),
   };
 }
 /** a table made here: its spaces, the goal and the winner's place, and the way up from the table */
@@ -105,14 +102,11 @@ const made = (spaces: THREE.Vector3[], goal: THREE.Vector3, top: THREE.Vector3, 
       topSpot: top.toArray(),
       legs: [...spaces, top].map((p, k) => [spaces[k - 1] ?? climb.at(-1)!, p].map((v) => v.toArray())),
     },
-    MADE_TABLE + 0.0095,
-    0.493,
     0.515,
-    [0.45, 0.45],
     climb,
   );
 const TABLES = {
-  stump: tableOf(layout, TABLE_Y, 0.465, 0.395, [0.43, 0.4]),
+  stump: tableOf(layout, 0.395),
   bach: made(BROOK, CLOVER, BROOK_TOP, STAIRS),
   schlucht: made(GORGE, GORGE_ACORN, GORGE_TOP, LADDER),
 };
@@ -126,7 +120,7 @@ function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector
       pts.push(...legs[k]!.slice(1));
       continue;
     }
-    // from the meadow straight to the first space: round the stump's foot (not through it), then in
+    // from the corner straight to the first space: round the stump's foot (not through it), then in
     const end = legs[0]![legs[0]!.length - 1]!;
     const a0 = Math.atan2(start.z, start.x);
     const a1 = Math.atan2(end.z, end.x);
@@ -185,11 +179,14 @@ const bridges = TRAPS.map(() => ({ dip: 0, speed: 0, load: false }));
 /** the rabbit model looks along +z: the yaw that turns it towards (dx, dz) */
 const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
 
-/** where a rabbit rests at `pos` (0 meadow, 1..24 trail, TOP acorn) */
-/** the four spots in a little arc in front of a player */
-function meadowSpot(k: number, n: number, rabbit: number, r: number): [number, number] {
-  const a = seatAngle(k, n) + (1.5 - rabbit) * 0.15;
-  return [-Math.sin(a) * r, Math.cos(a) * r];
+/** the corner of the table in front of seat k: mine at the front right, then on round the table by the left */
+const CORNERS = [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
+const cornerOf = (k: number, n: number) => CORNERS[n === 2 ? k * 2 : n === 3 && k ? k + 1 : k]!;
+/** where a rabbit rests at `pos` (0 table, 1..24 trail, TOP acorn) */
+/** the four spots of a team, two by two */
+function startSpot(k: number, n: number, rabbit: number): [number, number] {
+  const [x, z] = cornerOf(k, n);
+  return [x * (0.44 + (rabbit % 2) * 0.084), z * (0.451 + (rabbit >> 1) * 0.084)];
 }
 function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
   const t = T();
@@ -202,9 +199,9 @@ function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
     if (planked.has(pos)) at.y += PLANK_H;
     return { pos: at, yaw: yawTo(next.x - p.x, next.z - p.z), bridge: hpMap() === 'schlucht' ? TRAPS.indexOf(pos) : -1 };
   }
-  // the meadow, facing the stump
-  const [x, z] = meadowSpot(k, n, rabbit, t.meadowR);
-  return { pos: new THREE.Vector3(x, t.meadowY + 0.001, z), yaw: yawTo(-x, -z) };
+  // the start, facing the map
+  const [x, z] = startSpot(k, n, rabbit);
+  return { pos: new THREE.Vector3(x, MADE_TABLE + PAD_H + 0.001, z), yaw: yawTo(-x, -z) };
 }
 
 // ---------- materials ----------
@@ -364,17 +361,21 @@ const cloverMat = vcol({ roughness: 0.5, side: THREE.DoubleSide, emissive: '#1f4
 type Made = Exclude<HpMap, 'stump'>;
 const LAY = { bach: layBrook, schlucht: layGorge };
 const MADE = Object.keys(LAY) as Made[];
-/** the places round such a table, whichever is set at the moment */
-function madeSeats(colors: string[]): Seat[] {
-  const { meadowR } = TABLES.schlucht;
-  return colors.map((color, k) => ({ color, angle: seatAngle(k, colors.length), spots: [0, 1, 2, 3].map((r) => meadowSpot(k, colors.length, r, meadowR)) }));
-}
-function useBoardMade(seats: string[]): Board | null {
+function useBoardMade(): Board | null {
   const map = hpMap();
-  const key = seats.join();
-  const board = useMemo(() => (map === 'stump' ? null : atOnce(LAY[map](madeSeats(key.split(','))))), [map, key]);
+  const board = useMemo(() => (map === 'stump' ? null : atOnce(LAY[map]())), [map]);
   useEffect(() => () => void (board && discard(board.group)), [board]);
   return board;
+}
+/** the start places in the seats' colours, and the landing for the cards */
+function StartPlaces({ seats, landing = false }: { seats: string[]; landing?: boolean }) {
+  const key = seats.join();
+  const mesh = useMemo(() => {
+    const colors = key.split(',');
+    return layStart(colors.map((color, k) => ({ color, spots: [0, 1, 2, 3].map((r) => startSpot(k, colors.length, r)) })), landing);
+  }, [key, landing]);
+  useEffect(() => () => mesh.geometry.dispose(), [mesh]);
+  return <primitive object={mesh} dispose={null} />;
 }
 function MadeTable({ board, open }: { board: Board; open: number[] }) {
   useEffect(() => board.open(open), [board, open]);
@@ -393,8 +394,8 @@ function MadeTable({ board, open }: { board: Board; open: number[] }) {
 }
 const CLOSED: number[] = [];
 /** such a table for the lobby, laid out in the background before anybody picks it */
-function MadePreview({ map, seats, shown, up, early, onLaid, onUp }: { map: Made; seats: string[]; shown: boolean; up: boolean; early: boolean; onLaid: (map: Made) => void; onUp: () => void }) {
-  const built = usePrepared(shown || early ? seats.join() : null, () => LAY[map](madeSeats(seats)));
+function MadePreview({ map, shown, up, early, onLaid, onUp }: { map: Made; shown: boolean; up: boolean; early: boolean; onLaid: (map: Made) => void; onUp: () => void }) {
+  const built = usePrepared(shown || early ? map : null, () => LAY[map]());
   useEffect(() => {
     if (built) onLaid(map);
   }, [built, map, onLaid]);
@@ -1030,7 +1031,7 @@ function Deck({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onD
     if (canDraw) onDraw();
   };
   return (
-    <group position={T().deck} rotation={[0, 0.1, 0]} scale={PILE_S}>
+    <group position={DECK} rotation={[0, 0.1, 0]} scale={PILE_S}>
       <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={[cardMat('back'), pileSide]} castShadow receiveShadow />
       <group ref={lift}>
         <mesh geometry={cardGeo} position={[0, h + 0.0004, 0]} rotation={[-Math.PI / 2, 0, 0]} material={top} castShadow />
@@ -1059,7 +1060,7 @@ const jit = (i: number, k: number) => {
 function DiscardPile({ count, top }: { count: number; top: hoppel.HpCard | null }) {
   const n = Math.min(count, TOTAL_CARDS);
   return (
-    <group position={T().discard} scale={PILE_S}>
+    <group position={DISCARD} scale={PILE_S}>
       {Array.from({ length: n }, (_, i) => {
         const last = i === n - 1;
         const card = last && top ? top : KINDS[i % KINDS.length]!;
@@ -1078,8 +1079,8 @@ const SHUF_GAP = 55;
 /** a used card going back onto the deck when the deck ran out */
 function ShuffleCard({ start, i, now }: { start: number; i: number; now: () => number }) {
   const g = useRef<THREE.Group>(null);
-  const from = useMemo(() => T().discard.clone().add(new THREE.Vector3(0, 0.01, 0)), []);
-  const to = useMemo(() => T().deck.clone().add(new THREE.Vector3(0, 0.002 + i * 0.0006, 0)), [i]);
+  const from = useMemo(() => DISCARD.clone().add(new THREE.Vector3(0, 0.01, 0)), []);
+  const to = useMemo(() => DECK.clone().add(new THREE.Vector3(0, 0.002 + i * 0.0006, 0)), [i]);
   const spin = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0.1 + jit(i, 4) * 0.5, 0, 'YXZ')), [i]);
   useFrame(() => {
     const o = g.current;
@@ -1140,7 +1141,7 @@ function FlyingCard({ f, now }: { f: CardFlight; now: () => number }) {
     } else {
       const u = (t - FLY_UP - HOLD) / FLY_DOWN;
       const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-      const to = T().discard.clone().add(new THREE.Vector3(0, 0.004, 0));
+      const to = DISCARD.clone().add(new THREE.Vector3(0, 0.004, 0));
       o.position.lerpVectors(f.show.pos, to, e);
       o.position.y += Math.sin(Math.PI * u) * 0.04;
       o.quaternion.slerpQuaternions(f.show.quat, FACE_UP, e);
@@ -1164,7 +1165,7 @@ const plateAt: typeof plateOnScreen = (el, camera, size) => {
 };
 
 function Plate({ p, k, n, current }: { p: hoppel.Player; k: number; n: number; current: boolean }) {
-  const [x, z] = seatXZ(k, n, 0.62);
+  const [x, z] = cornerOf(k, n).map((q) => q * 0.5) as [number, number];
   const left = p.rabbits.filter((r) => r !== hoppel.FELL).length;
   const best = Math.max(0, ...p.rabbits);
   return (
@@ -1230,8 +1231,9 @@ export function HpBoardPreview({ seats, map = 'stump', onReady, active = true }:
       <Lights />
       <Suspense fallback={null}>
         <Table key={shown} preview />
+        <StartPlaces seats={colors} />
         {MADE.map((m, i) => (
-          <MadePreview key={m} map={m} seats={colors} shown={shown === m} up={up} early={map === m || (early && MADE.slice(0, i).every((x) => laid.includes(x)))} onLaid={onLaid} onUp={onUp} />
+          <MadePreview key={m} map={m} shown={shown === m} up={up} early={map === m || (early && MADE.slice(0, i).every((x) => laid.includes(x)))} onLaid={onLaid} onUp={onUp} />
         ))}
         <PlayRoom seats={colors} />
         <PreviewWarmup active={active} onReady={onReady} />
@@ -1293,7 +1295,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
   /** my own traps, and whoever's has just snapped shut */
   const [traps, setTraps] = useState<number[]>(() => game.traps.map((x) => x.space));
   const [snaps, setSnaps] = useState<{ space: number; start: number }[]>([]);
-  const board = useBoardMade(Array.from({ length: n }, (_, k) => game.players[(meIdx + k) % n]!.color));
+  const board = useBoardMade();
   const [flights, setFlights] = useState<CardFlight[]>([]);
   /** the discard pile shows its top once the drawn card has landed */
   const [discardShown, setDiscardShown] = useState<hoppel.HpCard | null>(game.discardTop);
@@ -1411,13 +1413,13 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
       } else if (e.type === 'drew') {
         // the card is led to whoever drew it: mine to the middle, theirs up in front of their seat
         const seat = rel(Math.max(0, game.players.findIndex((p) => p.id === e.player)));
-        const [sx, sz] = seatXZ(seat, n, 0.36);
+        const [sx, sz] = cornerOf(seat, n).map((q) => q * 0.3) as [number, number];
         const show = seat === 0 ? SHOW_POS.clone() : new THREE.Vector3(sx, SHOW_POS.y - 0.06, sz);
         const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position, show, UP));
         add.push({
           card: e.card,
           start: t,
-          from: { pos: T().deck.clone().add(new THREE.Vector3(0, deckH(game.deckCount + 1) * PILE_S + 0.002, 0)), quat: FACE_DOWN.clone() },
+          from: { pos: DECK.clone().add(new THREE.Vector3(0, deckH(game.deckCount + 1) * PILE_S + 0.002, 0)), quat: FACE_DOWN.clone() },
           show: { pos: show, quat },
         });
         play('card', { delay: Math.max(0, (t - nowMs()) / 1000) });
@@ -1495,7 +1497,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
         // it only touches down on free, safe spaces: an open hole on the way is jumped over, like a rabbit in between
         const holes = latest.current.open;
         const sitting = game.players.flatMap((p) => p.rabbits.filter((_, r) => p.id !== e.player || r !== e.rabbit));
-        // every jump takes the same time: one per space on the trail, the way in from the meadow in as many as it needs
+        // every jump takes the same time: one per space on the trail, the way in from the corner in as many as it needs
         let at = t;
         e.path.forEach((space, i) => {
           const last = i === e.path.length - 1;
@@ -1516,7 +1518,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
             prev = dest;
           };
           if (prevPos === 0) {
-            // in from the meadow round the stump's foot; if the first spaces are taken it walks up to them and jumps over the rabbits there
+            // in from the corner round the stump's foot; if the first spaces are taken it walks up to them and jumps over the rabbits there
             const first = T().spaces[0]!;
             const walk = trailPath(0, 1, prev.pos);
             const total = walk.reduce((d, q, j) => d + (j ? q.distanceTo(walk[j - 1]!) : 0), 0);
@@ -1529,15 +1531,13 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
             const turnBy = Math.atan2(mid.z, mid.x) - Math.atan2(prev.pos.z, prev.pos.x);
             // from the far side of the stump the walk would take ages: take the burrow instead
             const swing = Math.atan2(Math.sin(turnBy), Math.cos(turnBy));
-            // on the tables made here there is no room to walk past those still waiting
-            const inTheWay = !!board && game.players.some((p) => p.rabbits.some((x, r) => {
-              if (x !== 0 || (p.id === e.player && r === e.rabbit)) return false;
-              const q = poseOf(p.id, r, 0).pos;
-              const a = Math.atan2(q.z, q.x) - Math.atan2(prev.pos.z, prev.pos.x);
-              const b = Math.atan2(Math.sin(a), Math.cos(a));
-              return b * swing > 0 && Math.abs(b) < Math.abs(swing) + 0.08;
-            }));
-            const far = Math.abs(swing) > 1.2 || inTheWay;
+            const far = Math.abs(swing) > 1.7;
+            if (!far) {
+              // out of the corner in one leap over the friends sitting there
+              hopAlong([], { pos: walk[1]!.clone(), yaw: yawTo(-prev.pos.x, -prev.pos.z) }, true, 1);
+              walk.shift();
+              stop--;
+            }
             if (!far && space === 1) hopAlong(walk, to, false, Math.max(2, Math.round(total / 0.12)));
             else {
               if (far) {
@@ -1548,7 +1548,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
               } else {
                 const part = walk.slice(0, stop + 1);
                 const pd = part.reduce((d, q, j) => d + (j ? q.distanceTo(part[j - 1]!) : 0), 0);
-                hopAlong(part, midPose, false, Math.max(1, Math.round(pd / 0.12)));
+                if (part.length > 1) hopAlong(part, midPose, false, Math.max(1, Math.round(pd / 0.12)));
               }
               if (space === 1) hopAlong([mid.clone(), ...climb, first.clone()], to, false, 1 + climb.length);
               // everybody in between sits on the trail: over all of them
@@ -1577,6 +1577,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
   return (
     <>
       {board && <MadeTable board={board} open={open} />}
+      <StartPlaces seats={Array.from({ length: n }, (_, k) => game.players[(meIdx + k) % n]!.color)} landing />
       {planks.map((p) => (
         <PlankOn key={p.space} space={p.space} left={p.left} gone={!!p.gone} />
       ))}

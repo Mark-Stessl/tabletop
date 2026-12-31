@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hoppel } from '@tabletop/shared';
 import { type Steps } from '../bites';
-import { type P2, type P3, V, TAU, TABLE, rnd, between, pick, mix, ramp, reseed, paint, place, flat, solid, tube, Skin, canvas, pawPrint, away, outline, layer, cliff, type Clock, river, cascade, garden, type Seat, type Board } from './parts';
+import { type P2, type P3, V, TAU, TABLE, rnd, between, pick, mix, ramp, reseed, paint, place, flat, solid, tube, Skin, canvas, pawPrint, away, outline, layer, cliff, type Clock, river, cascade, garden, type Board } from './parts';
 
 const WATER = TABLE + 0.03;
 
@@ -100,7 +100,7 @@ const trapArt = () =>
 // ---------- the board ----------
 
 /** the same in small steps, to be spread over many frames */
-export function* layGorge(seats: Seat[] = []): Steps<Board> {
+export function* layGorge(): Steps<Board> {
   reseed(5);
   const group = new THREE.Group();
   const clock: Clock = { time: { value: 0 } };
@@ -201,40 +201,6 @@ export function* layGorge(seats: Seat[] = []): Steps<Board> {
     land.push(cliff(outline([[x, z]], 0.014, 10, 0.12), top, WATER - 0.01).geometry);
     if (needles.length % 2) pine(x, top - 0.002, z, 0.62);
     else grass(x, top, z, 0.9);
-  }
-
-  // where the rabbits start: a little meadow in each colour with a pad for each of the four, a fence and a pennant
-  for (const { color, angle, spots } of seats) {
-    yield;
-    const deep = new THREE.Color(color).multiplyScalar(0.62).getStyle();
-    const pale = new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.62).getStyle();
-    spots.forEach(([x, z], i) => {
-      add(place(new THREE.CylinderGeometry(0.0385, 0.041, 0.004, 18), [x, TABLE + 0.002, z], i), '#7fbf43', 0.05);
-      add(new THREE.CylinderGeometry(0.031, 0.0325, 0.0042, 30).translate(x, TABLE + 0.0052, z), deep, 0.02);
-      add(new THREE.CylinderGeometry(0.0298, 0.031, 0.0022, 30).translate(x, TABLE + 0.0082, z), color, 0.02);
-      add(new THREE.TorusGeometry(0.0262, 0.0011, 5, 34).rotateX(Math.PI / 2).translate(x, TABLE + 0.0094, z), pale, 0);
-      for (let q = 0; q < 7; q++) {
-        const a = -angle + Math.PI / 2 + between(-0.75, 0.75);
-        const [gx, gz] = [x + 0.0365 * Math.cos(a), z + 0.0365 * Math.sin(a)];
-        if (!room(gx, gz, 0.005)) continue;
-        if (q % 3 === 0) flower(gx, TABLE + 0.003, gz);
-        else grass(gx, TABLE + 0.003, gz, 0.7);
-      }
-    });
-    const r = Math.hypot(...spots[0]!);
-    const [ux, uz] = [-Math.sin(angle), Math.cos(angle)];
-    const mid = [ux * (r - 0.022), uz * (r - 0.022)] as const;
-    // two poles with pennants at the ends of the row
-    for (const s of [-1, 1]) {
-      const [x, z] = [mid[0] - uz * s * 0.153, mid[1] + ux * s * 0.153];
-      add(new THREE.CylinderGeometry(0.0022, 0.0028, 0.135, 7).translate(x, TABLE + 0.067, z), '#8a5a30');
-      add(new THREE.SphereGeometry(0.0052, 9, 7).translate(x, TABLE + 0.137, z), '#f0b93a', 0.02);
-      const s2 = new Skin();
-      const [dx, dz] = [uz * s, -ux * s];
-      for (const o of [0.0004, -0.0004]) s2.tri([x + ux * o, TABLE + 0.13, z + uz * o], [x + ux * o, TABLE + 0.1, z + uz * o], [x + dx * 0.038 + ux * o, TABLE + 0.115, z + dz * 0.038 + uz * o], color, 0.02);
-      land.push(s2.geometry());
-      bush(x + ux * 0.006, TABLE, z + uz * 0.006, 0.0085);
-    }
   }
 
   // the way up: a ladder from the table

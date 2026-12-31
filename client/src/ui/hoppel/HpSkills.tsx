@@ -33,7 +33,7 @@ export function cardHelp(card: hoppel.HpCard): string {
     case 'push':
       return 'Schieb irgendeinen Hasen auf dem Pfad 1 Feld vor oder zurück, auch in ein Loch.';
     case 'rope':
-      return 'Hol einen gefallenen Hasen zurück auf die Wiese.';
+      return 'Hol einen gefallenen Hasen zurück an den Start.';
     default:
       return '';
   }

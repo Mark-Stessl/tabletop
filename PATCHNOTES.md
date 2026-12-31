@@ -68,6 +68,8 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🟡 Kartenstapel und Ablage liegen zusammen auf einem Holzsteg rechts am Tisch <sub>v1.71.59</sub>
+- 🟡 Jedes Team wartet in seiner eigenen Ecke des Tisches, auf allen drei Karten gut zu sehen <sub>v1.71.58</sub>
 - 🟡 Größere Spielerleiste mit größeren Namen und Hasen, Tonregler im Holz-Look <sub>v1.71.57</sub>
 - 🟡 Auf dem Siegerpodium bleiben die Hasen nach dem Tanz in Bewegung <sub>v1.71.56</sub>
 - 🔴 Die Ohren des Fallenstellers kippen nicht mehr durch Hut und Gesicht <sub>v1.71.55</sub>
