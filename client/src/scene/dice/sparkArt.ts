@@ -90,6 +90,61 @@ const ring = (g: G, r: number, w: number, c: string) => {
   g.arc(0, 0, r, 0, TAU);
   g.stroke();
 };
+/** a sugar stick */
+const sprinkle = (c: string) => (g: G) => {
+  g.lineCap = 'round';
+  for (const [w, s, y] of [[0.42, c, 0], [0.12, '#ffffffaa', -0.09]] as const) (g.lineWidth = w, g.strokeStyle = s, g.beginPath(), g.moveTo(-0.5, y), g.lineTo(0.5, y), g.stroke());
+};
+const disc = (g: G, x: number, y: number, r: number, c: string) => {
+  g.fillStyle = c;
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.fill();
+};
+const button = (c: string, yarn: string) => (g: G) => {
+  disc(g, 0, 0, 0.8, c);
+  ring(g, 0.76, 0.08, '#0000003a');
+  ring(g, 0.52, 0.06, '#0000002c');
+  g.lineCap = 'round';
+  g.lineWidth = 0.13;
+  g.strokeStyle = yarn;
+  g.stroke(new Path2D('M-.2-.2L.2 .2M.2-.2L-.2 .2'));
+};
+const thread = (c: string) => (g: G) => {
+  g.lineCap = 'round';
+  g.lineWidth = 0.13;
+  g.strokeStyle = c;
+  g.stroke(new Path2D('M-.8 .2C-.4-.7 0-.5 .05 0S.5 .7 .8-.2'));
+};
+/** a snowflake with so many pairs of twigs on each arm */
+const flake = (twigs: number) => (g: G) => {
+  g.lineCap = 'round';
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = twigs > 3 ? 0.022 : 0.09;
+  for (let k = 0; k < 6; k++) {
+    g.save();
+    g.rotate((k / 6) * TAU);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(0, -0.92);
+    for (let i = 1; i <= twigs; i++) {
+      const y = -0.92 * (i / (twigs + 0.6));
+      const l = 0.3 * (1.15 - i / (twigs + 1.4));
+      g.moveTo(-l, y - l);
+      g.lineTo(0, y);
+      g.lineTo(l, y - l);
+    }
+    g.stroke();
+    g.restore();
+  }
+};
+const cog = (c: string, dark: string, teeth: number) => (g: G) => {
+  g.fillStyle = c;
+  for (let i = 0; i < teeth; i++) (g.save(), g.rotate((i / teeth) * TAU), g.fillRect(-0.13, -0.9, 0.26, 0.4), g.restore());
+  disc(g, 0, 0, 0.66, c);
+  ring(g, 0.44, 0.12, dark);
+  disc(g, 0, 0, 0.16, dark);
+};
 /** always the same picture, although it looks thrown together */
 const dicey = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
@@ -198,6 +253,86 @@ export const SPARKS: Record<number, Sparks> = {
       }
     },
     fall: -3.4, life: 0.9, size: 0.34, spin: 0.2, trail: 3, knock: 22,
+  },
+  // Lebkuchen: crumbs and sugar sprinkles, a ring of icing where it lies
+  6: {
+    art: [
+      (g) => (poly(g, [-0.6, -0.2, -0.1, -0.6, 0.5, -0.4, 0.6, 0.3, 0, 0.6, -0.5, 0.4], '#8a4a1a'), poly(g, [-0.6, -0.2, -0.1, -0.6, 0.5, -0.4, 0, 0], '#c98442')),
+      sprinkle('#e8483f'),
+      sprinkle('#ffcf3a'),
+      sprinkle('#5cc46a'),
+    ],
+    solid: [1, 1, 1, 1],
+    mark: (g) => {
+      glow(g, '#ffe6c066', '#ffe6c000', 1);
+      ring(g, 0.78, 0.05, '#fffaf2');
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * TAU;
+        g.fillStyle = i % 2 ? '#fffaf2' : ['#e8483f', '#ffcf3a', '#5cc46a', '#4a94e0', '#f08038'][(i / 2) % 5]!;
+        g.beginPath();
+        g.arc(Math.cos(a) * 0.9, Math.sin(a) * 0.9, i % 2 ? 0.03 : 0.045, 0, TAU);
+        g.fill();
+      }
+    },
+    fall: 14, life: 0.8, size: 0.32, spin: 1.8, trail: 2, knock: 20,
+  },
+  // Knopfstoff: buttons and ends of thread, a seam where it lies
+  7: {
+    art: [button('#fff3dc', '#c8372f'), button('#e2574c', '#fff3dc'), thread('#f0a94c'), thread('#8fb6e4')],
+    solid: [1, 1, 1, 1],
+    mark: (g) => {
+      glow(g, '#5f8fc855', '#5f8fc800', 1);
+      g.lineCap = 'round';
+      for (const [r, n, c] of [[0.9, 26, '#ffc06a'], [0.72, 20, '#cfe2ff']] as const) for (let i = 0; i < n; i++) (g.lineWidth = 0.032, g.strokeStyle = c, g.beginPath(), g.arc(0, 0, r, (i / n) * TAU, ((i + 0.6) / n) * TAU), g.stroke());
+    },
+    fall: 11, life: 0.85, size: 0.3, spin: 1.1, trail: 1.5, knock: 14,
+  },
+  // Frosteis: snowflakes that sink slowly, splinters, and frost on the table
+  8: {
+    art: [flake(3), flake(2), (g) => (poly(g, [-0.2, -0.8, 0.3, -0.1, 0.05, 0.8, -0.3, 0.1], '#8fd8ff'), poly(g, [-0.2, -0.8, 0.02, 0, 0.05, 0.8, -0.3, 0.1], '#ffffff')), (g) => glow(g, '#e8f8ffaa', '#bfeaff00', 0.95)],
+    solid: [0.6, 0.6, 0.8, 0.1],
+    mark: (g) => {
+      glow(g, '#9fdcff88', '#9fdcff00', 1);
+      flake(5)(g);
+    },
+    fall: 1.6, life: 1.15, size: 0.36, spin: 0.35, trail: 2.2, knock: 16,
+  },
+  // Goldriss: gold leaf and splinters of glaze, golden seams where it lies
+  9: {
+    art: [
+      (g) => (poly(g, [-0.6, -0.2, 0, -0.65, 0.65, -0.15, 0.25, 0.55, -0.4, 0.45], '#e0a02a'), poly(g, [-0.6, -0.2, 0, -0.65, 0.65, -0.15, 0, 0.05], '#ffe9a0')),
+      (g) => (poly(g, [-0.5, -0.45, 0.5, -0.3, 0.1, 0.6], '#0e6a6c'), poly(g, [-0.5, -0.45, 0.5, -0.3, 0, -0.05], '#4fd0c0')),
+      (g) => (glow(g, '#ffd76a88', '#ffb02a00', 0.7), star(g, 4, 0.85, 0.09, '#fff6d0')),
+      (g) => (glow(g, '#ffd76a', '#ffb02a00', 0.45), glow(g, '#ffffff', '#fff0', 0.2)),
+    ],
+    solid: [0.99, 1, 0.3, 0],
+    mark: (g) => {
+      glow(g, '#ffcf5a77', '#ffb02a00', 1);
+      const r = dicey(909);
+      g.lineCap = g.lineJoin = 'round';
+      for (let i = 0; i < 7; i++) {
+        let a = (i / 7) * TAU + r() * 0.5;
+        const way = new Path2D();
+        let [x, y] = [Math.cos(a) * 0.3, Math.sin(a) * 0.3];
+        way.moveTo(x, y);
+        for (let k = 0; k < 4; k++) way.lineTo((x += Math.cos((a += (r() - 0.5) * 0.9)) * 0.16), (y += Math.sin(a) * 0.16));
+        for (const [w, c] of [[0.05, '#c8841e'], [0.034, '#ffd05a'], [0.012, '#fff6d0']] as const) (g.lineWidth = w, g.strokeStyle = c, g.stroke(way));
+      }
+      ring(g, 0.93, 0.016, '#ffe39a');
+    },
+    fall: 5, life: 0.95, size: 0.28, spin: 1.3, trail: 2.4, knock: 20,
+  },
+  // Uhrwerk: little cogs and ruby sparks, a clock face where it lies
+  10: {
+    art: [cog('#e2b04c', '#8a5a1c', 9), cog('#c9ced6', '#6b727c', 7), (g) => (glow(g, '#ff4a2c', '#ff1a0000', 0.6), glow(g, '#ffe0c0', '#ff6a3000', 0.26)), (g) => (glow(g, '#ffb84a99', '#ff8a1500', 0.7), star(g, 4, 0.8, 0.09, '#fff0c8'))],
+    solid: [0.99, 1, 0, 0.3],
+    mark: (g) => {
+      glow(g, '#ff5a2c77', '#ff2a0000', 1);
+      ring(g, 0.94, 0.03, '#ffd27a');
+      ring(g, 0.7, 0.012, '#ffd27aaa');
+      for (let i = 0; i < 60; i++) (g.save(), g.rotate((i / 60) * TAU), g.fillStyle = i % 5 ? '#ffd27a' : '#ff6a4a', g.fillRect(-(i % 5 ? 0.005 : 0.016), -0.91, i % 5 ? 0.01 : 0.032, i % 5 ? 0.06 : 0.15), g.restore());
+    },
+    fall: 8, life: 0.95, size: 0.32, spin: 1.2, trail: 2, knock: 18,
   },
 };
 

@@ -45,7 +45,8 @@ insert into public.shop_items (kind, idx, price) values
 
 -- dice skins (client/src/ui/profile/dice.ts): 1 is the welcome present for every account
 insert into public.shop_items (kind, idx, price) values
-  ('dice', 1, 0), ('dice', 2, 250), ('dice', 3, 250), ('dice', 4, 500), ('dice', 5, 500)
+  ('dice', 1, 0), ('dice', 2, 250), ('dice', 3, 250), ('dice', 4, 500), ('dice', 5, 500),
+  ('dice', 6, 100), ('dice', 7, 100), ('dice', 8, 250), ('dice', 9, 250), ('dice', 10, 500)
   on conflict (kind, idx) do update set price = excluded.price;
 
 create table if not exists public.purchases (

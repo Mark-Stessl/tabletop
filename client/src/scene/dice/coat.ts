@@ -14,6 +14,11 @@ const LOOK: Record<number, { glow: number; mat: THREE.MeshPhysicalMaterialParame
   3: { glow: 0, mat: { iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [180, 620], clearcoat: 1, clearcoatRoughness: 0.06, bumpScale: 4 } },
   4: { glow: 1.7, mat: { bumpScale: 6 } },
   5: { glow: 2.2, mat: { bumpScale: 5 } },
+  6: { glow: 0, mat: { bumpScale: 6 } },
+  7: { glow: 0, mat: { bumpScale: 6 } },
+  8: { glow: 0.35, mat: { clearcoat: 1, clearcoatRoughness: 0.04, bumpScale: 4 } },
+  9: { glow: 0, mat: { clearcoat: 0.8, clearcoatRoughness: 0.05, bumpScale: 5 } },
+  10: { glow: 1.5, mat: { bumpScale: 7 } },
 };
 
 type Maps = { map: THREE.Texture; stoff: THREE.Texture; licht: THREE.Texture | null };
