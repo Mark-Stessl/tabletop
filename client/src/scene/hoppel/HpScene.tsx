@@ -79,7 +79,7 @@ export { HP_FUR };
 const V = (a: number[]) => new THREE.Vector3(a[0]!, a[1]!, a[2]!);
 const TABLE_Y = layout.topZ;
 /** everything a table needs to know about where things are (stump: layout.json, stream: brook.ts, gorge: gorge.ts) */
-function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, wayR: number, climb: THREE.Vector3[] = []) {
+function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, climb: THREE.Vector3[] = []) {
   return {
     spaces: j.spaces.map(V),
     /** the acorn, or the clover */
@@ -87,9 +87,7 @@ function tableOf(j: { spaces: number[][]; acorn: number[]; topSpot: number[]; le
     topSpot: V(j.topSpot),
     /** the trail from space k to k + 1 (0: from the table, 24: to the acorn) */
     legs: j.legs.map((l) => l.map(V)),
-    /** the lane the waiting rabbits take to the first space */
-    wayR,
-    /** from there up to the first space */
+    /** from the table up to the first space */
     climb,
   };
 }
@@ -102,38 +100,16 @@ const made = (spaces: THREE.Vector3[], goal: THREE.Vector3, top: THREE.Vector3, 
       topSpot: top.toArray(),
       legs: [...spaces, top].map((p, k) => [spaces[k - 1] ?? climb.at(-1)!, p].map((v) => v.toArray())),
     },
-    0.515,
     climb,
   );
 const TABLES = {
-  stump: tableOf(layout, 0.395),
+  stump: tableOf(layout),
   bach: made(BROOK, CLOVER, BROOK_TOP, STAIRS),
   schlucht: made(GORGE, GORGE_ACORN, GORGE_TOP, LADDER),
 };
 const T = () => TABLES[hpMap()];
 /** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
-function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector3[] {
-  const pts = [start.clone()];
-  const { legs, wayR, climb } = T();
-  for (let k = from; k < to && k < legs.length; k++) {
-    if (k > 0) {
-      pts.push(...legs[k]!.slice(1));
-      continue;
-    }
-    // from the corner straight to the first space: round the stump's foot (not through it), then in
-    const end = legs[0]![legs[0]!.length - 1]!;
-    const a0 = Math.atan2(start.z, start.x);
-    const a1 = Math.atan2(end.z, end.x);
-    const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
-    const n = Math.ceil((Math.abs(da) * wayR) / 0.03);
-    for (let i = 0; i <= n; i++) {
-      const a = a0 + (da * i) / n;
-      pts.push(new THREE.Vector3(Math.cos(a) * wayR, start.y, Math.sin(a) * wayR));
-    }
-    pts.push(...climb.map((p) => p.clone()), end.clone());
-  }
-  return pts;
-}
+const trailPath = (from: number, to: number, start: THREE.Vector3) => [start.clone(), ...T().legs.slice(from, to).flatMap((l) => l.slice(1))];
 /** a leap between two spots: round the stump's axis (never through a tier), rising early if it goes up.
  * `up`: along the trail, also when that is more than half way round */
 function leapPath(from: THREE.Vector3, to: THREE.Vector3, up = false): THREE.Vector3[] {
@@ -152,6 +128,8 @@ function leapPath(from: THREE.Vector3, to: THREE.Vector3, up = false): THREE.Vec
   });
 }
 const SEAT_R = 0.98;
+/** the table is drawn this much wider than its model, to make room for the cards */
+const WIDE = 1.42;
 const PILE_S = 1.5;
 /** where a drawn card is shown, above the stump on my side */
 const SHOW_POS = new THREE.Vector3(0, 0.9, 0.3);
@@ -260,7 +238,7 @@ function PlayRoom({ seats }: { seats: string[] }) {
       {/* a pouf at every seat, in the seat colour */}
       {seats.map((color, k) => {
         const [x, z] = seatXZ(k, n, SEAT_R);
-        return <mesh key={k} geometry={r.pr_seat!.geometry} material={tint(color, 0.95)} position={[x, 0, z]} castShadow receiveShadow />;
+        return <mesh key={k} geometry={r.pr_seat!.geometry} material={tint(color, 0.95)} position={[x * 1.24, 0, z]} castShadow receiveShadow />;
       })}
     </group>
   );
@@ -333,14 +311,14 @@ function Table({ preview = false }: { preview?: boolean }) {
 }
 function BareTable() {
   const { nodes } = useBoard();
-  return <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />;
+  return <mesh geometry={nodes.hp_table!.geometry} scale={[WIDE, 1, 1]} material={tableMat} castShadow receiveShadow />;
 }
 function Waldlicht({ preview }: { preview: boolean }) {
   const { nodes } = useBoard();
   const map = useGrain();
   return (
     <group>
-      <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_table!.geometry} scale={[WIDE, 1, 1]} material={tableMat} castShadow receiveShadow />
       <mesh geometry={nodes.hp_stump!.geometry} material={barkMat} castShadow />
       <mesh geometry={nodes.hp_tops!.geometry}>
         <meshBasicMaterial map={map} alphaTest={0.62} side={THREE.DoubleSide} toneMapped={false} />
@@ -367,13 +345,13 @@ function useBoardMade(): Board | null {
   useEffect(() => () => void (board && discard(board.group)), [board]);
   return board;
 }
-/** the start places in the seats' colours, and the landing for the cards */
-function StartPlaces({ seats, landing = false }: { seats: string[]; landing?: boolean }) {
+/** the start places in the seats' colours, and the tray for the cards */
+function StartPlaces({ seats, tray = false }: { seats: string[]; tray?: boolean }) {
   const key = seats.join();
   const mesh = useMemo(() => {
     const colors = key.split(',');
-    return layStart(colors.map((color, k) => ({ color, spots: [0, 1, 2, 3].map((r) => startSpot(k, colors.length, r)) })), landing);
-  }, [key, landing]);
+    return layStart(colors.map((color, k) => ({ color, spots: [0, 1, 2, 3].map((r) => startSpot(k, colors.length, r)) })), tray);
+  }, [key, tray]);
   useEffect(() => () => mesh.geometry.dispose(), [mesh]);
   return <primitive object={mesh} dispose={null} />;
 }
@@ -1518,48 +1496,25 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
             prev = dest;
           };
           if (prevPos === 0) {
-            // in from the corner round the stump's foot; if the first spaces are taken it walks up to them and jumps over the rabbits there
+            // down a hole at the start and out of another one at the foot of the stairs
             const first = T().spaces[0]!;
-            const walk = trailPath(0, 1, prev.pos);
-            const total = walk.reduce((d, q, j) => d + (j ? q.distanceTo(walk[j - 1]!) : 0), 0);
             const { climb } = T();
-            // with somebody on the first space it stops a little before
-            let stop = walk.length - 2 - climb.length;
-            if (space > 1) while (stop > 1 && Math.hypot(walk[stop]!.x - first.x, walk[stop]!.z - first.z) < 0.08) stop--;
-            const mid = walk[stop]!;
-            const midPose = { pos: mid.clone(), yaw: yawTo(first.x - mid.x, first.z - mid.z) };
-            const turnBy = Math.atan2(mid.z, mid.x) - Math.atan2(prev.pos.z, prev.pos.x);
-            // from the far side of the stump the walk would take ages: take the burrow instead
-            const swing = Math.atan2(Math.sin(turnBy), Math.cos(turnBy));
-            const far = Math.abs(swing) > 1.7;
-            if (!far) {
-              // out of the corner in one leap over the friends sitting there
-              hopAlong([], { pos: walk[1]!.clone(), yaw: yawTo(-prev.pos.x, -prev.pos.z) }, true, 1);
-              walk.shift();
-              stop--;
-            }
-            if (!far && space === 1) hopAlong(walk, to, false, Math.max(2, Math.round(total / 0.12)));
-            else {
-              if (far) {
-                pushAnim(key, { kind: 'dig', from: prev, to: midPose, start: at, dur: 2 * A.hop });
-                play('hop', { delay: Math.max(0, (at - nowMs()) / 1000) });
-                at += 2 * A.hop;
-                prev = midPose;
-              } else {
-                const part = walk.slice(0, stop + 1);
-                const pd = part.reduce((d, q, j) => d + (j ? q.distanceTo(part[j - 1]!) : 0), 0);
-                if (part.length > 1) hopAlong(part, midPose, false, Math.max(1, Math.round(pd / 0.12)));
-              }
-              if (space === 1) hopAlong([mid.clone(), ...climb, first.clone()], to, false, 1 + climb.length);
-              // everybody in between sits on the trail: over all of them
-              else hopAlong([], to, true, 1);
-            }
+            const r = Math.hypot(first.x, first.z);
+            const foot = new THREE.Vector3(first.x, 0, first.z).multiplyScalar((r + 0.125) / r).setY(MADE_TABLE + 0.001);
+            const out = { pos: foot, yaw: yawTo(-foot.x, -foot.z) };
+            pushAnim(key, { kind: 'dig', from: prev, to: out, start: at, dur: 2 * A.hop });
+            play('hop', { delay: Math.max(0, (at - nowMs()) / 1000) });
+            at += 2 * A.hop;
+            prev = out;
+            if (space === 1) hopAlong([foot.clone(), ...climb, first.clone()], to, false, 1 + climb.length);
+            // everybody in between sits on the trail: over all of them
+            else hopAlong([], to, true, 1);
           } else hopAlong(trailPath(prevPos, space, prev.pos), to, steps > 1 || space - prevPos > 1, steps);
           prevPos = space;
           prevIdx = i;
         });
         t = at;
-        // the rascal's landing sends the other one off as it comes down
+        // the rascal's tray sends the other one off as it comes down
         if (e.shoved) t += shoveAt(e.shoved, t - A.hop * 0.45);
         t += dropAt(e.drop, t);
         t += snapAt(e.snap, e.player, e.rabbit, t);
@@ -1577,7 +1532,7 @@ function Content({ game, events, eventsSeq, myId, picks, onPick, picked, spots, 
   return (
     <>
       {board && <MadeTable board={board} open={open} />}
-      <StartPlaces seats={Array.from({ length: n }, (_, k) => game.players[(meIdx + k) % n]!.color)} landing />
+      <StartPlaces seats={Array.from({ length: n }, (_, k) => game.players[(meIdx + k) % n]!.color)} tray />
       {planks.map((p) => (
         <PlankOn key={p.space} space={p.space} left={p.left} gone={!!p.gone} />
       ))}

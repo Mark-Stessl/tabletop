@@ -50,13 +50,20 @@ function Frame({ card, title, children, help = card ? cardHelp(card) : '' }: { c
 }
 
 /** a space to go to: its number, or the acorn at the end */
-function Target({ o, n, onPick, onAim }: { o: Option; n?: number; onPick: (o: Option) => void; onAim: (o: Option | null) => void }) {
+function Target({ o, n, idle = false, onPick, onAim }: { o: Option; n?: number | string; /** only shows the space: its rabbit is not chosen yet */ idle?: boolean; onPick: (o: Option) => void; onAim: (o: Option | null) => void }) {
   return (
     <button
       type="button"
-      className={`${PRESS} relative flex-1 grid [justify-items:center] gap-[1px] min-w-[52px] p-[6px_3px_5px] rounded-[12px] [border:2px_solid_#cf9a5e] [background:#ffeccb] hover:[background:#fff6e2] data-[danger]:[border-color:#c2412f] data-[danger]:[background:#ffdccf]`}
+      className={`${PRESS} relative flex-1 grid [justify-items:center] gap-[1px] min-w-[52px] p-[6px_3px_5px] rounded-[12px] [border:2px_solid_#cf9a5e] [background:#ffeccb] data-[live]:[border-color:#4f8a3e] data-[live]:[background:#dcf0c4] hover:[background:#fff6e2] data-[danger]:[border-color:#c2412f] data-[danger]:[background:#ffdccf]`}
       data-danger={o.danger || undefined}
-      onClick={() => onPick(o)}
+      data-live={(!idle && n !== undefined) || undefined}
+      tabIndex={idle ? -1 : undefined}
+      onClick={(e) => {
+        // on a rabbit that is not chosen yet the click only chooses it
+        if (idle) return;
+        e.stopPropagation();
+        onPick(o);
+      }}
       onPointerEnter={() => onAim(o)}
       onPointerLeave={() => onAim(null)}
     >
@@ -128,9 +135,10 @@ export function HpPick(p: PickProps) {
 
   // my own rabbits: hop, or come up on the rope
   const rope = phase === 'rope';
-  const title = rope ? 'Wen holst du hoch?' : p.second ? 'Und wer noch?' : 'Wer hüpft?';
+  const chosen = !rope && options.some((o) => `${o.player}:${o.rabbit}` === p.picked);
+  const title = chosen ? 'Wohin soll er?' : rope ? 'Wen holst du hoch?' : p.second ? 'Und wer noch?' : 'Wer hüpft?';
   return (
-    <Frame card={card} title={title}>
+    <Frame card={card} title={title} help={chosen ? 'Tipp das Feld an, hier oder auf dem Tisch. Oder nimm einen anderen Hasen.' : undefined}>
       <div className="flex flex-wrap justify-center gap-[10px]">
         {me.rabbits.map((pos, r) => {
           const mine = options.filter((o) => o.rabbit === r);
@@ -141,7 +149,11 @@ export function HpPick(p: PickProps) {
           return (
             <motion.div
               key={r}
-              className={`${TILE} w-[196px] p-[8px_9px_10px] data-[on]:[border-color:#4f8a3e] data-[on]:[box-shadow:0_0_0_3px_#8fd07a,_0_4px_0_var(--hp-bark-2)]`}
+              role="button"
+              tabIndex={0}
+              onClick={() => (rope ? onPick(mine[0]!) : p.onPicked(key))}
+              onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && (rope ? onPick(mine[0]!) : p.onPicked(key))}
+              className={`${TILE} ${PRESS} w-[196px] p-[8px_9px_10px] data-[on]:[border-color:#4f8a3e] data-[on]:[box-shadow:0_0_0_3px_#8fd07a,_0_4px_0_var(--hp-bark-2)]`}
               data-on={p.picked === key || undefined}
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0, transition: { delay: 0.06 + r * 0.05 } }}
@@ -163,11 +175,11 @@ export function HpPick(p: PickProps) {
               <div className="flex gap-[7px]">
                 {mine.map((o, i) =>
                   rope ? (
-                    <button key={i} type="button" className="hp-pill hp-pill--go justify-center w-full !h-[38px] !text-[14px]" onClick={() => onPick(o)}>
+                    <button key={i} type="button" className="hp-pill hp-pill--go justify-center w-full !h-[38px] !text-[14px]">
                       Hochziehen
                     </button>
                   ) : (
-                    <Target key={i} o={o} n={p.picked === key ? i + 1 : undefined} onPick={onPick} onAim={onAim} />
+                    <Target key={i} o={o} n={p.picked === key ? 'QWE'[i] : undefined} idle={p.picked !== key} onPick={onPick} onAim={onAim} />
                   ),
                 )}
               </div>
@@ -221,7 +233,7 @@ function Push({ card, players, me, options, picked, onPicked, onPick, onAim }: P
         <motion.div className="flex justify-center gap-[10px] mt-[13px]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: EASE_OUT }}>
           {ways.map((o, i) => (
             <span key={i} className="flex w-[150px]">
-              <Target o={o} n={i + 1} onPick={onPick} onAim={onAim} />
+              <Target o={o} n={'QWE'[i]} onPick={onPick} onAim={onAim} />
             </span>
           ))}
         </motion.div>

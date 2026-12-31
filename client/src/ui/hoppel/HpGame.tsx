@@ -169,7 +169,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     if (g.phase === 'rope') return me!.rabbits.flatMap((r, i) => (r === hoppel.FELL ? [{ ...at(meIdx, i, 0), label: '', action: { type: 'rope', seq, rabbit: i } as const }] : []));
     return [];
   }, [g, myTurn, busy, meIdx, trapping]);
-  /** the rabbit I chose while it still has more than one way to go */
+  /** the rabbit I chose: its spaces light up, nothing moves before one of them is chosen */
   const [picked, setPicked] = useState<string | null>(null);
   const [aim, setAim] = useState<Option | null>(null);
   useEffect(() => (setPicked(null), setAim(null)), [g.seq, options.length === 0]);
@@ -179,12 +179,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     setAim(null);
     send(o.action);
   };
-  /** a rabbit was clicked on the board: go, or show its spaces if there are several */
+  /** a rabbit was clicked on the board: show where it can go */
   const pickRabbit = (player: string, rabbit: number) => {
     const key = `${player}:${rabbit}`;
-    const ways = waysOf(key);
-    if (ways.length === 1 && g.phase !== 'push') choose(ways[0]);
-    else if (ways.length) setPicked(picked === key ? null : key);
+    if (waysOf(key).length) setPicked(picked === key ? null : key);
   };
   const picks = useMemo(() => {
     const m = new Map<string, Option | null>();
@@ -196,17 +194,19 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     return m;
   }, [options, g.phase]);
   const spots = g.phase === 'plank' || trapping ? options : waysOf(picked);
-  /** the number keys: a rabbit, or one of the spaces once it is chosen */
+  /** the number keys: one of my rabbits, or a space for a plank or a trap */
   const digit = (n: number) => {
-    if (spots.length) choose(spots[n - 1]);
+    if (g.phase === 'plank' || trapping) choose(spots[n - 1]);
     else if (me && g.phase !== 'push') g.phase === 'rope' ? choose(options.find((o) => o.rabbit === n - 1)) : pickRabbit(me.id, n - 1);
   };
+  /** Q, W, E: where the chosen rabbit goes */
+  const go = (n: number) => picked && choose(spots[n]);
 
-  // Space draws (or turns the acorn), 1–8 pick a rabbit or a space, Escape lets go of the rabbit
+  // Space draws (or turns the acorn), 1–8 pick a rabbit, Q W E its space, Escape lets go of the rabbit
   const back = () => (setPicked(null), setTrapping(false));
   const trap = () => canTrap && setTrapping(true);
-  const keys = useRef({ draw, digit, turn, back, spin, trap });
-  keys.current = { draw, digit, turn, back, spin, trap };
+  const keys = useRef({ draw, digit, go, turn, back, spin, trap });
+  keys.current = { draw, digit, go, turn, back, spin, trap };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -216,7 +216,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         keys.current.draw();
         keys.current.turn();
       } else if (e.code === 'KeyF') keys.current.trap();
-      else if (e.code === 'KeyE') keys.current.spin();
+      else if (e.code === 'KeyE') (keys.current.spin(), keys.current.go(2));
+      else if (e.code === 'KeyQ') keys.current.go(0);
+      else if (e.code === 'KeyW') keys.current.go(1);
       else if (/^Digit[1-8]$/.test(e.code)) keys.current.digit(Number(e.code.slice(5)));
       else if (e.code === 'Escape') keys.current.back();
     };

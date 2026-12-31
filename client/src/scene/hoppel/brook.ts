@@ -698,7 +698,7 @@ export function* layBrook(): Steps<Board> {
   group.add(face);
   yield;
 
-  // the lily pads: they lie on the water; one that opens is caught by a whirl, turns, tips and goes under
+  // the lily pads: they lie on the water; one that opens folds down at its far edge like the lids of the stump, over a whirl
   const PAD_R = 0.0252;
   // with some light of their own, or they are black when they tip away from the lamp
   const art = lilyArt();
@@ -711,15 +711,12 @@ export function* layBrook(): Steps<Board> {
   leaves.frustumCulled = false;
   group.add(leaves);
   const lie = new THREE.Object3D();
-  lie.rotation.order = 'XZY';
   const pose = () => {
     pads.forEach((pad, n) => {
       const [x, y, z] = pad.p;
-      const go = THREE.MathUtils.smootherstep(pad.open, 0.12, 1);
-      const tip = Math.sin(Math.PI * Math.min(1, go * 1.1));
-      lie.position.set(x, y - go * go * 0.02, z);
-      lie.rotation.set(tip * 0.34, pad.i + go * 4.2, tip * 0.16);
-      lie.scale.setScalar(1 - 0.45 * go);
+      const a = 1.54 * THREE.MathUtils.smoothstep(pad.open, 0, 1);
+      lie.position.set(x, y - Math.sin(a) * PAD_R, z + (Math.cos(a) - 1) * PAD_R);
+      lie.rotation.set(a, pad.i, 0);
       lie.updateMatrix();
       leaves.setMatrixAt(n, lie.matrix);
       const w = pad.whirl;
@@ -857,7 +854,7 @@ export function* layBrook(): Steps<Board> {
       wheel.rotation.z = -time * 0.9;
       ducks.forEach((d, i) => (d.rotation.z = 0.06 * Math.sin(time * 2 + i * 2)));
       if (pads.every((p) => p.open === p.want)) return;
-      for (const p of pads) p.open = THREE.MathUtils.clamp(p.open + (p.want ? dt : -dt) / 0.9, 0, 1);
+      for (const p of pads) p.open = THREE.MathUtils.clamp(p.open + (p.want ? dt : -dt) / 0.45, 0, 1);
       pose();
     },
   };

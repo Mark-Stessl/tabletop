@@ -1,5 +1,5 @@
-// What stands on the play table round every Hoppelstumpf map: the start places in the corners, and the landing at the
-// right-hand side of the table where the cards lie.
+// What stands on the play table round every Hoppelstumpf map: the start places in the corners, and the tray at the
+// right-hand side for the cards.
 import * as THREE from 'three';
 import { garden, type P2, Skin, solid, TABLE, V } from './parts';
 
@@ -10,13 +10,13 @@ export interface Seat {
 }
 /** a rabbit sits this much above the table there */
 export const PAD_H = 0.0095;
-/** the middle of the landing, and how long it is */
-const [SIDE, MIDDLE, LONG] = [0.665, 0.005, 0.46];
+/** the middle of the tray, half its width and its length inside */
+const [SIDE, MIDDLE, HALF, LONG] = [0.665, 0.005, 0.088, 0.45];
 /** where the cards lie on it */
-export const DECK = V(SIDE, TABLE + 0.0122, 0.115);
-export const DISCARD = V(SIDE, TABLE + 0.0122, -0.105);
+export const DECK = V(SIDE, TABLE + 0.0036, 0.115);
+export const DISCARD = V(SIDE, TABLE + 0.0036, -0.105);
 
-export function layStart(seats: Seat[], landing: boolean): THREE.Mesh {
+export function layStart(seats: Seat[], tray: boolean): THREE.Mesh {
   const K = garden();
   const { add } = K;
   for (const { color, spots } of seats) {
@@ -38,13 +38,22 @@ export function layStart(seats: Seat[], landing: boolean): THREE.Mesh {
     for (const w of [0.0004, -0.0004]) f.tri([x, TABLE + 0.146, z + w], [x, TABLE + 0.112, z + w], [x + q * 0.046, TABLE + 0.129, z + w], color, 0.02);
     K.land.push(f.geometry());
   }
-  if (landing) {
-    for (let b = 0; b < 4; b++) add(new THREE.BoxGeometry(0.048, 0.014, LONG).translate(SIDE + (b - 1.5) * 0.0505, TABLE + 0.005, MIDDLE), b % 2 ? '#c98d4f' : '#d99f5e', 0.03);
-    for (const a of [-1, 1])
-      for (const c of [-1, 1]) {
-        add(new THREE.CylinderGeometry(0.008, 0.009, 0.14, 8).translate(SIDE + a * 0.1, TABLE - 0.045, MIDDLE + (c * LONG) / 2), '#7a4a26', 0.05);
-        add(new THREE.SphereGeometry(0.0095, 9, 7).translate(SIDE + a * 0.1, TABLE + 0.028, MIDDLE + (c * LONG) / 2), '#f0b93a', 0.02);
-      }
+  if (tray) {
+    // a flat wooden tray with a rim
+    const round = <X extends THREE.Path>(s: X, w: number, l: number, r: number): X => {
+      s.moveTo(-w + r, -l);
+      s.lineTo(w - r, -l).absarc(w - r, -l + r, r, -Math.PI / 2, 0, false);
+      s.lineTo(w, l - r).absarc(w - r, l - r, r, 0, Math.PI / 2, false);
+      s.lineTo(-w + r, l).absarc(-w + r, l - r, r, Math.PI / 2, Math.PI, false);
+      s.lineTo(-w, -l + r).absarc(-w + r, -l + r, r, Math.PI, Math.PI * 1.5, false);
+      return s;
+    };
+    const lay = (s: THREE.Shape, depth: number, bevel: number) =>
+      new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 8 }).rotateX(-Math.PI / 2).translate(SIDE, TABLE + bevel, MIDDLE);
+    const rim = round(new THREE.Shape(), HALF + 0.012, LONG / 2 + 0.012, 0.03);
+    rim.holes.push(round(new THREE.Path(), HALF, LONG / 2, 0.02));
+    add(lay(rim, 0.013, 0.002), '#96602f', 0.02);
+    add(lay(round(new THREE.Shape(), HALF + 0.004, LONG / 2 + 0.004, 0.024), 0.003, 0), '#d9a062', 0);
   }
   return solid(K.land);
 }

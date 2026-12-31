@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.60` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Der Tisch ist breiter, die Karten liegen rechts in einer Holzschale
+
+
 - `v1.71.59` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Kartenstapel und Ablage liegen zusammen auf einem Holzsteg rechts am Tisch
 
 - `v1.71.58` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Jedes Team wartet in seiner eigenen Ecke des Tisches, auf allen drei Karten gut zu sehen
