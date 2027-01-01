@@ -17,6 +17,11 @@
 .sdie--hoppel { --core: #c89a6c; }
 .sdie .dskin[data-skin='1'] { --core: #24216e; }
 .sdie .dskin[data-skin='2'] { --core: #8f560f; }
-.sdie .dskin[data-skin='3'] { --core: #aeb2c6; }
+.sdie .dskin[data-skin='3'] { --core: #d8d0da; }
 .sdie .dskin[data-skin='4'] { --core: #4d5a52; }
 .sdie .dskin[data-skin='5'] { --core: #1d1916; }
+.sdie .dskin[data-skin='6'] { --core: #8a4f1e; }
+.sdie .dskin[data-skin='7'] { --core: #1f4070; }
+.sdie .dskin[data-skin='8'] { --core: #9ccfe8; }
+.sdie .dskin[data-skin='9'] { --core: #e4dccb; }
+.sdie .dskin[data-skin='10'] { --core: #9a6c24; }

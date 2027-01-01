@@ -6,6 +6,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 ## What is done
 
+- Nine dice redesigned (all but Sternenglas): real surfaces and parts (`scene/dice/kit.ts`), and pieces with physics that break off and stay lying (`debris.ts`; it looks at the scene from above to know the ground). The pictures in `client/public/dice` are baked. Learned: next to a small tray the ground falls away, so never take the lowest height around a die.
 - Five new dice skins (6–10): Lebkuchen, Knopfstoff, Frosteis, Goldriss, Uhrwerk. A throw can now end on a real thing (gingerbread, jeans, plate) and a clock with turning hands. The profile shows dice sorted by rarity (`DICE_SHOWN`); a new die also needs its row in `shop_items`.
 - New link preview picture (`client/public/og-v3.png`) made of real game shots. Give it a new file name on every change, or messengers keep showing the old one.
 - Hoppelstumpf: rabbits come up clear of the stairs on every map; the clover no longer flickers. Learned: its leaves had sides standing up in the middle, right on top of each other.

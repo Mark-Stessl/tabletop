@@ -12,6 +12,8 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟡 Der Lebkuchen-Würfel hat wieder bunte Zuckerlinsen <sub>v1.71.70</sub>
+- 🟡 Neun Würfel neu gestaltet: echte Oberflächen, und beim Wurf bricht ab, woraus sie sind (Krümel, Scherben, Knöpfe, Zahnräder) <sub>v1.71.69</sub>
 - 🟢 Fünf neue Würfel im Profil: Lebkuchen, Knopfstoff, Frosteis, Goldriss und Uhrwerk, jeder mit eigenem Effekt beim Werfen <sub>v1.71.68</sub>
 - 🟡 Neues Vorschaubild beim Teilen des Links, mit echten Bildern aus fünf Spielen <sub>v1.71.67</sub>
 

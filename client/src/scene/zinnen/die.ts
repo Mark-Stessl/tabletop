@@ -122,7 +122,7 @@ export function tableDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: TH
   const die = new THREE.Group(), pip = new THREE.Group();
   const own = new THREE.Mesh(skinGeometry(1, 0.15), new THREE.MeshStandardMaterial({ map: bone(), roughness: 0.5 }));
   own.castShadow = own.receiveShadow = true;
-  const coat = new DieCoat(gl, 1, 0.15, { scene, camera }, false, true);
+  const coat = new DieCoat(gl, 1, 0.15, { scene, camera }, false, 1);
   pip.add(own, coat.group);
   die.add(pip);
   // easier to take hold of than the die itself
@@ -328,8 +328,9 @@ export function tableDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: TH
       const covered = coat.cover;
       coat.tick(dt);
       own.visible = coat.cover < 1;
+      own.scale.setScalar(coat.under);
       lively = Math.max(0, lively - dt);
-      return !!hold || !!flight || halo.visible || lively > 0 || covered !== coat.cover;
+      return !!hold || !!flight || halo.visible || lively > 0 || coat.busy || covered !== coat.cover;
     },
     /** a refused roll: the die falls as it likes */
     giveUp() {

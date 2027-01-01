@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ Nine dice redesigned (all but Sternenglas): real surfaces and parts (`scene/dice/kit.ts`), and pieces with physics that break off and stay lying (`debris.ts`; it looks at the scene from above to know the ground). The pictures in `client/public/dice` are baked.
 - ✅ Five new dice skins (6–10): Lebkuchen, Knopfstoff, Frosteis, Goldriss, Uhrwerk. A throw can now end on a real thing (gingerbread, jeans, plate) and a clock with turning hands. The profile shows dice sorted by rarity (`DICE_SHOWN`); a new die also needs its row in `shop_items`.
 - ✅ New link preview picture (`client/public/og-v3.png`) made of real game shots. Give it a new file name on every change, or messengers keep showing the old one.
 - ✅ Hoppelstumpf: rabbits come up clear of the stairs on every map; the clover no longer flickers.
@@ -25,6 +26,7 @@
 
 **What it taught us**
 
+- 🎲 Next to a small tray the ground falls away, so never take the lowest height around a die.
 - 🎲 Its leaves had sides standing up in the middle, right on top of each other.
 - 🎲 Thin leaves turn black when they stand up under the lamp, so they get a little light of their own
 - 🎲 A canvas pays for its first drawing, so the whole show is drawn once while the figure is only looked at

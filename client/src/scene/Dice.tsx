@@ -117,7 +117,7 @@ export function Dice({
   const body = useRef<THREE.Group>(null);
   const own = useRef<THREE.Group>(null);
   const { gl, camera, scene } = useThree();
-  const coat = useMemo(() => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }, false, true), [gl, scene, camera]);
+  const coat = useMemo(() => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }, false, 1), [gl, scene, camera]);
   useEffect(() => () => coat.dispose(), [coat]);
   const wears = useRef<{ coat: DieCoat; skin: number } | null>(null);
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
@@ -301,7 +301,8 @@ export function Dice({
     coat.tick(dt);
     if (body.current && own.current) {
       body.current.visible = own.current.visible = coat.cover < 1;
-      own.current.scale.setScalar(1 - 0.06 * coat.cover); // the pips sink in while a skin fades over them
+      body.current.scale.setScalar(coat.under);
+      own.current.scale.setScalar(coat.under);
     }
 
     const active = ctl.canPickUp();
