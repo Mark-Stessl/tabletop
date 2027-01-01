@@ -71,7 +71,7 @@ export function Gift({ me }: { me: Extract<Account, { status: 'in' }> }) {
     void prepareCue(SHAKE);
     void prepareCue(OPEN);
     // ready before the lid is off
-    void import('./GiftStage').then(() => import('../../scene/dice/coat')).then((m) => m.loadSkin(GIFT)).catch(() => undefined);
+    void import('./GiftStage').then(() => import('../../scene/dice/kit')).then((m) => m.loadMaps(GIFT)).catch(() => undefined);
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopImmediatePropagation();

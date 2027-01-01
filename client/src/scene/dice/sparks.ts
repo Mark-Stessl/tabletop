@@ -1,7 +1,7 @@
 // The sparks of a thrown die in the scene. It only watches how the die moves: fast = a trail, a knock on the table =
 // a burst, come to rest after a throw = the mark of its skin under it. So every game with a DieCoat has them.
 import * as THREE from 'three';
-import { clockAt, handOf, markOf, sheetOf, SPARKS } from './sparkArt';
+import { markOf, sheetOf, SPARKS } from './sparkArt';
 
 const COUNT = 150;
 const MARK_S = 1.9;
@@ -32,9 +32,9 @@ function textureOf(c: HTMLCanvasElement) {
   }
   return t;
 }
-/** paints a skin's pictures and brings them to the graphics card, for a die that changes skins all the time */
-export function warmSparks(gl: THREE.WebGLRenderer, skin: number) {
-  if (SPARKS[skin]) for (const c of [sheetOf(skin), markOf(skin), ...(SPARKS[skin]!.hands ? [handOf(skin, 0), handOf(skin, 1)] : [])]) gl.initTexture(textureOf(c));
+/** paints a skin's pictures and brings them to the graphics card */
+function warmSparks(gl: THREE.WebGLRenderer, skin: number) {
+  if (SPARKS[skin]) for (const c of [sheetOf(skin), markOf(skin)]) gl.initTexture(textureOf(c));
 }
 const LIGHT = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
 const size2 = new THREE.Vector4();
@@ -55,9 +55,6 @@ export class DieSparks {
   private living = 0;
   private points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private mark: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  /** hour and minute hand of a mark that is a clock; they lie on it and turn with it */
-  private hands: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
-  private hour = 0;
   private markAt = -1;
   private last = new THREE.Vector3(NaN);
   private now = new THREE.Vector3();
@@ -87,14 +84,6 @@ export class DieSparks {
       o.renderOrder = 20;
       this.group.add(o);
     }
-    for (let i = 1; i < 3; i++) {
-      const h = new THREE.Mesh(this.mark.geometry, new THREE.MeshBasicMaterial({ ...LIGHT, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -4 - i, polygonOffsetUnits: -4 - i }));
-      h.frustumCulled = h.visible = false;
-      h.raycast = () => {};
-      h.renderOrder = 20 + i;
-      this.hands.push(h);
-      this.mark.add(h);
-    }
     this.points.renderOrder = 23;
     this.group.visible = false;
   }
@@ -116,12 +105,6 @@ export class DieSparks {
     (this.points.material.uniforms.solid!.value as THREE.Vector4).fromArray(SPARKS[skin]!.solid);
     this.mark.material.map = textureOf(markOf(skin));
     this.mark.material.needsUpdate = true;
-    this.hands.forEach((h, i) => {
-      h.visible = !!SPARKS[skin]!.hands;
-      if (!h.visible) return;
-      h.material.map = textureOf(handOf(skin, i as 0 | 1));
-      h.material.needsUpdate = true;
-    });
   }
 
   /** its shaders and pictures, before the first throw */
@@ -194,7 +177,6 @@ export class DieSparks {
     if (this.thrown && this.quiet > 0.08) {
       if (this.hardest > 0.2) {
         this.markAt = 0;
-        this.hour = 1 + Math.floor(Math.random() * 12);
         this.mark.position.set(this.now.x, this.now.y - this.edge * 0.47, this.now.z);
         this.mark.rotation.z = Math.random() * 6.28;
         if (!this.calm) for (let i = 0; i < 8; i++) this.spawn(this.now, Math.cos(i * 0.785) * 2.4, 1.4 + Math.random() * 1.6, Math.sin(i * 0.785) * 2.4);
@@ -238,11 +220,6 @@ export class DieSparks {
       this.mark.scale.setScalar(this.edge * (0.9 + 1.05 * out + 0.12 * u));
       this.mark.rotation.z += dt * 0.25;
       this.mark.material.opacity = Math.min(1, u * 8) * Math.min(1, (1 - u) * 2);
-      const at = clockAt(u, this.hour);
-      this.hands.forEach((h, i) => {
-        h.rotation.z = -at[i]!;
-        h.material.opacity = this.mark.material.opacity;
-      });
     }
     this.mark.visible = this.markAt >= 0;
   }
@@ -253,6 +230,5 @@ export class DieSparks {
     this.points.material.dispose();
     this.mark.geometry.dispose();
     this.mark.material.dispose();
-    for (const h of this.hands) h.material.dispose();
   }
 }

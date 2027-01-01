@@ -2,7 +2,7 @@
 // The die always shows the skin of the player whose turn it is.
 import { useSyncExternalStore } from 'react';
 import type { Rarity } from './avatars';
-import './dieBurst';
+import { warmBurst } from './dieBurst';
 
 export interface DiceSkin {
   name: string;
@@ -27,8 +27,6 @@ export const DICE: DiceSkin[] = [
 /** the order they are shown in: by rarity, the numbers above never change */
 const RANK: Rarity[] = ['frei', 'gewoehnlich', 'selten', 'legendaer'];
 export const DICE_SHOWN = DICE.map((_, i) => i).sort((a, b) => RANK.indexOf(DICE[a]!.rarity) - RANK.indexOf(DICE[b]!.rarity) || a - b);
-/** these do not shine by themselves: they have no picture of their light */
-export const UNLIT = [3, 6, 7, 9];
 /** the welcome present for everybody with an account */
 export const GIFT = 1;
 
@@ -39,7 +37,10 @@ export const DICE_GAMES = [
   { id: 'wolkenkurbel', name: 'Wolkenkurbel' },
 ] as const;
 
-export const diceFile = (id: number, layer: 'farbe' | 'licht' | 'stoff' | 'bild') => `${import.meta.env.BASE_URL}dice/${id}-${layer}.webp`;
+/** Pictures of a die: its surface (colour, relief, roughness and metal, light), what it is like inside, `bild` for lists, `flach` its
+ * six sides as they look, `teile` eight pieces that come off it. */
+export type DiceLayer = 'farbe' | 'relief' | 'stoff' | 'licht' | 'innen' | 'innen-relief' | 'innen-stoff' | 'innen-licht' | 'moos' | 'moos-relief' | 'bild' | 'flach' | 'teile';
+export const diceFile = (id: number, layer: DiceLayer) => `${import.meta.env.BASE_URL}dice/${id}-${layer}.webp`;
 
 let pictures: HTMLImageElement[] | undefined;
 /** The small pictures of all dice, unpacked and kept: the profile shows them the moment it opens. */
@@ -65,8 +66,9 @@ const listeners = new Set<() => void>();
 /** the looks the room sent: whose die looks how */
 export function wearDice(looks: Record<string, [number, number, number?]> | undefined) {
   worn = diceOf(looks);
+  Object.values(worn).forEach(warmBurst);
   for (const id of Object.values(worn))
-    if (id && !faces.has(id)) faces.set(id, (['farbe', 'licht'] as const).filter((l) => l === 'farbe' || !UNLIT.includes(id)).map((l) => Object.assign(new Image(), { src: diceFile(id, l) })));
+    if (id && !faces.has(id)) faces.set(id, (id === 1 ? (['farbe', 'licht'] as const) : (['flach'] as const)).map((l) => Object.assign(new Image(), { src: diceFile(id, l) })));
   listeners.forEach((l) => l());
 }
 export function useWornDice(player: string | null | undefined): number {
