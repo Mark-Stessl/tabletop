@@ -1345,7 +1345,7 @@ function after19(){
  document.querySelector('.bar')?.classList.add('new19')
 }
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open&&!finished)cancel()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open&&!finished&&(mode!=null||selected!=null)){e.preventDefault();cancel()}})
 function positionRoom(){const l=document.querySelector('.land');if(!l)return;let r=l.getBoundingClientRect();if(!document.body.classList.contains('explore'))$('stage').style.cssText='top:'+(r.y+scrollY)+'px;height:'+r.height+'px';else $('stage').style.cssText=''}
 new ResizeObserver(positionRoom).observe($('game'))
 window.addEventListener('resize',positionRoom);positionRoom()

@@ -12,6 +12,10 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Esc schließt jetzt jedes Regelbuch <sub>v1.71.88</sub>
+- 🟢 Im Vollbild öffnet Esc in Chrome und Edge das Menü, statt das Vollbild zu beenden <sub>v1.71.87</sub>
+- 🟢 Grafik lässt sich auf Niedrig oder Mittel stellen, dazu weniger Bewegung <sub>v1.71.86</sub>
+- 🟢 Esc öffnet in jedem Spiel ein Menü mit Ton, Bild, Steuerung, Raum, Regeln und Verlassen <sub>v1.71.85</sub>
 - 🔴 Beim Wurf, wer beginnt, fliegen die Teilchen hinter dem Würfel hervor statt durch ihn durch <sub>v1.71.84</sub>
 - 🔴 Im Profil verschiebt sich nichts mehr, wenn du einen Würfel auswählst oder drehst <sub>v1.71.81</sub>
 - 🔴 Beim Wurf, wer beginnt, rollen jetzt echte 3D-Würfel mit sauberen runden Kanten <sub>v1.71.80</sub>

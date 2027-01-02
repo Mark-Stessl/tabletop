@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.71.88` · 2027-01-02 · Alle: 🔴 **Fix** · Esc schließt jetzt jedes Regelbuch
+
+- `v1.71.87` · 2027-01-02 · Alle: 🟢 **Neu** · Im Vollbild öffnet Esc in Chrome und Edge das Menü, statt das Vollbild zu beenden
+
+- `v1.71.86` · 2027-01-02 · Alle: 🟢 **Neu** · Grafik lässt sich auf Niedrig oder Mittel stellen, dazu weniger Bewegung
+
+- `v1.71.85` · 2027-01-02 · Alle: 🟢 **Neu** · Esc öffnet in jedem Spiel ein Menü mit Ton, Bild, Steuerung, Raum, Regeln und Verlassen
+
+
 - `v1.71.84` · 2027-01-02 · Alle: 🔴 **Fix** · Beim Wurf, wer beginnt, fliegen die Teilchen hinter dem Würfel hervor statt durch ihn durch
 
 - `v1.71.83` · 2027-01-02 · Wolkenkurbel: 🔴 **Fix** · Deine Karten sind auch im Vollbild ganz zu sehen, und Text lässt sich nicht mehr markieren

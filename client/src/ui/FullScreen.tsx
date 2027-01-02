@@ -1,5 +1,5 @@
 // The whole screen for the game. Sits beside the speaker in every game's bar and on the start page; the games in
-// pages of their own have the same button in their own bars. Esc or the button again leaves it.
+// pages of their own have the same button in their own bars. The button again leaves it; Esc belongs to the menu (EscMenu.tsx).
 
 import { useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
@@ -10,13 +10,15 @@ const subscribe = (l: () => void) => {
 };
 const isFull = () => !!document.fullscreenElement;
 
+export const useFull = () => useSyncExternalStore(subscribe, isFull, isFull);
+
 export function toggleFullScreen() {
   // the browser may refuse (no click behind it, a policy): nothing to tell then
   void (isFull() ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => undefined);
 }
 
 export function FullScreenButton({ className, size = 16 }: { className: string; size?: number }) {
-  const full = useSyncExternalStore(subscribe, isFull, isFull);
+  const full = useFull();
   if (!document.fullscreenEnabled) return null;
   const label = full ? 'Vollbild verlassen' : 'Vollbild';
   return (

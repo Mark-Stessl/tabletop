@@ -1803,12 +1803,13 @@ window.boot = async function (T, K, offline = false) {
       return;
     }
     if ($('book').open || e.repeat) return;
-    if (e.key === 'Escape' && !menu.hidden) return sure ? calm() : openMenu(false);
+    if (e.key === 'Escape' && !menu.hidden) return e.preventDefault(), sure ? calm() : openMenu(false);
     if (e.code === 'Space' && film?.phase === 'result') {
       e.preventDefault();
       return depart(film);
     }
     if (e.key === 'Escape') {
+      if (film?.phase === 'ready' || (mine() && (to !== -1 || moving))) e.preventDefault();
       if (film?.phase === 'ready') stage.querySelector('[data-do=retreat]')?.click();
       else if (mine() && (to !== -1 || moving)) {
         if (to === -1) moving = false;

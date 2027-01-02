@@ -203,7 +203,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const go = (n: number) => picked && choose(spots[n]);
 
   // Space draws (or turns the acorn), 1–8 pick a rabbit, Q W E its space, Escape lets go of the rabbit
-  const back = () => (setPicked(null), setTrapping(false));
+  const back = () => (setPicked(null), setTrapping(false), picked !== null || trapping);
   const trap = () => canTrap && setTrapping(true);
   const keys = useRef({ draw, digit, go, turn, back, spin, trap });
   keys.current = { draw, digit, go, turn, back, spin, trap };
@@ -220,7 +220,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       else if (e.code === 'KeyQ') keys.current.go(0);
       else if (e.code === 'KeyW') keys.current.go(1);
       else if (/^Digit[1-8]$/.test(e.code)) keys.current.digit(Number(e.code.slice(5)));
-      else if (e.code === 'Escape') keys.current.back();
+      else if (e.code === 'Escape' && keys.current.back()) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
