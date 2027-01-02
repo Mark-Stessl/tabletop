@@ -19,9 +19,8 @@
 // An item "## Farbblitz" starts a game (its coloured bar, see games.mjs), "# Steuerung" an
 // area. A patch covering several games is sorted by game first, so the bullets need no [Game] tag.
 //
-// Bundles: once 30 small lines have piled up (60 at most), merge them by hand into one titled patch in
-// that layout, dated on its last day. The small lines are never deleted: they stay right below the bundle and
-// are listed on its page. A bundle is not a big release: it takes the next patch number (1.54.1, not 1.55.0).
+// Nothing has to be bundled: everything noted on one day is shown as one patch (patchdays.mjs), on the site once the
+// day is over.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -63,13 +62,6 @@ const sorted = games.sort((x, y) => forAll(x) - forAll(y)).flat();
 const lines = kind === 'big' ? sorted.map((i) => (bar(i) ? `\n---\n\n![${bar(i)}](docs/patch/${gameOf(bar(i))?.file ?? unknown(bar(i))}.svg)\n` : area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
 
 const old = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
-// 60 small lines in a row is the limit: the next one is only written after they are merged into a bundle
-const loose = (text) => text.split(/^#{1,2} 🚀 /mu)[0].match(/^- `v/gm)?.length ?? 0;
-const piled = loose(old);
-if (kind === 'small' && piled >= 60) {
-  console.error(`${piled} small patches in a row: merge them into one titled bundle first (60 at most), then add this one.`);
-  process.exit(1);
-}
 // drop the title (and the old intro line) wherever it sits, also with Windows line endings
 const body = old.replace(/^# Patch notes\r?\n/gm, '').replace(/^Newest first\..*\r?\n/gm, '');
 
@@ -88,8 +80,6 @@ const entry =
 
 writeFileSync(FILE, HEAD + entry + body.replace(/^\n?/, '\n'));
 console.log(`PATCHNOTES.md: ${kind} ${v}`);
-const now = loose(entry + body);
-if (kind === 'small' && now >= 30) console.log(`${now} small patches in a row: merge them into one titled bundle (60 at most).`);
 execFileSync(process.execPath, [join(ROOT, 'scripts', 'pages.mjs')], { stdio: 'inherit' });
 // the first note of a new game takes its "(not released yet)" out of the README
 execFileSync(process.execPath, [join(ROOT, 'scripts', 'readme.mjs')], { stdio: 'inherit' });

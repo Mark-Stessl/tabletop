@@ -3,6 +3,7 @@
 export const GAMES = [
   { name: 'Alle', file: 'alle', also: ['Alle Spiele', 'Alle Spiele · Profil & Münzen', 'Allgemein', 'Startseite', 'Tabletop'] },
   { name: 'Glutruine', file: 'glutruine', also: ['Drachenhort'] },
+  { name: 'Ei-Alarm', file: 'eialarm' },
   { name: 'Wolkenkurbel', file: 'wolkenkurbel' },
   { name: 'Die zersplitterte Krone', file: 'krone', also: ['Krone'] },
   { name: 'Donnerbalken', file: 'donnerbalken' },

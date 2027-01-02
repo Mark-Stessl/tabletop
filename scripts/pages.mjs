@@ -243,7 +243,7 @@ ${planks}${cups.map(cup).join('\n')}</svg>`;
   };
   /** how much is in it, so nobody has to look for the small ones */
   const count = (r, i) => {
-    const n = under(r, i).length;
+    const n = (r.notes ?? under(r, i)).length;
     return n ? ` · ${n} ${n === 1 ? 'kleiner Patch' : 'kleine Patches'}` : '';
   };
   const card = (r, i, big) => (button) => {
@@ -261,13 +261,19 @@ ${big ? `<text x="36" y="48" font-family="${SANS}" font-size="17" font-weight="8
 : `${die(48, 48, 48, COLORS[(i + 4) % 5], ((i + 4) % 5) + 1)}<text x="92" y="42" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(title.length > 48 ? title.slice(0, title.lastIndexOf(' ', 47)) + '…' : title)}</text><text x="92" y="70" font-family="${SANS}" font-size="15" fill="#aab6dd">${r.v} · ${x(t.length ? game : '')} · ${day(r.date)}${count(r, i)}</text>${button ? enter(856, 48, 'lesen') : ''}`}</svg>`;
   };
   const BACK = ['PATCHNOTES.md', 'Alle Patches'];
+  // one patch a day: the latest lies open, the days before it are behind their doors
+  const days = [...new Set(fresh.map((s) => s.date))].map((date) => {
+    const notes = fresh.filter((s) => s.date === date);
+    return { v: notes[0].v, date, title: `Alle: Patch vom ${day(date)}`, notes };
+  });
   write('PATCHNOTES.md', [
     '# Patch notes',
     banner('patchnotes', 'Patch Notes', 'Alles Neue am Tisch', [`jetzt ${fresh[0]?.v ?? newest.v}`, `${releases.length} große Patches`, `${small.length} kleine Patches`], 'Patch Notes: alles Neue am Tisch'),
     ways('PATCHNOTES.md'),
     P('🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b>'),
-    fresh.length && bannerStrip('patch-fresh', 'Frisch serviert', `${day(fresh[0].date)} · ${fresh.length} ${fresh.length === 1 ? 'kleiner Patch' : 'kleine Patches'}`, '#77cca5', 3),
-    sorted(fresh),
+    days.length && bannerStrip('patch-fresh', 'Frisch serviert', `${day(days[0].date)} · ${days[0].v}`, '#77cca5', 3),
+    days.length && sorted(days[0].notes),
+    ...days.slice(1).map((d) => door('patch-' + d.date, card(d, 0, false), d.title, sorted(d.notes), BACK)),
     door('patch-' + slug(newest.v), card(newest, 0, true), newest.title, inner(newest, 0), BACK),
     bannerStrip('patch-archive', 'Frühere große Patches', `${releases.length - 1}`, '#80a9ff', 4),
     ...releases.slice(1).map((r, i) => door('patch-' + slug(r.v), card(r, i + 1, false), r.title, inner(r, i + 1), BACK)),

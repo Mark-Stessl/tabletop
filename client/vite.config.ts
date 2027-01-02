@@ -1,7 +1,10 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+// @ts-expect-error a plain script
+import { patchDays } from '../scripts/patchdays.mjs';
 
 // Vite writes the licence texts of everything it bundles into lizenzen.txt. This adds the few it
 // misses: a package without a licence file, and what reaches the build as CSS or from public/.
@@ -23,10 +26,23 @@ function moreLicences(): Plugin {
   };
 }
 
+// `virtual:patches`: the patch notes by day (scripts/patchdays.mjs), for "Was ist neu?" on the home page
+function patches(): Plugin {
+  return {
+    name: 'patches',
+    resolveId: (id) => (id === 'virtual:patches' ? '\0patches' : null),
+    load(id) {
+      if (id !== '\0patches') return null;
+      this.addWatchFile(fileURLToPath(new URL('../docs/notes/PATCHNOTES.md', import.meta.url)));
+      return `export default ${JSON.stringify(patchDays().slice(0, 11))}`;
+    },
+  };
+}
+
 // On GitHub Pages the site lives under /<repo>/; BASE_PATH is set by the deploy workflow.
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
-  plugins: [react(), tailwindcss(), moreLicences()],
+  plugins: [react(), tailwindcss(), patches(), moreLicences()],
   build: { license: { fileName: 'lizenzen.txt' }, rollupOptions: { input: ['index.html', 'schiffe.html','eialarm.html'] } },
   server: { port: 5173, host: true },
 });

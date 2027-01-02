@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ **Patch notes on the site** (2027-01-02): `News.tsx` shows one patch a day, once the day is over; `scripts/patchdays.mjs` puts the day together at build time, so nothing is bundled by hand any more.
 - ✅ **Zinnenwacht: pick your house** (2027-01-02): free houses or a bot’s (`zwHouse`), a log fire that crackles (`client/src/scene/zinnen/fire.js`); Space rolls again everywhere (the closed Esc menu no longer counts as a dialog); a workflow keeps Supabase awake (`.github/workflows/keep-awake.yml`).
 - ✅ **Ei-Alarm opens smoothly** (2027-01-02): no Schnappalarm scene behind its lobby any more; the barn (`client/src/ui/eialarm/nest.ts`) is built in small steps while the menu is open and kept for the next visit, shaders are ready before they show, and the picture gets a little coarser by itself below 50 fps.
 - ✅ **Ei-Alarm (2027-01-02)** (`client/src/ui/eialarm/`, rules in `packages/shared/src/crocodoc` with `pegs`): push corn into the nest box without waking Hildegard; lobby on a lit board, rulebook, camera flight from the lobby to the table (`RIDE` in `stage.ts`), a golden egg now and then (`GOLD_ONE_IN`), seven avatars. Dice shed a little more again (`PIECES`, `AIRY`, `SMOKE` in `scene/dice/debris.ts`)

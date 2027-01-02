@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 
-const GAMES = ['Flutwacht', 'Stadtgold', 'Farbblitz', 'Hoppelstumpf', 'Orakel', 'Donnerbalken', 'Schnappalarm', 'Seeschlacht', 'Eichhörnchenalarm', 'Zinnenwacht', 'Glutruine', 'Krone', 'Wolkenkurbel'];
+const GAMES = ['Flutwacht', 'Stadtgold', 'Farbblitz', 'Hoppelstumpf', 'Orakel', 'Donnerbalken', 'Schnappalarm', 'Seeschlacht', 'Eichhörnchenalarm', 'Zinnenwacht', 'Glutruine', 'Krone', 'Wolkenkurbel', 'Ei-Alarm'];
 // patch notes still file Flutwacht under its old name too
 const game = process.argv[2] === 'Mensch' ? 'Flutwacht' : (process.argv[2] ?? 'Alle');
 
