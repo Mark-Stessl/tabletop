@@ -14,8 +14,13 @@ describe('profile catalogue', () => {
     expect(AVATARS[11]!.name).toBe('Kegel');
     expect(AVATAR_SETS.flatMap((s) => s.items).every((a) => a.name)).toBe(true);
   });
+  it('keeps the Ei-Alarm portraits on their permanent IDs', () => {
+    const faces = AVATAR_SETS.find((set) => set.id === 'eialarm')!.items;
+    expect(faces.map((a) => a.index)).toEqual([126, 127, 128, 129, 130, 131, 132]);
+    expect(faces.every((a) => a.round)).toBe(true);
+  });
   it('gives away only the animals and colours the database takes', () => {
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht', ...Array(3).fill('donnerbalken'), 'krone', 'krone', 'wolkenkurbel', 'wolkenkurbel']);
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht', ...Array(3).fill('donnerbalken'), 'krone', 'krone', 'wolkenkurbel', 'wolkenkurbel', 'eialarm', 'eialarm']);
     expect(PROFILE_COLORS.flatMap((c, i) => (c.price ? [] : [i]))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(sql).toContain('new.color > 7');
     expect(sql).toContain(`check (color between 0 and ${PROFILE_COLORS.length - 1})`);
@@ -47,8 +52,8 @@ describe('shop list', () => {
     expect(rows('dice').filter(([, price]) => !price)).toEqual([[GIFT, 0]]);
     for (const g of DICE_GAMES) expect(accounts).toContain(`'${g.id}'`);
   });
-  it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) three Donnerbalken heads, two rulers of the Krone and two pilots of Wolkenkurbel', () => {
-    expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93, 104, 105)');
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61, 69, 70, 71, 92, 93, 104, 105]);
+  it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) three Donnerbalken heads, two rulers of the Krone two pilots of Wolkenkurbel and two Ei-Alarm faces', () => {
+    expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93, 104, 105, 126, 127)');
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61, 69, 70, 71, 92, 93, 104, 105, 126, 127]);
   });
 });

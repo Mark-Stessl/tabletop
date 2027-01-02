@@ -3,13 +3,13 @@
 
 import { CR_ANIMALS, CR_SEAT_COLORS, type CrAnimal, type CrSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { CR_MAX_PLAYERS, CR_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, viewFor, type Action, type GameEvent, type State } from '../crocodoc';
+import { CR_MAX_PLAYERS, CR_MIN_PLAYERS, eggDuration, animTime, applyAction, botAction, createGame, isError, viewFor, type Action, type GameEvent, type State } from '../crocodoc';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
 
 export interface CrRoom extends RoomBase {
-  kind: 'crocodoc';
+  kind: 'crocodoc'|'eialarm';
   seats: CrSeat[];
   /** which toy animal sits on the table, picked by the host in the lobby */
   animal: CrAnimal;
@@ -33,9 +33,7 @@ function cleanAction(raw: unknown): Action {
 }
 
 export class CrocodocModule implements GameModule<CrRoom> {
-  readonly id = 'crocodoc' as const;
-
-  constructor(private host: Host) {}
+  constructor(private host: Host, readonly id: CrRoom['kind'] = 'crocodoc') {}
 
   private get deps() {
     return this.host.deps;
@@ -56,6 +54,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
       case 'crAction': {
         const m = room.match;
         if (!m || m.phase === 'gameOver') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
+        if(this.id==='eialarm' && this.host.now()<room.busyUntil)throw new RequestError('ILLEGAL_MOVE','Hildegard wackelt noch.');
         const r = applyAction(m, playerId, cleanAction(msg.action), room.rng);
         if (isError(r)) throw new RequestError(r.error === 'NOT_YOUR_TURN' ? 'NOT_YOUR_TURN' : 'ILLEGAL_MOVE', r.message);
         this.commitResult(room, r.state, r.events);
@@ -71,7 +70,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
   createRoom(code: string, name: string): { room: CrRoom; playerId: string } {
     const seat = this.newSeat(name, CR_SEAT_COLORS[0]);
     const room: CrRoom = {
-      kind: 'crocodoc',
+      kind: this.id,
       code,
       hostId: seat.id,
       secrets: new Map(),
@@ -159,7 +158,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
   exportRoom(room: CrRoom): RoomSnapshot {
     return {
       v: 1,
-      game: 'crocodoc',
+      game: this.id,
       code: room.code,
       hostId: room.hostId,
       state: lobbyState([], 1),
@@ -171,9 +170,9 @@ export class CrocodocModule implements GameModule<CrRoom> {
   }
 
   importRoom(copy: RoomSnapshot): CrRoom | null {
-    if (copy.game !== 'crocodoc' || !copy.cr) return null;
+    if (copy.game !== this.id || !copy.cr) return null;
     return {
-      kind: 'crocodoc',
+      kind: this.id,
       code: copy.code,
       hostId: copy.hostId,
       secrets: new Map(Object.entries(copy.secrets)),
@@ -207,7 +206,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
     this.clearTimer(room);
     const game = createGame(
       room.seats.map((s) => ({ id: s.id, name: s.name, color: s.color })),
-      room.rng,
+      room.rng, this.id === 'eialarm',
     );
     room.busyUntil = 0;
     this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id) }, { type: 'turnStarted', player: game.players[game.current]!.id }]);
@@ -272,7 +271,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
 
   private commitResult(room: CrRoom, state: State, events: GameEvent[]): void {
     room.match = state;
-    room.busyUntil = Math.max(room.busyUntil, this.host.now()) + animTime(events);
+    room.busyUntil = Math.max(room.busyUntil, this.host.now()) + (this.id==='eialarm'?events.reduce((ms,e)=>ms+(e.type==='pressed'?eggDuration(e.bite):0),0):animTime(events));
     this.host.changed(room, events);
   }
 

@@ -156,7 +156,7 @@ export class RoomManager {
       changed: (room, events) => this.changed(room as AnyRoom, events),
       requireHost: (room, playerId) => this.requireHost(room, playerId),
     };
-    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host), donnerbalken: new DonnerbalkenModule(host), orakel: new OrakelModule(host), crocodoc: new CrocodocModule(host), seeschlacht: new SeeschlachtModule(host), eichhoernchen: new EichhoernchenModule(host), zinnenwacht: new ZinnenwachtModule(host), drachenhort: new DrachenhortModule(host), krone: new KroneModule(host), wolkenkurbel: new WolkenkurbelModule(host) };
+    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host), donnerbalken: new DonnerbalkenModule(host), orakel: new OrakelModule(host), crocodoc: new CrocodocModule(host), eialarm:new CrocodocModule(host,'eialarm'), seeschlacht: new SeeschlachtModule(host), eichhoernchen: new EichhoernchenModule(host), zinnenwacht: new ZinnenwachtModule(host), drachenhort: new DrachenhortModule(host), krone: new KroneModule(host), wolkenkurbel: new WolkenkurbelModule(host) };
   }
 
   private mod(room: RoomBase): GameModule<any> {
@@ -200,7 +200,7 @@ export class RoomManager {
     if (room.kind === 'wolkenkurbel') return { ...base, wk: { seats: room.seats, game: room.match } };
     if (room.kind === 'donnerbalken') return { ...base, db: { seats: room.seats, game: room.match } };
     if (room.kind === 'orakel') return { ...base, or: { seats: room.seats, game: room.match } };
-    if (room.kind === 'crocodoc') return { ...base, cr: { seats: room.seats, game: room.match } };
+    if (room.kind === 'crocodoc'||room.kind==='eialarm') return { ...base, cr: { seats: room.seats, game: room.match } };
     if (room.kind === 'seeschlacht') return { ...base, se: { seats: room.seats, game: room.match } };
     if (room.kind === 'eichhoernchen') return { ...base, ec: { seats: room.seats, game: room.match } };
     if (room.kind === 'zinnenwacht') return { ...base, zw: { seats: room.seats, game: room.match } };
@@ -293,7 +293,7 @@ export class RoomManager {
       case 'create': {
         const name = cleanName(msg.name);
         const game = msg.game ?? 'mensch';
-        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel' && game !== 'orakel' && game !== 'donnerbalken' && game !== 'crocodoc' && game !== 'seeschlacht' && game !== 'eichhoernchen' && game !== 'zinnenwacht' && game !== 'drachenhort' && game !== 'krone' && game !== 'wolkenkurbel') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
+        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel' && game !== 'orakel' && game !== 'donnerbalken' && game !== 'crocodoc' && game !== 'eialarm' && game !== 'seeschlacht' && game !== 'eichhoernchen' && game !== 'zinnenwacht' && game !== 'drachenhort' && game !== 'krone' && game !== 'wolkenkurbel') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
         return this.create(connId, game, name);
       }
       case 'join':

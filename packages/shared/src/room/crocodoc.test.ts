@@ -59,6 +59,28 @@ class Env {
 let env: Env;
 afterEach(() => env?.mgr.dispose());
 
+describe('Ei Alarm', () => {
+  it('keeps the trigger private and resets all 24 slots after an elimination', () => {
+    env = new Env();
+    env.send('c1', { t: 'create', name: 'Mark', game: 'eialarm' });
+    env.send('c1', { t: 'addBot' });
+    env.send('c1', { t: 'addBot' });
+    env.send('c1', { t: 'start' });
+    expect(env.last('c1').game).not.toHaveProperty('trap');
+    expect(env.last('c1').game?.pegs).toHaveLength(24);
+    for (let i = 0; i < 80 && !env.match().winner; i++) {
+      const m = env.match();
+      if (m.players[m.current]!.name === 'Mark') {
+        env.send('c1', { t: 'crAction', action: { type: 'press', seq: m.seq, tooth: m.trap } });
+      }
+      env.advance(5000);
+    }
+    expect(env.match().winner).toBeTruthy();
+    expect(env.sent.some(({msg}) => msg.t === 'crState' && msg.game?.round === 2 &&
+      msg.game.pegs?.every(p => p === null))).toBe(true);
+  });
+});
+
 describe('crocodoc rooms', () => {
   it('creates a room, adds bots, starts, and bots take their turns until one is left', () => {
     env = new Env();

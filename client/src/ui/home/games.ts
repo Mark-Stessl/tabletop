@@ -3,6 +3,8 @@
 
 import type { GameId } from '@tabletop/shared';
 import { FLAT_VIEW } from '../../scene/quality';
+import eggSmall from './shots/eialarm-small.jpg';
+import egg from './shots/eialarm.webp';
 import crocodoc from './shots/crocodoc.webp';
 import crocodocSmall from './shots/crocodoc-small.jpg';
 import eichhoernchen from './shots/eichhoernchen.webp';
@@ -58,6 +60,7 @@ export const ALL_GAMES: HomeGame[] = [
   { id: 'mensch', name: 'Flutwacht', kind: 'brett', players: '2–6', about: 'Würfeln & rauswerfen', text: 'Bring deine vier Boote sicher in den Leuchtturm-Hafen.', color: '#45cfc0', img: mensch, thumb: menschSmall, focus: '50% 40%' },
   { id: 'orakel', name: 'Orakel', kind: 'karten', players: '3–6', about: 'Stiche ansagen', text: 'Sag deine Stiche voraus, unter den Sternzeichen.', color: '#ab8dff', img: orakel, thumb: orakelSmall, focus: '50% 40%' },
   { id: 'hoppel', name: 'Hoppelstumpf', kind: 'brett', players: '2–4', about: 'Hasenrennen', text: 'Hasenrennen auf einem Baumstumpf mit loser Rinde.', color: '#e8a862', img: hoppel, thumb: hoppelSmall, focus: '50% 45%' },
+  { id:'eialarm', name:'Ei Alarm', kind:'brett',players:'2–6',about:'Mais stecken',text:'Steck deinen Mais ins Nest. Wer Hildegard in die Luft schießt, fliegt raus!',color:'#ffc452',img:egg,thumb:eggSmall,focus:'50% 50%' },
   { id: 'crocodoc', name: 'Schnappalarm', kind: 'brett', players: '2–6', about: 'Zahn drücken', text: 'Drück einen Zahn und hoffe, dass Lumo, Kora, Glimm oder der Bär nicht zuschnappt.', color: '#6bdaf6', img: crocodoc, thumb: crocodocSmall, focus: '50% 50%' },
   { id: 'seeschlacht', name: 'Seeschlacht', kind: 'brett', players: '2', about: 'Schiffe versenken', text: 'Finde und versenke die Flotte des Gegners, von der Kommandobrücke aus.', color: '#46b8ff', img: seeschlacht, thumb: seeschlachtSmall, focus: '50% 50%' },
   { id: 'eichhoernchen', name: 'Eichhörnchenalarm', kind: 'brett', players: '2–6', about: 'Äste ziehen', text: 'Zieh Äste aus der Eiche und lass möglichst wenige Eichhörnchen fallen.', color: '#ee8537', img: eichhoernchen, thumb: eichhoernchenSmall, focus: '50% 50%' },

@@ -27,6 +27,6 @@ function moreLicences(): Plugin {
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [react(), tailwindcss(), moreLicences()],
-  build: { license: { fileName: 'lizenzen.txt' }, rollupOptions: { input: ['index.html', 'schiffe.html'] } },
+  build: { license: { fileName: 'lizenzen.txt' }, rollupOptions: { input: ['index.html', 'schiffe.html','eialarm.html'] } },
   server: { port: 5173, host: true },
 });

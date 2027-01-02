@@ -97,7 +97,7 @@ const PIECES_ART = `url("data:image/svg+xml,${encodeURIComponent(
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
 /** each game's category tile: its colour and the figure that stands for it */
 const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEntries(
-  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], donnerbalken: ['#9c3b2b', 0], krone: ['#3b4d8f', 0], wolkenkurbel: ['#3a4f9a', 0], glutruine: ['#7d2430', 0], crocodoc: ['#2f8f6a', 0], zinnenwacht: ['#6c747c', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
+  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], donnerbalken: ['#9c3b2b', 0], krone: ['#3b4d8f', 0], wolkenkurbel: ['#3a4f9a', 0], glutruine: ['#7d2430', 0], eialarm: ['#a7391e', 0], crocodoc: ['#2f8f6a', 0], zinnenwacht: ['#6c747c', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
     ([id, [color, n]]) => [id, { color, icon: AVATAR_SETS.find((s) => s.id === id)!.items[n]!.index }],
   ),
 );
@@ -393,7 +393,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
               <div className="grid">
                 {/* holds the room of the fullest view, so nothing jumps when the content changes */}
                 <div aria-hidden className="invisible grid content-start gap-[12px] [grid-area:1/1]">
-                  <div className="grid grid-cols-7 gap-[6px]">
+                  <div className="grid grid-cols-8 gap-[6px]">
                     {AVATAR_SETS.map((s) => (
                       <span key={s.id} className="aspect-square" />
                     ))}
@@ -410,7 +410,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   <div key={slot} className={`grid content-start gap-[12px] ${SWAP}`}>
                       {slot === 'avatar' && (
                         <>
-                          <div className="grid grid-cols-7 gap-[6px]">
+                          <div className="grid grid-cols-8 gap-[6px]">
                             {AVATAR_SETS.map((s) => (
                               <button
                                 key={s.id}

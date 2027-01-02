@@ -25,6 +25,7 @@ function placesOf(r: ReturnType<typeof useRoom>): Place[] | null {
       return r.fb?.game ? fbPlaces(r.fb.game, r.fb.seats) : null;
     case 'hoppel':
       return r.hp?.game ? hpPlaces(r.hp.game, r.hp.seats) : null;
+    case 'eialarm':
     case 'crocodoc':
       return r.cr?.game ? crPlaces(r.cr.game, r.cr.seats) : null;
     case 'seeschlacht':
@@ -63,6 +64,7 @@ function earlyPlacesOf(r: ReturnType<typeof useRoom>, me: string | null | undefi
       return r.fb?.game ? fbOutPlaces(r.fb.game, r.fb.seats, me) : null;
     case 'hoppel':
       return r.hp?.game ? hpOutPlaces(r.hp.game, r.hp.seats, me) : null;
+    case 'eialarm':
     case 'crocodoc':
       return r.cr?.game ? crOutPlaces(r.cr.game, r.cr.seats, me) : null;
     case 'krone':
