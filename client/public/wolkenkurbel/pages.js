@@ -47,10 +47,10 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
 
   function buildLobby() {
     places.clear();
-    lobby.innerHTML = `<div class="bg" style="background-image:url(img/lobby.webp)"></div><div class="shade"></div><main><h1>Wolkenkurbel</h1>
+    lobby.innerHTML = `<div class="bg" style="background-image:url(img/lobby.webp)"></div><div class="bg zwei" style="background-image:url(img/lobby-schiff.webp)"></div><div class="shade"></div><main><h1>Wolkenkurbel</h1>
       <div class="kopf"><div class="leiste"><button class="kn rot" data-do="leave">${ic('back')}Zurück</button><button class="kn" data-do="book">${ic('book')}Regeln</button><div class="code"><small>Raum</small><b></b></div><button class="kn gruen ein" data-do="invite"><span>${ic('invite')}Einladen</span><span>${ic('done')}Kopiert!</span></button></div><div class="amt"></div></div>
       <div class="flotte">${Array.from({ length: 6 }, (_, i) => `<div class="platz frei" style="--n:${i};grid-column:${i + 1}"><button class="plus" data-do="add" aria-label="Bot dazuholen">${ic('plus')}</button><div class="bob">${balloon('#8f9bb8', '#c9d2e6')}</div><div class="nm"><b>Bot</b></div></div>`).join('')}</div>
-      <div class="unten"><div class="pick">Deine Figur<div class="figs">${FIGURES.map(([name, c, l], f) => `<button data-f="${f}" style="--c:${c};--l:${l}" aria-label="${name}"><img src="${pic(f)}" alt=""></button>`).join('')}</div></div><div class="los"></div></div></main>`;
+      <div class="unten"><div class="wahl"><div class="pick karte">Karte<div class="karten" role="group" aria-label="Karte">${[['inseln', 'Sterneninseln'], ['schiff', 'Sternenfähre']].map(([p, name], i) => `<button data-map="${i}"><img src="img/karte-${p}.webp" alt=""><span>${name}</span></button>`).join('')}</div></div><div class="pick">Deine Figur<div class="figs">${FIGURES.map(([name, c, l], f) => `<button data-f="${f}" style="--c:${c};--l:${l}" aria-label="${name}"><img src="${pic(f)}" alt=""></button>`).join('')}</div></div></div><div class="los"></div></div></main>`;
   }
 
   /** a pilot dives into the basket and the next one comes up, while the balloon takes on the new colour */
@@ -71,8 +71,8 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
   }
 
   function drawLobby() {
-    const { seats, myId, host, hostId, code } = state;
-    const key = JSON.stringify([seats, myId, host, hostId, code, want]);
+    const { seats, myId, host, hostId, code, ship } = state;
+    const key = JSON.stringify([seats, myId, host, hostId, code, want, ship]);
     if (key === drawn) return;
     const first = !drawn; drawn = key;
     if (first) buildLobby();
@@ -115,6 +115,8 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
       const f = +b.dataset.f, s = seats.find((x) => figureOf(x.color) === f);
       b.className = (want ?? (me ? figureOf(me.color) : -1)) === f ? 'mine' : s && s !== me && !s.isBot ? 'zu' : '';
     });
+    lobby.classList.toggle('schiff', !!ship);
+    lobby.querySelectorAll('.karten button').forEach((b, i) => { b.disabled = !host, b.setAttribute('aria-pressed', i === +!!ship); });
     put($('.los', lobby), host ? `<button class="kn gold gross" data-do="start">${ic('start')}Los geht’s!</button>` : `<p class="warte">${esc(boss?.name ?? 'Der Host')} startet gleich …</p>`);
     if (host) $('.los button', lobby).disabled = seats.length < 2;
   }
@@ -270,6 +272,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
     const d = b.dataset;
     if (d.x) return post('remove', d.x);
     if (d.f) return b.className || choose(+d.f);
+    if (d.map) return +d.map === +!!state.ship || post('map', d.map === '1');
     ({ leave: () => pages.away(), book: () => wkBook.open(0, b), invite: () => invite(b), add: () => post('add'), start: () => post('start'), board: () => { wk.cover(false), rest(), turn(finale, false, 420); } })[d.do]?.();
   });
   const pages = (window.wkPages = {

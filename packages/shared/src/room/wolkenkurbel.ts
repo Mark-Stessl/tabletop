@@ -10,6 +10,8 @@ export interface WkRoom extends RoomBase {
   seats: FbSeat[];
   /** null in the lobby */
   match: State | null;
+  /** the map: the airship instead of the islands (looks only) */
+  ship: boolean;
   rng: Rng;
   /** pending bot / takeover move, keyed by seq */
   actTimer: TimerHandle | null;
@@ -83,7 +85,7 @@ export class WolkenkurbelModule implements GameModule<WkRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'wkAction' || t === 'wkFigure';
+    return t === 'start' || t === 'addBot' || t === 'wkAction' || t === 'wkFigure' || t === 'wkMap';
   }
 
   handle(room: WkRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -92,6 +94,12 @@ export class WolkenkurbelModule implements GameModule<WkRoom> {
         return this.start(room, playerId);
       case 'addBot':
         return this.addBot(room, playerId);
+      case 'wkMap':
+        this.host.requireHost(room, playerId);
+        if (room.match) throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
+        room.ship = msg.ship === true;
+        this.host.changed(room, []);
+        return;
       case 'wkFigure': {
         const color = typeof msg.f === 'number' && Number.isInteger(msg.f) ? COLORS[msg.f] : undefined;
         if (room.match || !color) throw new RequestError('BAD_REQUEST', 'Ungültige Figur.');
@@ -129,6 +137,7 @@ export class WolkenkurbelModule implements GameModule<WkRoom> {
       emptyTimer: null,
       seats: [seat],
       match: null,
+      ship: false,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
       actKey: null,
@@ -189,6 +198,7 @@ export class WolkenkurbelModule implements GameModule<WkRoom> {
         room: this.host.info(room),
         seats: room.seats,
         game: room.match ? viewFor(room.match, playerId) : null,
+        ship: room.ship,
       });
     }
   }
@@ -215,7 +225,7 @@ export class WolkenkurbelModule implements GameModule<WkRoom> {
       secrets: Object.fromEntries(room.secrets),
       version: room.version,
       autoplayFor: null,
-      wk: { seats: room.seats, game: room.match },
+      wk: { seats: room.seats, game: room.match, ship: room.ship },
     };
   }
 
@@ -231,6 +241,7 @@ export class WolkenkurbelModule implements GameModule<WkRoom> {
       emptyTimer: null,
       seats: copy.wk.seats.map((s) => ({ ...s, connected: !!s.isBot })),
       match: copy.wk.game,
+      ship: copy.wk.ship === true,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
       actKey: null,

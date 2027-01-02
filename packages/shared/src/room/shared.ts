@@ -200,7 +200,7 @@ export interface RoomSnapshot {
   hp?: { seats: FbSeat[]; game: HP.State | null; map?: 'stump' | 'bach' | 'schlucht' };
   kr?: { seats: FbSeat[]; game: import('../krone').State | null; lands?: import('../krone').Terrain[]; conquest?: boolean };
   db?: { seats: FbSeat[]; game: import('../donnerbalken').State | null };
-  wk?: { seats: FbSeat[]; game: import('../wolkenkurbel').State | null };
+  wk?: { seats: FbSeat[]; game: import('../wolkenkurbel').State | null; ship?: boolean };
   or?: { seats: FbSeat[]; game: OR.State | null };
   cr?: { seats: FbSeat[]; game: import('../crocodoc').State | null; animal?: import('../protocol').CrAnimal };
   se?: { seats: FbSeat[]; game: import('../seeschlacht').State | null; level?: import('../seeschlacht').BotLevel };

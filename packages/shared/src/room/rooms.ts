@@ -70,6 +70,7 @@ const ROOM_ACTIONS = new Set([
   'menschMap',
   'menschQuick',
   'hpMap',
+  'wkMap',
   'crAnimal',
   'ecAction',
   'zwAction',
