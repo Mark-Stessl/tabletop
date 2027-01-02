@@ -11,6 +11,7 @@ import { Spinner } from '../common';
 import { swipeGames, swipeRail } from './swipe';
 import { CodeTicket } from './CodeTicket';
 import { Credits } from './Credits';
+import { News } from './News';
 import { HOME_GAMES, type HomeGame } from './games';
 
 interface Props {
@@ -160,6 +161,7 @@ export function StageHome(p: Props) {
             </nav>
             {p.top && <div className="flex flex-col items-center gap-[8px] self-center text-[#ffffffd6] max-[760px]:order-last max-[760px]:w-full">{p.top}</div>}
             <div className="flex items-start gap-[10px]">
+              <News className={GLASS} />
               <FullScreenButton size={19} className={`grid size-[46px] flex-none cursor-pointer place-items-center rounded-full border-0 text-[#ffffffd6] transition-transform duration-150 active:scale-95 ${GLASS}`} />
               {phone ? <PlayerPhone {...p} /> : <Player {...p} />}
             </div>

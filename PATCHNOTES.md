@@ -12,15 +12,9 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
-- 🟢 Ei-Alarm trägt im Menü das Neu-Schild <sub>v1.71.99</sub>
+- 🟢 „Was ist neu?“ auf der Startseite: jeden Tag ein Patch mit allem, was sich geändert hat <sub>v1.71.100</sub>
 - 🔴 Die Leertaste würfelt wieder <sub>v1.71.98</sub>
-- 🔴 Öffnet ohne langen Hänger und läuft flüssiger, auch beim ersten Alarm und auf dem Siegerpodest. <sub>v1.71.95</sub>
-- 🔴 Beim ersten Öffnen erscheint nicht mehr der Hintergrund von Schnappalarm. <sub>v1.71.94</sub>
 - 🟢 Aus besonderen Würfeln fliegen wieder etwas mehr Teile <sub>v1.71.93</sub>
-- 🟢 Kamerafahrt um die Kiste, wenn es losgeht <sub>v1.71.92</sub>
-- 🟢 7 Avatare, zwei davon gratis <sub>v1.71.91</sub>
-- 🟢 Ganz selten legt Hildegard ein goldenes Ei <sub>v1.71.90</sub>
-- 🟢 Steck Mais in die Kiste und weck Hildegard nicht, für 2 bis 6 Spieler, auch mit Bots <sub>v1.71.89</sub>
 - 🔴 Esc schließt jetzt jedes Regelbuch <sub>v1.71.88</sub>
 - 🟢 Im Vollbild öffnet Esc in Chrome und Edge das Menü, statt das Vollbild zu beenden <sub>v1.71.87</sub>
 - 🟢 Grafik lässt sich auf Niedrig oder Mittel stellen, dazu weniger Bewegung <sub>v1.71.86</sub>
@@ -33,10 +27,16 @@
 - 🟢 Vollbild-Knopf auf der Startseite und in jedem Spiel <sub>v1.71.77</sub>
 - 🟢 Nochmal spielen gibt es jetzt auch in Flutwacht und Stadtgold <sub>v1.71.76</sub>
 - 🔴 Würfel werfen viel weniger Teile und Staub, in der Hand bleiben sie ruhig, und im Würfelmenü gleitet ein Würfel sauber in den nächsten <sub>v1.71.72</sub>
-- 🟡 Der Lebkuchen-Würfel hat wieder bunte Zuckerlinsen <sub>v1.71.70</sub>
-- 🟡 Neun Würfel neu gestaltet: echte Oberflächen, und beim Wurf bricht ab, woraus sie sind (Krümel, Scherben, Knöpfe, Zahnräder) <sub>v1.71.69</sub>
-- 🟢 Fünf neue Würfel im Profil: Lebkuchen, Knopfstoff, Frosteis, Goldriss und Uhrwerk, jeder mit eigenem Effekt beim Werfen <sub>v1.71.68</sub>
-- 🟡 Neues Vorschaubild beim Teilen des Links, mit echten Bildern aus fünf Spielen <sub>v1.71.67</sub>
+
+<p><img src="docs/patch/eialarm.svg" width="100%" alt="Ei-Alarm"></p>
+
+- 🟢 Ei-Alarm trägt im Menü das Neu-Schild <sub>v1.71.99</sub>
+- 🔴 Öffnet ohne langen Hänger und läuft flüssiger, auch beim ersten Alarm und auf dem Siegerpodest. <sub>v1.71.95</sub>
+- 🔴 Beim ersten Öffnen erscheint nicht mehr der Hintergrund von Schnappalarm. <sub>v1.71.94</sub>
+- 🟢 Kamerafahrt um die Kiste, wenn es losgeht <sub>v1.71.92</sub>
+- 🟢 7 Avatare, zwei davon gratis <sub>v1.71.91</sub>
+- 🟢 Ganz selten legt Hildegard ein goldenes Ei <sub>v1.71.90</sub>
+- 🟢 Steck Mais in die Kiste und weck Hildegard nicht, für 2 bis 6 Spieler, auch mit Bots <sub>v1.71.89</sub>
 
 <p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
 
@@ -55,13 +55,9 @@
 - 🟢 Ringe zeigen, wohin deine Boote fahren können, ein Klick darauf zieht <sub>v1.71.75</sub>
 - 🟢 Im Hafen wird direkt im Hafenbecken gewürfelt <sub>v1.71.74</sub>
 
-<p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
+<p><a href="docs/pages/patch-2027-01-01.md"><img src="docs/pages/patch-2027-01-01.svg" width="100%" alt="Alle: Patch vom Freitag, 1. Januar"></a></p>
 
-- 🔴 Bachlauf: Das Kleeblatt flimmert in der Mitte nicht mehr <sub>v1.71.66</sub>
-- 🔴 Hasen kommen frei vor der Treppe aus dem Loch und stecken nicht mehr in den Stufen <sub>v1.71.65</sub>
-- 🟡 Bachlauf: Seerosen klappen weg und wieder hoch wie die Holzdeckel <sub>v1.71.64</sub>
-- 🟢 Erst den Hasen antippen, dann das Zielfeld – so siehst du vorher, wo er landet; die ganze Hasenkarte ist anklickbar <sub>v1.71.63</sub>
-- 🔴 Jeder Hase schlüpft am Start in ein Loch und kommt direkt vor der Treppe wieder heraus <sub>v1.71.62</sub>
+<p><a href="docs/pages/patch-2026-12-31.md"><img src="docs/pages/patch-2026-12-31.svg" width="100%" alt="Alle: Patch vom Donnerstag, 31. Dezember"></a></p>
 
 <p><a href="docs/pages/patch-v1-71-61.md"><img src="docs/pages/patch-v1-71-61.svg" width="100%" alt="Alle: Hasen, Fenster und Würfelwurf"></a></p>
 

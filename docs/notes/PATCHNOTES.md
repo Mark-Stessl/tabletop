@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.100` · 2027-01-02 · Alle: 🟢 **Neu** · „Was ist neu?“ auf der Startseite: jeden Tag ein Patch mit allem, was sich geändert hat
+
+
 - `v1.71.99` · 2027-01-02 · Alle: 🟢 **Neu** · Ei-Alarm trägt im Menü das Neu-Schild
 
 - `v1.71.98` · 2027-01-02 · Alle: 🔴 **Fix** · Die Leertaste würfelt wieder
