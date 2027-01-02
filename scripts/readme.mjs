@@ -16,6 +16,7 @@ const GAMES = {
   hoppel: ['Hoppelstumpf', 'Hoppelstumpf', '2–4', 'A rabbit race up a tree stump with loose bark'],
   orakel: ['Orakel', 'Orakel', '3–6', 'Bid your tricks, at a candlelit table'],
   crocodoc: ['Schnappalarm', 'Schnappalarm', '2–6', 'Press a tooth and hope Lumo the anglerfish does not bite'],
+  eialarm: ['Ei-Alarm', 'Ei-Alarm', '2–6', 'Push your corn into the nest box and do not wake Hildegard the hen'],
   seeschlacht: ['Seeschlacht', 'Seeschlacht', '2', 'Sink the enemy fleet from a command bridge at night'],
   eichhoernchen: ['Eichhörnchenalarm', 'Eichhörnchenalarm', '2–6', 'Pull branches from an oak and let as few squirrels fall as you can'],
   zinnenwacht: ['Zinnenwacht', 'Zinnenwacht', '2–4', 'Race your knights along the castle road to the gate'],

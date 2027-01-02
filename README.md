@@ -21,20 +21,24 @@
 <td width="50%" valign="top"><img src="docs/readme/games/crocodoc.jpg" width="100%" alt="Schnappalarm"><br><b>Schnappalarm</b> · 2–6 players<br><sub>Press a tooth and hope Lumo the anglerfish does not bite</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="Ei-Alarm"><br><b>Ei-Alarm</b> (not released yet) · 2–6 players<br><sub>Push your corn into the nest box and do not wake Hildegard the hen</sub></td>
 <td width="50%" valign="top"><img src="docs/readme/games/seeschlacht.jpg" width="100%" alt="Seeschlacht"><br><b>Seeschlacht</b> · 2 players<br><sub>Sink the enemy fleet from a command bridge at night</sub></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="docs/readme/games/eichhoernchen.jpg" width="100%" alt="Eichhörnchenalarm"><br><b>Eichhörnchenalarm</b> · 2–6 players<br><sub>Pull branches from an oak and let as few squirrels fall as you can</sub></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="docs/readme/games/zinnenwacht.jpg" width="100%" alt="Zinnenwacht"><br><b>Zinnenwacht</b> · 2–4 players<br><sub>Race your knights along the castle road to the gate</sub></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="docs/readme/games/donnerbalken.jpg" width="100%" alt="Donnerbalken"><br><b>Donnerbalken</b> · 2–4 players<br><sub>Rent your outhouses to knights, kings and jesters at a castle tournament</sub></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="docs/readme/games/drachenhort.jpg" width="100%" alt="Glutruine"><br><b>Glutruine</b> · 2–6 players<br><sub>Pull stones from a ruin without waking the dragon’s temper</sub></td>
-<td width="50%" valign="top"><img src="docs/readme/games/krone.jpg" width="100%" alt="Die zersplitterte Krone"><br><b>Die zersplitterte Krone</b> · 2–6 players<br><sub>Lead six realms into battle for the shards of a broken crown</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="docs/readme/games/krone.jpg" width="100%" alt="Die zersplitterte Krone"><br><b>Die zersplitterte Krone</b> · 2–6 players<br><sub>Lead six realms into battle for the shards of a broken crown</sub></td>
 <td width="50%" valign="top"><img src="docs/readme/games/wolkenkurbel.jpg" width="100%" alt="Wolkenkurbel"><br><b>Wolkenkurbel</b> · 2–6 players<br><sub>Race across floating islands: balloons carry you up, storms throw you back</sub></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="More games are on the way"><br><b>Your next favourite</b><br><sub>New tables open as they are built</sub></td>
+<td></td>
 </tr>
 </table>
 <!-- /games -->
