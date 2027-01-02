@@ -648,6 +648,7 @@ export function useRoom() {
       look: (avatar: number, color: number, dice: number) => send({ t: 'look', avatar, color, dice }),
       // ---- Eichhörnchenalarm ----
       ecAction: (action: eichhoernchen.Action) => send({ t: 'ecAction', action }),
+      zwHouse: (house: number) => send({ t: 'zwHouse', house }),
       zwAction: (action: zinnenwacht.Action) => send({ t: 'zwAction', action }),
       // ---- Drachenhort ----
       dhMode: (mode: drachenhort.Mode) => send({ t: 'dhMode', mode }),

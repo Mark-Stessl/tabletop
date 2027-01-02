@@ -13,7 +13,7 @@ describe('board', () => {
     expect(grove).toBeGreaterThan(0);
   });
   it('exact rolls, passing own knights, capture and barriers', () => {
-    const { board } = newBoard(4);
+    const board = newBoard([0, 1, 2, 3]);
     const p = board.men[0]!;
     const other = board.men[5]!;
     expect([...moves(board, p, 1).keys()]).toEqual([0]);

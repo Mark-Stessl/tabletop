@@ -3,7 +3,7 @@
 
 import { ZW_SEAT_COLORS, type ZwSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { ZW_MAX_PLAYERS, ZW_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, viewFor, type Action, type GameEvent, type State } from '../zinnenwacht';
+import { HOUSE_ORDER, ZW_MAX_PLAYERS, ZW_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, viewFor, type Action, type GameEvent, type State } from '../zinnenwacht';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -20,6 +20,9 @@ export interface ZwRoom extends RoomBase {
   /** host clock until which the table is still animating the last events (bots wait for it) */
   busyUntil: number;
 }
+
+/** a seat's colour is its house */
+const houseOf = (s: ZwSeat) => (ZW_SEAT_COLORS as readonly string[]).indexOf(s.color);
 
 const BOT_NAMES = ['Gerwin', 'Isolde', 'Konrad', 'Adelheid', 'Roland', 'Berta', 'Ulrich', 'Mechthild'];
 
@@ -43,7 +46,7 @@ export class ZinnenwachtModule implements GameModule<ZwRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'zwAction';
+    return t === 'start' || t === 'addBot' || t === 'zwHouse' || t === 'zwAction';
   }
 
   handle(room: ZwRoom, playerId: string, _connId: string, msg: Record<string, unknown>): void {
@@ -52,6 +55,8 @@ export class ZinnenwachtModule implements GameModule<ZwRoom> {
         return this.start(room, playerId);
       case 'addBot':
         return this.addBot(room, playerId);
+      case 'zwHouse':
+        return this.takeHouse(room, playerId, msg.house);
       case 'zwAction': {
         const m = room.match;
         if (!m || m.phase === 'gameOver') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
@@ -201,7 +206,7 @@ export class ZinnenwachtModule implements GameModule<ZwRoom> {
     if (room.match && room.match.phase !== 'gameOver') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (room.seats.length < ZW_MIN_PLAYERS) throw new RequestError('BAD_REQUEST', `Mindestens ${ZW_MIN_PLAYERS} Spieler nötig.`);
     this.clearTimer(room);
-    const game = createGame(room.seats.map((s) => ({ id: s.id, name: s.name })), room.rng);
+    const game = createGame(room.seats.map((s) => ({ id: s.id, name: s.name, house: houseOf(s) })), room.rng);
     room.busyUntil = 0;
     this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id), rounds: game.start?.length }]);
   }
@@ -215,6 +220,18 @@ export class ZinnenwachtModule implements GameModule<ZwRoom> {
     const names = BOT_NAMES.filter((n) => !used.has(`Bot ${n}`));
     const name = `Bot ${names.length ? names[this.deps.randomIndex(names.length)] : room.seats.length + 1}`;
     this.setSeats(room, [...room.seats, { ...this.newSeat(name, color), isBot: true }]);
+    this.host.changed(room, []);
+  }
+
+  /** a free house, or a bot's: the bot moves into mine */
+  private takeHouse(room: ZwRoom, playerId: string, raw: unknown): void {
+    if (room.match) throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
+    const color = ZW_SEAT_COLORS[raw as number];
+    if (!Number.isInteger(raw) || !color) throw new RequestError('BAD_REQUEST', 'Dieses Haus gibt es nicht.');
+    const me = room.seats.find((s) => s.id === playerId)!, there = room.seats.find((s) => s.color === color);
+    if (there === me) return;
+    if (there && !there.isBot) throw new RequestError('BAD_REQUEST', 'Das Haus ist schon vergeben.');
+    this.setSeats(room, room.seats.map((s) => (s === me ? { ...s, color } : s === there ? { ...s, color: me.color } : s)));
     this.host.changed(room, []);
   }
 
@@ -269,7 +286,7 @@ export class ZinnenwachtModule implements GameModule<ZwRoom> {
   private freeColor(room: ZwRoom): string | undefined {
     if (room.seats.length >= ZW_MAX_PLAYERS) return undefined;
     const used = new Set(room.seats.map((s) => s.color));
-    return ZW_SEAT_COLORS.find((c) => !used.has(c));
+    return HOUSE_ORDER.map((h) => ZW_SEAT_COLORS[h]).find((c) => !used.has(c));
   }
 
   private setSeats(room: ZwRoom, seats: ZwSeat[]): void {

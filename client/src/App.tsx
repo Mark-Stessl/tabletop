@@ -555,7 +555,7 @@ export function App() {
           )}
           {screen === 'zwLobby' && r.room && r.zw && (
             <motion.div key="zw-lobby" className="screen" {...room}>
-              <ZwLobby room={r.room} seats={r.zw.seats} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
+              <ZwLobby room={r.room} seats={r.zw.seats} onHouse={r.zwHouse} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
             </motion.div>
           )}
           {screen === 'zwGame' && r.room && r.zw?.game && (

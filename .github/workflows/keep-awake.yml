@@ -1,0 +1,28 @@
+# Supabase pauses a free project after about a week without use. This asks its database something every other day.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 5 */2 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the database
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        # strangers may read nothing: 42501 ("permission denied") is the database's own answer, so it is awake
+        run: |
+          for try in 1 2 3; do
+            answer=$(curl -sS --max-time 40 -H "apikey: $KEY" "$URL/rest/v1/profiles?select=id&limit=1" || true)
+            case "$answer" in *42501*|\[*) echo "awake"; exit 0;; esac
+            sleep 30
+          done
+          echo "::error::Supabase does not answer: is the project paused?"
+          exit 1

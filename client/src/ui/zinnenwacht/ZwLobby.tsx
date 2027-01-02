@@ -16,19 +16,18 @@ interface Props {
   playerId: string | null;
   isHost: boolean;
   hostTab: boolean;
+  /** move into another house */
+  onHouse: (house: number) => void;
   onAddBot: () => void;
   onRemove: (playerId: string) => void;
   onStart: () => void;
   onLeave: () => void;
 }
 
-/** the house a seat will lead at a table of `count` */
-const houseOf = (index: number, count: number) => zinnenwacht.HOUSES[Math.max(2, count) - 2]![index] ?? index;
-
-export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
+export function ZwLobby({ room, seats, playerId, isHost, hostTab, onHouse, onAddBot, onRemove, onStart, onLeave }: Props) {
   const count = seats.length;
   const canStart = isHost && count >= zinnenwacht.ZW_MIN_PLAYERS;
-  const firstEmpty = ZW_SEAT_COLORS.find((c) => !seats.some((s) => s.color === c));
+  const firstEmpty = zinnenwacht.HOUSE_ORDER.map((h) => ZW_SEAT_COLORS[h]).find((c) => !seats.some((s) => s.color === c));
   const host = seats.find((s) => s.id === room.hostId);
 
   const seen = useRef<Set<string> | null>(null);
@@ -45,6 +44,11 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
     const t = setTimeout(() => setCopied(false), 1800);
     return () => clearTimeout(t);
   }, [copied]);
+
+  const take = (house: number) => {
+    play('click');
+    onHouse(house);
+  };
 
   async function copyLink() {
     const link = roomLink(room.code);
@@ -87,9 +91,8 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         </div>
 
         <ul className="grid [grid-template-columns:repeat(2,minmax(0,1fr))] gap-[10px] m-0 p-0 list-none max-[520px]:[grid-template-columns:1fr]" aria-label="Plätze">
-          {ZW_SEAT_COLORS.map((color, i) => {
+          {ZW_SEAT_COLORS.map((color, house) => {
             const s = seats.find((x) => x.color === color);
-            const house = houseOf(seats.findIndex((x) => x.color === color), count);
             return (
               <li key={color} className="min-h-[64px]">
                 <AnimatePresence mode="popLayout" initial={false}>
@@ -111,14 +114,14 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                       <div className="grid min-w-0 flex-1">
                         <span className="truncate font-[800]">{s.name}</span>
                         <span className="flex flex-wrap gap-[4px] items-center">
-                          <span className="text-[11px] font-[700] [color:#aab0b6]">{houseName(house)}</span>
+                          <span className="inline-flex items-center gap-[4px] text-[11px] font-[700] [color:#aab0b6]"><Shield house={house} size="w-[13px]" />{houseName(house)}</span>
                           {s.id === playerId && <Tag>Du</Tag>}
                           {s.id === room.hostId && (
                             <Tag gold>
                               <CrownIcon size={10} /> Host
                             </Tag>
                           )}
-                          {s.isBot && <Tag>Bot</Tag>}
+                                                    {s.isBot && <button className="h-[18px] rounded-[5px] p-[0_7px] text-[11px] font-[800] leading-none cursor-pointer [border:1px_solid_#8a929a] [background:#3a4046] [color:#f0e6cf] [transition:filter_160ms,transform_160ms] hover:brightness-130 active:scale-95" title="Mit diesem Bot das Haus tauschen" onClick={() => take(house)}>Tauschen</button>}
                         </span>
                       </div>
                       {!s.isBot && <SeatDot on={s.connected} className="top-[9px] right-[12px] [--dot-r:6px]" />}
@@ -130,7 +133,15 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                     </motion.div>
                   ) : (
                     <motion.div key={`empty-${color}`} className="flex items-center justify-between gap-[8px] min-h-[64px] p-[10px_12px] rounded-[12px] [border:2px_dashed_#6c747c] [color:#aeb2b6]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
-                      <span className="font-[700]">Freier Platz {i + 1 > count ? '' : ''}</span>
+                      <button className="group/h flex min-w-0 flex-1 items-center gap-[10px] border-0 bg-transparent p-0 text-left [color:inherit] cursor-pointer" onClick={() => take(house)}>
+                        <span className="grid size-[44px] flex-none place-items-center opacity-45 [transition:opacity_160ms,transform_220ms_cubic-bezier(0.23,1,0.32,1)] group-hover/h:opacity-100 group-active/h:scale-95">
+                          <Shield house={house} size="w-[34px]" />
+                        </span>
+                        <span className="grid">
+                          <b className="font-[800] [transition:color_160ms] group-hover/h:[color:#f0e6cf]">{houseName(house)}</b>
+                          <small className="text-[12px] font-[600]">Haus wählen</small>
+                        </span>
+                      </button>
                       {isHost && color === firstEmpty && (
                         <button className={`${PILL} !h-[32px] !p-[0_12px]`} onClick={onAddBot} aria-label="Bot hinzufügen">
                           <PlusIcon size={14} /> Bot

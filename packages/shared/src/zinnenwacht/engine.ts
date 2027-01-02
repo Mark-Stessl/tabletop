@@ -6,7 +6,7 @@
 
 import type { Rng } from '../stadtgold/rng';
 import { castLots } from '../lots';
-import { HOUSES, HOUSE_COLORS, distance, entries, goal, land, moves, newBoard, nodes, open, progress, type Board, type Man } from './board';
+import { HOUSE_COLORS, HOUSE_ORDER, distance, entries, goal, land, moves, newBoard, nodes, open, progress, type Board, type Man } from './board';
 
 export const ZW_MIN_PLAYERS = 2;
 export const ZW_MAX_PLAYERS = 4;
@@ -56,12 +56,14 @@ export interface ActionError {
 }
 export const isError = (r: unknown): r is ActionError => typeof r === 'object' && r !== null && 'error' in r;
 
-/** with `rng` the dice decide who begins, otherwise the first seat does */
-export function createGame(players: { id: string; name: string }[], rng?: Rng): State {
-  const { board, houses } = newBoard(players.length);
+/** `house`: the one a player chose, else the usual ones in turn. With `rng` the dice decide who begins, otherwise the first seat does */
+export function createGame(players: { id: string; name: string; house?: number }[], rng?: Rng): State {
+  const usual = HOUSE_ORDER.slice(0, players.length).sort();
+  const houses = players.map((p, i) => p.house ?? usual[i]!);
+  const board = newBoard(houses);
   const lots = rng && castLots(players.length, rng);
   return {
-    players: players.map((p, i) => ({ ...p, house: houses[i]!, color: HOUSE_COLORS[houses[i]!] })),
+    players: players.map((p, i) => ({ id: p.id, name: p.name, house: houses[i]!, color: HOUSE_COLORS[houses[i]!] })),
     men: board.men,
     blocks: [...board.blocks],
     current: lots?.first ?? 0,
@@ -193,5 +195,5 @@ export function animTime(events: GameEvent[]): number {
 export type View = State;
 export const viewFor = (s: State): View => s;
 
-export { HOUSES, HOUSE_COLORS, HOUSE_NAMES, KNIGHTS, courts, edges, entries, gate, goal, grove, nodes, refuges, distance, moves, open, land, progress, newBoard } from './board';
+export { HOUSE_COLORS, HOUSE_ORDER, HOUSE_NAMES, KNIGHTS, courts, edges, entries, gate, goal, grove, nodes, refuges, distance, moves, open, land, progress, newBoard } from './board';
 export type { Board, Man, Node } from './board';

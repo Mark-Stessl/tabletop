@@ -12,7 +12,7 @@ import { HOME_GAMES } from './home/games';
 import { EASE_OUT, Spinner, XIcon } from './common';
 
 /** the game added last: its card says "Neu" */
-const NEWEST_GAME: GameId = 'wolkenkurbel';
+const NEWEST_GAME: GameId = 'eialarm';
 
 interface Props {
   connection: ConnectionStatus;

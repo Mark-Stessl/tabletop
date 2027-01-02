@@ -181,6 +181,8 @@ export type ClientMessage =
   // ---- Zinnenwacht ----
   /** roll / move / place carry the state's seq */
   | { t: 'zwAction'; action: ZW.Action }
+  /** lobby only: move into this house (0-3) */
+  | { t: 'zwHouse'; house: number }
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
   | { t: 'krFaction'; f: number }

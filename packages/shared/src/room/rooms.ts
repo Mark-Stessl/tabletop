@@ -73,6 +73,7 @@ const ROOM_ACTIONS = new Set([
   'wkMap',
   'crAnimal',
   'ecAction',
+  'zwHouse',
   'zwAction',
   'dhMode',
   'dhAction',
