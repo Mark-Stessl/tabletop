@@ -1,5 +1,190 @@
 # Patch notes
 
+- `v1.71.84` · 2027-01-02 · Alle: 🔴 **Fix** · Beim Wurf, wer beginnt, fliegen die Teilchen hinter dem Würfel hervor statt durch ihn durch
+
+- `v1.71.83` · 2027-01-02 · Wolkenkurbel: 🔴 **Fix** · Deine Karten sind auch im Vollbild ganz zu sehen, und Text lässt sich nicht mehr markieren
+
+- `v1.71.82` · 2027-01-02 · Wolkenkurbel: 🟡 **Überarbeitung** · Die Kamera am Zeppelin bewegt sich weich, geht beim Würfeln und Ziehen sanft mit und kippt nicht mehr weg
+
+
+- `v1.71.81` · 2027-01-02 · Alle: 🔴 **Fix** · Im Profil verschiebt sich nichts mehr, wenn du einen Würfel auswählst oder drehst
+
+- `v1.71.80` · 2027-01-02 · Alle: 🔴 **Fix** · Beim Wurf, wer beginnt, rollen jetzt echte 3D-Würfel mit sauberen runden Kanten
+
+
+- `v1.71.79` · 2027-01-02 · Alle: 🔴 **Fix** · Solange noch jemand lädt, kann niemand würfeln oder ziehen
+
+- `v1.71.78` · 2027-01-02 · Alle: 🟢 **Neu** · Musik und Lautstärke werden im Konto gespeichert
+
+- `v1.71.77` · 2027-01-02 · Alle: 🟢 **Neu** · Vollbild-Knopf auf der Startseite und in jedem Spiel
+
+- `v1.71.76` · 2027-01-02 · Alle: 🟢 **Neu** · Nochmal spielen gibt es jetzt auch in Flutwacht und Stadtgold
+
+- `v1.71.75` · 2027-01-02 · Flutwacht: 🟢 **Neu** · Ringe zeigen, wohin deine Boote fahren können, ein Klick darauf zieht
+
+- `v1.71.74` · 2027-01-02 · Flutwacht: 🟢 **Neu** · Im Hafen wird direkt im Hafenbecken gewürfelt
+
+- `v1.71.73` · 2027-01-02 · Wolkenkurbel: 🟡 **Überarbeitung** · Auf der Sternenfähre ist der Ballon zu sehen, Karten und Würfel haben ein eigenes Beiboot mit mehr Platz zum Würfeln
+
+- `v1.71.72` · 2027-01-02 · Alle: 🔴 **Fix** · Würfel werfen viel weniger Teile und Staub, in der Hand bleiben sie ruhig, und im Würfelmenü gleitet ein Würfel sauber in den nächsten
+
+
+- `v1.71.71` · 2027-01-02 · Wolkenkurbel: 🟢 **Neu** · zweite Karte Sternenfähre, ein Luftschiff mit vier Decks. Der Host wählt die Karte in der Lobby
+
+
+- `v1.71.70` · 2027-01-01 · Alle: 🟡 **Überarbeitung** · Der Lebkuchen-Würfel hat wieder bunte Zuckerlinsen
+
+- `v1.71.69` · 2027-01-01 · Alle: 🟡 **Überarbeitung** · Neun Würfel neu gestaltet: echte Oberflächen, und beim Wurf bricht ab, woraus sie sind (Krümel, Scherben, Knöpfe, Zahnräder)
+
+
+- `v1.71.68` · 2026-12-31 · Alle: 🟢 **Neu** · Fünf neue Würfel im Profil: Lebkuchen, Knopfstoff, Frosteis, Goldriss und Uhrwerk, jeder mit eigenem Effekt beim Werfen
+
+
+- `v1.71.67` · 2026-12-31 · Alle: 🟡 **Überarbeitung** · Neues Vorschaubild beim Teilen des Links, mit echten Bildern aus fünf Spielen
+
+
+- `v1.71.66` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Bachlauf: Das Kleeblatt flimmert in der Mitte nicht mehr
+
+- `v1.71.65` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Hasen kommen frei vor der Treppe aus dem Loch und stecken nicht mehr in den Stufen
+
+
+- `v1.71.64` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Bachlauf: Seerosen klappen weg und wieder hoch wie die Holzdeckel
+
+- `v1.71.63` · 2026-12-31 · Hoppelstumpf: 🟢 **Neu** · Erst den Hasen antippen, dann das Zielfeld – so siehst du vorher, wo er landet; die ganze Hasenkarte ist anklickbar
+
+- `v1.71.62` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Jeder Hase schlüpft am Start in ein Loch und kommt direkt vor der Treppe wieder heraus
+
+
+# 🚀 `v1.71.61` · 2026-12-31 · Alle: Hasen, Fenster und Würfelwurf
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+---
+
+![Alle](docs/patch/alle.svg)
+
+- 🟢 **Neu** · Alle Spiele öffnen sich fast sofort, durch ein Fenster in der Form des Spiels
+- 🟢 **Neu** · Ein Einladungslink öffnet sich im Tab, der schon offen ist
+- 🟢 **Neu** · Lautstärke gilt für alle Spiele zusammen; Musik, Effekte und Umgebung lassen sich einzeln ausschalten
+- 🟢 **Neu** · Würfel ausprobieren: Im Profil wirfst du jeden Würfel mit seinem Effekt
+- 🔴 **Fix** · Die Leertaste würfelt überall, wo gewürfelt wird
+- 🔴 **Fix** · Größeres Profilbild oben rechts, und das ✕ sitzt bei Bots ganz rechts
+
+---
+
+![Hoppelstumpf](docs/patch/hoppelstumpf.svg)
+
+- 🟢 **Neu** · Sechs Hasen mit eigener Fähigkeit: Vor jeder Partie wählst du vier für dein Team
+- 🟢 **Neu** · Sechs neue Karten und ein neues Regelbuch mit Bildern
+- 🟡 **Überarbeitung** · Der Bachlauf ist eine neue Karte mit Mühle, Steinen und Seerosen über einem Strudel
+- 🟡 **Überarbeitung** · Jedes Team wartet in seiner Ecke, die Karten liegen rechts in einer Holzschale
+- 🟡 **Überarbeitung** · Fallen bleiben geheim, bis jemand hineintappt
+- 🔴 **Fix** · Ruhiges Wasser, und die Hasen halten Karotte, Schaufel und Hut richtig
+
+---
+
+![Zinnenwacht](docs/patch/zinnenwacht.svg)
+
+- 🟢 **Neu** · Vor der Partie wird gewürfelt, wer beginnt, und dein Würfel fliegt über den ganzen Tisch
+- 🟢 **Neu** · Namensschilder mit Wappen leuchten, wenn jemand dran ist
+- 🟡 **Überarbeitung** · Siegerpodest mit vier Türmen, Fahnen und Feuerwerk
+
+---
+
+![Orakel](docs/patch/orakel.svg)
+
+- 🟢 **Neu** · Neues Bild im Hauptmenü, und jede Kerze in der Lobby wird angezündet, wenn jemand kommt
+- 🟡 **Überarbeitung** · Karten werden sichtbar gemischt und einzeln vom Stapel ausgeteilt
+
+---
+
+![Krone](docs/patch/krone.svg)
+
+- 🟢 **Neu** · Neues Ziel in der Lobby: Eroberung, das letzte Haus mit Land gewinnt
+- 🟡 **Überarbeitung** · Wer ein Land einnimmt, zieht dort seine Flagge hoch; Wellen und Schiffe sind schöner
+- 🔴 **Fix** · Die Lobby öffnet sich etwa dreimal so schnell
+
+---
+
+![Wolkenkurbel](docs/patch/wolkenkurbel.svg)
+
+- 🟡 **Überarbeitung** · Karten kommen wirklich vom Stapel, und was du nicht spielen kannst, ist ausgegraut
+- 🔴 **Fix** · Nach Rückwärtsgang und Goldballon wird nicht mehr gewürfelt
+
+---
+
+![Stadtgold](docs/patch/stadtgold.svg)
+
+- 🟢 **Neu** · Dein Avatar steht in der Lobby direkt am Namen
+- 🔴 **Fix** · Die Lobby hängt nicht mehr beim Laden
+
+
+- `v1.71.60` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Der Tisch ist breiter, die Karten liegen rechts in einer Holzschale
+
+
+- `v1.71.59` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Kartenstapel und Ablage liegen zusammen auf einem Holzsteg rechts am Tisch
+
+- `v1.71.58` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Jedes Team wartet in seiner eigenen Ecke des Tisches, auf allen drei Karten gut zu sehen
+
+
+- `v1.71.57` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Größere Spielerleiste mit größeren Namen und Hasen, Tonregler im Holz-Look
+
+- `v1.71.56` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Auf dem Siegerpodium bleiben die Hasen nach dem Tanz in Bewegung
+
+- `v1.71.55` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Die Ohren des Fallenstellers kippen nicht mehr durch Hut und Gesicht
+
+- `v1.71.54` · 2026-12-31 · Hoppelstumpf: 🔴 **Fix** · Bachlauf: Das Wasser fließt ruhig, auch nach langer Spielzeit, und der Glücksklee dreht sich ohne Ruckeln
+
+- `v1.71.53` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Bachlauf: Seerosenblätter liegen auf dem Wasser und werden vom Strudel hinuntergezogen; keine Blüten mehr auf dem Bach und am Glücksklee
+
+- `v1.71.52` · 2026-12-31 · Hoppelstumpf: 🟡 **Überarbeitung** · Der Fallensteller legt seine Falle ganz heimlich: Die anderen erfahren erst davon, wenn jemand hineintappt. Sie wirft 3 Felder zurück, aber nie mehr bis auf die Wiese
+
+
+- `v1.71.51` · 2026-12-30 · Alle: 🔴 **Fix** · Das Profilbild oben rechts ist größer
+
+- `v1.71.50` · 2026-12-30 · Wolkenkurbel: 🔴 **Fix** · Nach Rückwärtsgang und Goldballon wird nicht mehr gewürfelt
+
+- `v1.71.49` · 2026-12-30 · Zinnenwacht: 🔴 **Fix** · Der Würfel bleibt liegen, wo er landet
+
+- `v1.71.48` · 2026-12-30 · Zinnenwacht: 🟢 **Neu** · Jeder hat ein Namensschild mit Wappen am Tisch, das leuchtet, wenn er dran ist
+
+- `v1.71.47` · 2026-12-30 · Hoppelstumpf: 🟡 **Überarbeitung** · Der Bachlauf ist eine neue Karte: ein Bach fließt in Stufen um den Hügel, mit Mühle, Steinen und Seerosen, die sich über einem Strudel öffnen
+
+
+- `v1.71.46` · 2026-12-30 · Hoppelstumpf: 🟢 **Neu** · Zwei neue Hasen: Fallensteller und Eicheldreher. Vor jeder Partie wählst du dein Team aus vier von sechs Hasen.
+
+
+- `v1.71.45` · 2026-12-30 · Alle: 🔴 **Fix** · Das Licht im Willkommensgeschenk leuchtet warm aus der Kiste und läuft nach oben weich aus
+
+- `v1.71.44` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Dicke hält die Faust mit der Karotte nah am Bauch
+
+
+- `v1.71.43` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Dicke hält seine Karotte in der Faust, der Buddler trägt einen richtigen Gurt mit Schnalle
+
+
+- `v1.71.42` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Gurt vom Buddler liegt am Körper an, der Dicke hält seine Karotte in den Pfoten
+
+- `v1.71.41` · 2026-12-30 · Orakel: 🔴 **Fix** · Größeres Namensschild mit größerem ✕ in der Lobby
+
+- `v1.71.40` · 2026-12-30 · Alle: 🔴 **Fix** · Das ✕ zum Entfernen sitzt bei Bots in jeder Lobby ganz rechts
+
+
+- `v1.71.39` · 2026-12-30 · Alle: 🔴 **Fix** · Der Würfel im Profil springt nicht mehr, wenn man das Ausprobieren öffnet oder schließt.
+
+- `v1.71.38` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Der Buddler trägt seine Schaufel am Gurt auf dem Rücken.
+
+- `v1.71.37` · 2026-12-30 · Hoppelstumpf: 🟢 **Neu** · Das Siegerpodium gibt es jetzt auch beim Bachlauf, und die Bilder zeigen die neuen Hasen.
+
+
+- `v1.71.36` · 2026-12-30 · Alle: 🔴 **Fix** · Die Startwürfel sind an den Ecken nicht mehr durchsichtig.
+
+- `v1.71.35` · 2026-12-30 · Hoppelstumpf: 🔴 **Fix** · Startplätze stehen frei neben der Schlucht, und Hasen hoppeln nicht mehr durcheinander durch.
+
+- `v1.71.34` · 2026-12-30 · Hoppelstumpf: 🟢 **Neu** · Vier Hasen mit eigener Fähigkeit, sechs neue Karten im Stapel und ein neues Regelbuch mit Bildern. Das Podium zeigt den Hasen, der es geschafft hat.
+
+
 - `v1.71.33` · 2026-12-30 · Orakel: 🟢 **Neu** · Grüner Online-Punkt in der Lobby, und das ✕ zum Entfernen sitzt jetzt im Namensschild
 
 

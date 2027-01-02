@@ -143,7 +143,7 @@ export function SeLobby({ room, seats, level, onLevel, playerId, isHost, hostTab
                       </div>
                       {!s.isBot && <SeatDot on={s.connected} className="top-[6px] right-[6px] [--dot-w:1.5px] [--dot-rim:#a5f58c] [--dot-bg:#3fae34] [--dot-lip:0_0_8px_#5fe04a88]" />}
                       {isHost && s.id !== playerId && (
-                        <button className="absolute top-1/2 -mt-[14px] right-[36px] grid place-items-center size-[28px] [&>svg]:size-[11px] p-0 rounded-full cursor-pointer [border:1.5px_solid_rgba(70,150,255,0.8)] [background:rgba(70,170,255,0.12)] [color:#e3f2ff] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),background-color_150ms] hover:scale-[1.18] hover:[background:rgba(233,96,79,0.6)] active:scale-90" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
+                        <button className={`absolute top-1/2 -mt-[14px] ${s.isBot ? 'right-[16px]' : 'right-[36px]'} grid place-items-center size-[28px] [&>svg]:size-[11px] p-0 rounded-full cursor-pointer [border:1.5px_solid_rgba(70,150,255,0.8)] [background:rgba(70,170,255,0.12)] [color:#e3f2ff] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),background-color_150ms] hover:scale-[1.18] hover:[background:rgba(233,96,79,0.6)] active:scale-90`} onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
                           <XIcon />
                         </button>
                       )}

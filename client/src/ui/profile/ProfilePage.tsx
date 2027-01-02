@@ -9,7 +9,7 @@ import { buy as buyItem, cleanName, deleteAccount, saveLook, saveProfileName, si
 import { saveName } from '../../net/session';
 import { Coin } from '../Coin';
 import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY } from './avatars';
-import { DICE, DICE_GAMES, diceFile, GIFT, warmPictures } from './dice';
+import { DICE, DICE_GAMES, DICE_SHOWN, diceFile, GIFT, warmPictures } from './dice';
 import { OPEN_GIFT } from './Gift';
 import { Unlock, UnlockReady } from './Unlock';
 import { playCue, prepareCue } from '../../audio/cue';
@@ -170,7 +170,8 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   }, [onClose, menu, unlocked]);
   // on a narrow screen the stage may be above the drawer: bring the looked-at thing into view
   useEffect(() => {
-    if (peek) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // only where the figure is above the list; beside it the whole page would jump
+    if (peek && innerWidth <= 760) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [peek]);
 
   function rename() {
@@ -480,7 +481,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                       {onDice && (
                         <>
                           <div className="grid grid-cols-4 gap-[8px]">
-                            {DICE.map((d, i) => (
+                            {DICE_SHOWN.map((i) => [DICE[i]!, i] as const).map(([d, i]) => (
                               <button
                                 key={d.name}
                                 type="button"
@@ -495,7 +496,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                                 {lockedDice(i) && i !== GIFT && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[d.rarity].color }} />}
                               </button>
                             ))}
-                            {Array.from({ length: 8 - DICE.length }, (_, i) => (
+                            {Array.from({ length: -DICE.length & 3 }, (_, i) => (
                               <span key={i} className={EMPTY} />
                             ))}
                           </div>

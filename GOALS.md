@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="71 done, 18 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="83 done, 18 open"></p>
 
 <p align="center"><a href="DONE.md"><img src="docs/pages/way-done.svg" width="300" alt="Done and learned"></a> &nbsp; <a href="PATCHNOTES.md"><img src="docs/pages/way-patches.svg" width="300" alt="Patch notes"></a></p>
 
@@ -65,27 +65,28 @@
 
 <table>
 <tr>
-<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Island settlers like Catan</b><br><sub>own world, own resources, own name</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Table football</b><br><sub>1 against 1 or 2 against 2; needs physics, the host decides the ball</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Minigolf</b><br><sub>maybe: own courses; needs physics</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Hidden armies like Stratego</b><br><sub>our own version: own world, own figures, own name; 2 players, 10 × 10 fields with two lakes, 40 figures each, set up in secret on your four rows; the higher rank wins, scouts run far, the spy beats only the highest rank and only when attacking, miners clear bombs; whoever takes the flag wins</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Island settlers like Catan</b><br><sub>own world, own resources, own name</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Table football</b><br><sub>1 against 1 or 2 against 2; needs physics, the host decides the ball</sub></td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Bluffing bar like Liar's Bar</b><br><sub>own tavern, characters and name</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Who is it? like Guess Who</b><br><sub>German streamers, European kings, internet personalities; living people only with their OK</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Reise nach Jerusalem</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Minigolf</b><br><sub>maybe: own courses; needs physics</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Bluffing bar like Liar's Bar</b><br><sub>own tavern, characters and name</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Who is it? like Guess Who</b><br><sub>German streamers, European kings, internet personalities; living people only with their OK</sub></td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Das Spiel des Lebens</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>3D chess</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Exploding Kittens</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Reise nach Jerusalem</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Das Spiel des Lebens</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>3D chess</b></td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Lambs and Tigers</b><br><sub>board game</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Cards in rising order without a word, like The Mind</b><br><sub>maybe; own name and world</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Name the animal or the colour, fast, like Dodelido</b><br><sub>maybe; own animals and name</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Exploding Kittens</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Lambs and Tigers</b><br><sub>board game</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Cards in rising order without a word, like The Mind</b><br><sub>maybe; own name and world</sub></td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Quick Stop</b><br><sub>maybe; own name and world</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Volleyball in first person</b><br><sub>needs physics: Rapier, already used for the dice; the host must decide the ball so everyone sees the same</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Name the animal or the colour, fast, like Dodelido</b><br><sub>maybe; own animals and name</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Quick Stop</b><br><sub>maybe; own name and world</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Volleyball in first person</b><br><sub>needs physics: Rapier, already used for the dice; the host must decide the ball so everyone sees the same</sub></td>
 </tr>
 </table>

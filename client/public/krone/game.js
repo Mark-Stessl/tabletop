@@ -701,6 +701,7 @@ window.boot = async function (T, K, offline = false) {
       (scene.flat ? '' : choice([['Tisch', 'Tisch'], ['Karte', 'Karte'], ['Halle', 'Meer']], view) + choice([['day', 'Tag'], ['night', 'Nacht']], night ? 'night' : 'day')) +
       toggle('army', 'Alle Truppenzahlen', $('labels').classList.contains('all')) +
       toggle('fast', 'Kurze Kämpfe', quick) +
+      toggle('full', 'Vollbild', parent.document.fullscreenElement) +
       (scene.flat ? '' : toggle('eco', 'Sparmodus', scene.economy)) +
       '</section><section><h3>Nachschlagen</h3><div class="links"><button data-do="guide">' + pic('i-w3') + 'Würfel</button><button data-do="log">' + pic('i-marsch') + 'Chronik</button>' +
       (scene.flat ? '' : '<button data-do="sites">' + pic('i-stadt') + 'Orte</button>') +
@@ -1292,6 +1293,7 @@ window.boot = async function (T, K, offline = false) {
         fly.style.cssText = '--delay:' + k * 130 + 'ms;--from:' + (k % 2 ? 60 : -60) + 'px;--spin:' + (k % 2 ? 1 : -1);
         fly.innerHTML = '<span class="cube">' + Array.from({ length: 6 }, (_, j) => pips[(roll[i] - 1 + j) % 6].replace('class="die"', 'class="die dskin" data-v="' + (((roll[i] - 1 + j) % 6) + 1) + '"' + (skin ? ' data-skin="' + skin + '"' : ''))).join('') + '</span>';
         slot.append(fly);
+        parent.solidDie?.(fly.firstChild, skin, roll[i]);
         at(k * 130, () => dieSound(inIt.length));
         at(k * 130 + 1000, () => parent.dieBurst?.(slot, skin));
       });
@@ -1861,6 +1863,11 @@ window.boot = async function (T, K, offline = false) {
       if (plan !== +v[6]) play('tactic' + v[6]);
       plan = +v[6];
       return deck();
+    }
+    if (v === 'full') {
+      const d = parent.document;
+      (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).then(paintMenu, () => {});
+      return;
     }
     if (v === 'fast') {
       quick = !quick;

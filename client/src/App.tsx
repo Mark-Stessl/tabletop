@@ -369,7 +369,7 @@ export function App() {
           <KrScreen key={'krone' + visit} room={r.kr ? r.room : null} seats={r.kr?.seats ?? []} game={r.kr?.game ?? null} lands={r.kr?.lands ?? krone.classic} conquest={!!r.kr?.conquest} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLands={r.krLands} onMode={r.krMode} onAction={r.krAction} onFaction={r.krFaction} onPace={r.krPace} onLeave={leave} />
         )}
         {(screen === 'wolkenkurbel' || (screen === 'landing' && early === 'wolkenkurbel')) && (
-          <WkScreen key={'wolkenkurbel' + visit} room={r.wk ? r.room : null} seats={r.wk?.seats ?? []} game={r.wk?.game ?? null} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onFigure={r.wkFigure} onAction={r.wkAction} onLeave={leave} />
+          <WkScreen key={'wolkenkurbel' + visit} room={r.wk ? r.room : null} seats={r.wk?.seats ?? []} game={r.wk?.game ?? null} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onFigure={r.wkFigure} ship={!!r.wk?.ship} onMap={r.wkMap} onAction={r.wkAction} onLeave={leave} />
         )}
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
@@ -405,6 +405,8 @@ export function App() {
           {screen === 'game' && r.room && r.state && (
             <motion.div key="game" className="screen screen--game" {...screenMotion}>
               <Game
+                // a new match is a new table
+                key={r.room.match}
                 room={r.room}
                 state={r.state}
                 events={r.events}
@@ -414,6 +416,7 @@ export function App() {
                 hostTab={r.hostTab}
                 onRoll={r.roll}
                 onMove={r.move}
+                onAgain={r.isHost ? r.start : undefined}
                 onLeave={leave}
               />
             </motion.div>
@@ -440,6 +443,7 @@ export function App() {
           {screen === 'sgGame' && r.room && r.sg?.game && (
             <motion.div key="sg-game" className="screen screen--game" {...screenMotion}>
               <SgGame
+                key={r.room.match}
                 room={r.room}
                 sg={{ ...r.sg, game: r.sg.game }}
                 sgError={r.sgError}
@@ -447,6 +451,7 @@ export function App() {
                 isHost={r.isHost}
                 hostTab={r.hostTab}
                 onAction={r.sgAction}
+                onAgain={r.start}
                 onLeave={leave}
               />
             </motion.div>

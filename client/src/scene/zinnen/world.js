@@ -442,6 +442,33 @@ function fence(scene){
   cyl(g,0x992d21,0,.078,0,.443,.156)
   return batch(g)
 }
+// A stone name plate leans in front of every court; the one whose turn it is shines.
+function namePlates(parent){
+  return courts.map((x,h)=>{
+    const g=group(parent,x,.27,7.42);g.rotation.x=-.84;g.visible=false
+    mesh(g,new RoundedBoxGeometry(4.1,.8,.15,2,.06),0x8a929a,0,0,-.02)
+    const rim=mesh(g,new RoundedBoxGeometry(4.24,.94,.1,2,.05),new T.MeshBasicMaterial({color:0xffd75e}),0,0,-.04)
+    rim.castShadow=false
+    const cv=document.createElement('canvas');cv.width=1024;cv.height=180
+    const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+    mesh(g,new T.PlaneGeometry(3.98,.7),new T.MeshBasicMaterial({map}),0,0,.058).castShadow=false
+    let told
+    return (name,on)=>{
+      g.visible=!!name;rim.visible=!!on
+      if(!name||told===name+on)return
+      told=name+on
+      const p=cv.getContext('2d'),fill=p.createLinearGradient(0,0,0,180)
+      fill.addColorStop(0,on?'#f4f6f7':'#454c53');fill.addColorStop(1,on?'#b3b9bf':'#2c3135')
+      p.fillStyle=fill;p.fillRect(0,0,1024,180)
+      p.save();p.translate(26,8);p.scale(.53,.53);paintShield(p,h);p.restore()
+      let size=104
+      do p.font=`900 ${size}px Georgia,serif`;while(p.measureText(name).width>800&&(size-=4)>40)
+      p.fillStyle=on?'#15181a':'#f4ecd6';p.textAlign='center';p.textBaseline='middle'
+      p.fillText(name,582,94,810)
+      map.needsUpdate=true
+    }
+  })
+}
 export function world(canvas,onPick,cue,onThrow){
   const renderer=new T.WebGLRenderer({canvas,antialias:true})
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -456,6 +483,7 @@ export function world(canvas,onPick,cue,onThrow){
   const sky=new T.HemisphereLight(0xfff9ee,0xc2bccb,1.71)
   scene.add(sun,sky)
   const land=group(scene),{room,tick}=landscape(land)
+  const plates=namePlates(land)
   const tiles=nodes.map(({x,z},i)=>{
     const y=z===0?.077:0
     const base=group(scene,x,y,z)
@@ -478,6 +506,7 @@ export function world(canvas,onPick,cue,onThrow){
   const draw=()=>renderer.render(scene,camera)
   // the whole table is there to throw the die on
   const die=tableDie(renderer,scene,ortho,-.844,land,()=>[...men.flat(),...blocks],onThrow)
+  const names=list=>{plates.forEach((put,h)=>{const p=list.find(q=>q.house===h);put(p?.name,p?.on)});draw()}
   let zoom=1,angle=0,tilt=.933,pan=new T.Vector3(),targets=[]
   let last=0,frame,dist=30,resting=false
   let before=0
@@ -758,7 +787,7 @@ export function world(canvas,onPick,cue,onThrow){
     attacker.rotation.set(0,heading,0);other.rotation.set(0,0,0)
     if(barrier)other.visible=false
   }
-  return {destroy(){cancelAnimationFrame(frame);removeEventListener('resize',resize);canvas.onwheel=canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;die.dispose();renderer.dispose()},die,sync,magnify,setPan(v){panMode=v;if(v&&camera===perspective)view(false)},home:()=>view(false),rest(on){resting=on},stube:()=>view(true),
+  return {destroy(){cancelAnimationFrame(frame);removeEventListener('resize',resize);canvas.onwheel=canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;die.dispose();renderer.dispose()},die,sync,names,magnify,setPan(v){panMode=v;if(v&&camera===perspective)view(false)},home:()=>view(false),rest(on){resting=on},stube:()=>view(true),
     async place(k){
       const o=blocks.find(b=>!b.visible),end=target(k)
       o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0)

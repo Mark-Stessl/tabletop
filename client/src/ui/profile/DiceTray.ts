@@ -6,7 +6,6 @@ import { play } from '../../audio/sound';
 import { DieCoat, roomOf } from '../../scene/dice/coat';
 import { loadPhysics } from '../../scene/dice/physics';
 import { topLocalAxis } from '../../scene/dice/steer';
-import { warmSparks } from '../../scene/dice/sparks';
 import { DICE } from './dice';
 
 /** inside of the tray: half its width and depth, and its cut corners */
@@ -107,27 +106,35 @@ export async function buildTray(gl: THREE.WebGLRenderer, cv: HTMLCanvasElement, 
   cover.castShadow = cover.receiveShadow = false;
   cover.renderOrder = -1;
 
+  /** floor, lid and the eight walls */
+  const walls = (world: RAPIER_NS.World, grip: number, spring: number) => {
+    const solid = (d: RAPIER_NS.ColliderDesc, friction: number, bounce: number) => world.createCollider(d.setFriction(friction).setRestitution(bounce));
+    solid(R.ColliderDesc.cuboid(20, 1, 20).setTranslation(0, -1, 0), grip, spring);
+    solid(R.ColliderDesc.cuboid(20, 1, 20).setTranslation(0, 8, 0), 0.2, 0.2);
+    outline(0).forEach(([x, z], i, all) => {
+      const [x2, z2] = all[(i + 1) % all.length]!;
+      const a = Math.atan2(z2 - z, x2 - x), out = 0.5;
+      solid(
+        R.ColliderDesc.cuboid(Math.hypot(x2 - x, z2 - z) / 2 + 0.6, 5, out)
+          .setTranslation((x + x2) / 2 + Math.sin(a) * out, 4, (z + z2) / 2 - Math.cos(a) * out)
+          .setRotation({ x: 0, y: Math.sin(-a / 2), z: 0, w: Math.cos(-a / 2) }),
+        0.15, spring + 0.15,
+      );
+    });
+  };
   const world = new R.World({ x: 0, y: -G, z: 0 });
   world.timestep = STEP;
-  const solid = (d: RAPIER_NS.ColliderDesc, friction: number, bounce: number) => world.createCollider(d.setFriction(friction).setRestitution(bounce));
-  solid(R.ColliderDesc.cuboid(20, 1, 20).setTranslation(0, -1, 0), 0.6, 0.3);
-  solid(R.ColliderDesc.cuboid(20, 1, 20).setTranslation(0, 8, 0), 0.2, 0.2);
-  outline(0).forEach(([x, z], i, all) => {
-    const [x2, z2] = all[(i + 1) % all.length]!;
-    const a = Math.atan2(z2 - z, x2 - x), out = 0.5;
-    solid(
-      R.ColliderDesc.cuboid(Math.hypot(x2 - x, z2 - z) / 2 + 0.6, 5, out)
-        .setTranslation((x + x2) / 2 + Math.sin(a) * out, 4, (z + z2) / 2 - Math.cos(a) * out)
-        .setRotation({ x: 0, y: Math.sin(-a / 2), z: 0, w: Math.cos(-a / 2) }),
-      0.15, 0.45,
-    );
-  });
+  walls(world, 0.6, 0.3);
   const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(0, 0.5, 0).setLinearDamping(0.08).setAngularDamping(0.35).setCcdEnabled(true).setCanSleep(false));
   world.createCollider(R.ColliderDesc.roundCuboid(0.41, 0.41, 0.41, 0.09).setDensity(1.2).setFriction(0.5).setRestitution(0.36), body);
 
   const die = new THREE.Group(), own = plain();
-  const coat = new DieCoat(gl, 1, 0.15, { scene, camera }, true, true);
+  const coat = new DieCoat(gl, 1, 0.15, { scene, camera, walls: (w) => walls(w, 0.9, 0.22) }, true, 1);
   die.add(own, coat.group);
+  own.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+    if (m) m.clippingPlanes = [coat.skirt];
+  });
   scene.add(die);
 
   const p0 = new THREE.Vector3(0, 0.5, 0), p1 = p0.clone(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
@@ -251,8 +258,10 @@ export async function buildTray(gl: THREE.WebGLRenderer, cv: HTMLCanvasElement, 
     last = now;
     if (hold) carry(dt, hold.to);
     else simulate(dt);
+    coat.held = !!hold;
     coat.tick(dt);
     own.visible = coat.cover < 1;
+    own.scale.setScalar(coat.under);
     look();
     gl.render(scene, camera);
   };
@@ -266,7 +275,6 @@ export async function buildTray(gl: THREE.WebGLRenderer, cv: HTMLCanvasElement, 
   void (async () => {
     for (let id = 1; id < DICE.length; id++) {
       await new Promise((r) => setTimeout(r, 60));
-      warmSparks(gl, id);
       await coat.prepare(id).catch(() => undefined);
     }
   })();

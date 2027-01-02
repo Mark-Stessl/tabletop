@@ -67,6 +67,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 Games that already exist elsewhere get our own name, art and world; rules may stay close, names and pictures may not.
 
+- [ ] Hidden armies like Stratego (our own version: own world, own figures, own name; 2 players, 10 × 10 fields with two lakes, 40 figures each, set up in secret on your four rows; the higher rank wins, scouts run far, the spy beats only the highest rank and only when attacking, miners clear bombs; whoever takes the flag wins)
 - [ ] Island settlers like Catan (own world, own resources, own name)
 - [ ] Table football (1 against 1 or 2 against 2; needs physics, the host decides the ball)
 - [ ] Minigolf (maybe: own courses; needs physics)

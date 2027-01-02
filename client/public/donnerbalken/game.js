@@ -723,6 +723,7 @@ function dice23(list,winner){
  d.querySelectorAll('.die23>span>span').forEach((cube,i)=>{
   const [x,y]=REST23[list[i].v-1],end='translateY(0px) rotateX('+x+'deg) rotateY('+y+'deg) rotateZ(0deg)'
   cube.style.transform=end
+  parent.solidDie?.(cube,list[i].skin,list[i].v)
   if(!still)cube.animate([{transform:'translateY(-90px) rotateX('+(x-720)+'deg) rotateY('+(y-540)+'deg) rotateZ(200deg)'},{transform:end}],{duration:1500,delay:i*110,easing:'cubic-bezier(.2,.75,.25,1)',fill:'backwards'})
   setTimeout(()=>{fx('tap',.5);parent.dieBurst?.(cube.closest('.die23'),list[i].skin)},still?0:1150+i*110)
  })
@@ -950,11 +951,17 @@ function leaveStep18(){
 function gone18(){
  music14(null);toRoom({db:'leave'})
 }
+function full18(){
+ panel18('')
+ const d=parent.document
+ ;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})
+}
 function bar18(){
  document.body.classList.add('turning18')
  document.body.insertAdjacentHTML('beforeend','<nav id="bar18" aria-label="Spielmenü">'+
   '<button class="icon18" aria-label="Ansicht" title="Ansicht" onclick="panel18(open18===\'view\'?\'\':\'view\')">'+sym18.view+'</button><i></i>'+
   '<button class="icon18" aria-label="Ton" title="Ton" onclick="panel18(open18===\'sound\'?\'\':\'sound\')"></button><i></i>'+
+  '<button class="icon18" aria-label="Vollbild" title="Vollbild" onclick="full18()">'+ico16('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5')+'</button><i></i>'+
   '<button id="leave18" onclick="leaveStep18()" onblur="disarm18()">'+sym18.door+'<span><b>Verlassen</b><b>Sicher?</b></span></button>'+
   '<div id="pop18" hidden></div></nav>')
  sync18()

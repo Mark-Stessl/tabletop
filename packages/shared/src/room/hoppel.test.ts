@@ -66,6 +66,9 @@ describe('hoppel rooms', () => {
     env.send('c1', { t: 'addBot' });
     expect(env.last('c1').seats).toHaveLength(2);
     env.send('c1', { t: 'start' });
+    expect(env.last('c1').game).toMatchObject({ phase: 'team' });
+    env.send('c1', { t: 'hpAction', action: { type: 'team', seq: 0, team: [4, 5, 0, 1] } });
+    expect(env.match().players[0]!.team).toEqual([4, 5, 0, 1]);
     let g = env.last('c1').game!;
     // the dice decide who starts: let the bot play until it is my turn
     for (let i = 0; i < 20 && env.match().players[env.match().current]!.name !== 'Mark'; i++) env.advance(20_000);
@@ -87,11 +90,46 @@ describe('hoppel rooms', () => {
     env.send('c1', { t: 'create', name: 'Mark', game: 'hoppel' });
     env.send('c2', { t: 'join', code: env.code(), name: 'Ida' });
     env.send('c1', { t: 'start' });
+    env.send('c1', { t: 'hpAction', action: { type: 'team', seq: 0, team: [4, 5, 0, 1] } });
+    env.send('c2', { t: 'hpAction', action: { type: 'team', seq: 0, team: [0, 2, 3, 5] } });
     const waiting = env.match().players[env.match().current]!.name === 'Ida' ? 'c1' : 'c2';
     env.send(waiting, { t: 'hpAction', action: { type: 'draw', seq: 0 } });
     expect(env.lastError(waiting)).toMatchObject({ code: 'NOT_YOUR_TURN' });
     env.send('c3', { t: 'join', code: env.code(), name: 'Zoe' });
     expect(env.lastError('c3')).toMatchObject({ code: 'ALREADY_STARTED' });
+  });
+
+  it('keeps the teams to their owners until all have chosen, and chooses for somebody who left', () => {
+    env = new Env();
+    env.send('c1', { t: 'create', name: 'Mark', game: 'hoppel' });
+    env.send('c2', { t: 'join', code: env.code(), name: 'Ida' });
+    env.send('c1', { t: 'start' });
+    env.send('c1', { t: 'hpAction', action: { type: 'team', seq: 0, team: [1, 1, 2, 3] } });
+    expect(env.lastError('c1')).toMatchObject({ code: 'BAD_REQUEST' });
+    env.send('c1', { t: 'hpAction', action: { type: 'team', seq: 0, team: [4, 5, 0, 1] } });
+    expect(env.last('c1').game!.players[0]!.team).toEqual([4, 5, 0, 1]);
+    expect(env.last('c2').game!.players[0]).toMatchObject({ team: [0, 1, 2, 3], picked: true });
+    env.mgr.handleDisconnect('c2');
+    expect(env.match().phase).toBe('team');
+    env.advance(200_000);
+    expect(env.match().startRolls).toBeDefined();
+    expect(new Set(env.match().players[1]!.team).size).toBe(4);
+  });
+
+  it('tells only the owner about a trap', () => {
+    env = new Env();
+    env.send('c1', { t: 'create', name: 'Mark', game: 'hoppel' });
+    env.send('c2', { t: 'join', code: env.code(), name: 'Ida' });
+    env.send('c1', { t: 'start' });
+    for (const c of ['c1', 'c2']) env.send(c, { t: 'hpAction', action: { type: 'team', seq: 0, team: [4, 5, 0, 1] } });
+    const m = env.match();
+    const [mine, other] = m.current === 0 ? ['c1', 'c2'] : ['c2', 'c1'];
+    m.players[m.current]!.rabbits[0] = 7;
+    env.send(mine!, { t: 'hpAction', action: { type: 'trap', seq: m.seq, space: 8 } });
+    expect(env.last(mine!).game!.traps).toHaveLength(1);
+    expect(env.last(mine!).events[0]).toMatchObject({ type: 'trapSet', space: 8 });
+    expect(env.last(other!).game!).toMatchObject({ traps: [] });
+    expect(env.last(other!).events).toEqual([]);
   });
 
   it('survives an export / import round trip', () => {

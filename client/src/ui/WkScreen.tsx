@@ -18,15 +18,21 @@ interface Props {
   onRemove(id: string): void;
   onStart(): void;
   onFigure(f: number): void;
+  /** the airship is the map instead of the islands */
+  ship: boolean;
+  onMap(ship: boolean): void;
   onAction(a: wolkenkurbel.Action): void;
   onLeave(): void;
 }
 
-type WkWindow = Window & { boot?: (three: unknown, rules: unknown, coat: unknown) => void };
+type WkWindow = Window & { boot?: (three: unknown, rules: unknown, coat: unknown, loader: () => Promise<unknown>) => void };
+
+/** the airship's escorts come as a model; its loader is only fetched once somebody picks that map */
+const loader = () => import('three/examples/jsm/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader());
 
 /** Lobby, match and winners all live in one page of their own (client/public/wolkenkurbel); this hands it the room. */
 export function WkScreen(p: Props) {
-  const { room, seats, game, myId, host } = p;
+  const { room, seats, game, myId, host, ship } = p;
   const page = useRef<HTMLIFrameElement>(null);
   const [booted, setBooted] = useState(false);
   const [ready, setReady] = useState(false);
@@ -60,6 +66,8 @@ export function WkScreen(p: Props) {
           return setVolume(data.channel, data.value);
         case 'off':
           return setOff(data.channel, data.off);
+        case 'map':
+          return v.onMap(!!data);
         case 'leave':
           return v.onLeave();
         case 'drawn':
@@ -74,8 +82,8 @@ export function WkScreen(p: Props) {
     return () => window.removeEventListener('message', handle);
   }, []);
   useEffect(() => {
-    if (booted && room) page.current?.contentWindow?.postMessage({ wk: 'sync', seats, game, match: room.match, myId, host, hostId: room.hostId, code: room.code, dice: diceOf(room.looks), earned, muted, volume, off }, location.origin);
-  }, [booted, room, seats, game, myId, host, earned, muted, volume, off]);
+    if (booted && room) page.current?.contentWindow?.postMessage({ wk: 'sync', seats, game, match: room.match, myId, host, hostId: room.hostId, code: room.code, ship, dice: diceOf(room.looks), earned, muted, volume, off }, location.origin);
+  }, [booted, room, seats, game, myId, host, ship, earned, muted, volume, off]);
   return (
     <>
       <iframe
@@ -88,7 +96,7 @@ export function WkScreen(p: Props) {
           const win = e.currentTarget.contentWindow as WkWindow | null;
           // building the islands stops the page, so the loading screen fades in first
           const [three, { DieCoat }] = await Promise.all([import('three'), import('../scene/dice/coat'), new Promise((r) => setTimeout(r, veiled || !room ? 0 : 340))]);
-          if (win && win === page.current?.contentWindow) win.boot?.(three, wolkenkurbel, DieCoat);
+          if (win && win === page.current?.contentWindow) win.boot?.(three, wolkenkurbel, DieCoat, loader);
         }}
       />
       <GameLoading game="wolkenkurbel" show={!!room && !ready} />

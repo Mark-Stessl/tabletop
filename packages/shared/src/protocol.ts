@@ -193,6 +193,8 @@ export type ClientMessage =
   | { t: 'wkAction'; action: WK.Action }
   /** lobby only: pick one of the six figures; a bot's is swapped */
   | { t: 'wkFigure'; f: number }
+  /** the airship instead of the islands (looks only) */
+  | { t: 'wkMap'; ship: boolean } // host only, lobby only
   /** current player only: the ghost hand the others see; hand cards are never named */
   | { t: 'dbPoint'; on: DbPoint | null; click?: boolean }
   | { t: 'orAction'; action: OR.Action }
@@ -245,7 +247,7 @@ export type ServerMessage =
   | { t: 'krState'; room: RoomInfo; seats: FbSeat[]; game: KR.View | null; /** the map of the next match */ lands: KR.Terrain[]; /** the next match is a conquest */ conquest: boolean }
   | { t: 'dbState'; room: RoomInfo; seats: FbSeat[]; game: DB.View | null }
   /** Wolkenkurbel: full snapshot for this player (own hand only). `game` is null in the lobby. */
-  | { t: 'wkState'; room: RoomInfo; seats: FbSeat[]; game: WK.View | null }
+  | { t: 'wkState'; room: RoomInfo; seats: FbSeat[]; game: WK.View | null; /** the map: the airship instead of the islands */ ship: boolean }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }

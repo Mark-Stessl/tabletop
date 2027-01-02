@@ -16,6 +16,9 @@ export function StartDie({ player, value, round, late, ms, size, drop = 150, cla
   const [x, y] = LIE[value - 1]!;
   const rest = `translateY(0px) rotateX(${x}deg) rotateY(${y}deg) rotateZ(0deg)`;
   useEffect(() => {
+    if (skin) void import('./profile/solidDie').then((m) => m.solidDie(cube.current, skin, value));
+  }, [skin, value]);
+  useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const a = cube.current!.animate([{ transform: `translateY(${-drop}px) rotateX(${x - 720}deg) rotateY(${y - 540}deg) rotateZ(160deg)` }, { transform: rest }], {
       duration: ms,

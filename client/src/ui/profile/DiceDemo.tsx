@@ -1,7 +1,7 @@
 // "Ausprobieren": a window with a tray where every die can be thrown and shows what flies off it, owned or not.
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { DICE, diceFile } from './dice';
+import { DICE, DICE_SHOWN, diceFile } from './dice';
 import { prepareTable } from './DiceStage';
 import type { Tray } from './DiceTray';
 
@@ -71,15 +71,15 @@ export default function DiceDemo({ skin, onClose }: { skin: number; onClose: () 
         <header className="flex items-center justify-between p-[14px_14px_0_22px]">
           <h2 className="![margin:0] !text-[20px] ![color:#f4ead0] [font-family:Georgia,serif]">{DICE[id]!.name}</h2>
           <button type="button" aria-label="Schließen" onClick={onClose} className="grid size-[40px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffffff14] p-0 text-[#f4ead0] [transition:background-color_0.16s,scale_0.16s] hover:bg-[#ffffff2b] active:[scale:0.94]">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" className="block" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
         </header>
         <div ref={host} className={`aspect-[1.62] w-full select-none [transition:opacity_0.25s_ease-out] ${there ? 'opacity-100' : 'opacity-0'}`} />
         <footer className="flex flex-wrap items-center justify-between gap-[14px] p-[0_18px_20px]">
-          <div className="flex gap-[8px]">
-            {DICE.map((d, i) => (
+          <div className="flex flex-1 flex-wrap gap-[7px]">
+            {DICE_SHOWN.map((i) => [DICE[i]!, i] as const).map(([d, i]) => (
               <button
                 key={d.name}
                 type="button"
@@ -87,7 +87,7 @@ export default function DiceDemo({ skin, onClose }: { skin: number; onClose: () 
                 aria-label={d.name}
                 aria-pressed={id === i}
                 onClick={() => pick(i)}
-                className="grid size-[58px] cursor-pointer place-items-center rounded-[13px] p-0 [border:2px_solid_#0006] [background:#2c2013] [box-shadow:inset_0_3px_10px_#0009] [transition:border-color_0.16s,translate_0.16s,scale_0.16s] hover:[border-color:#ffffff66] hover:[translate:0_-2px] active:[scale:0.95] aria-pressed:[border-color:#ffd23a]"
+                className="grid size-[50px] cursor-pointer place-items-center rounded-[13px] p-0 [border:2px_solid_#0006] [background:#2c2013] [box-shadow:inset_0_3px_10px_#0009] [transition:border-color_0.16s,translate_0.16s,scale_0.16s] hover:[border-color:#ffffff66] hover:[translate:0_-2px] active:[scale:0.95] aria-pressed:[border-color:#ffd23a]"
               >
                 <img src={diceFile(i, 'bild')} alt="" draggable={false} className="size-full" />
               </button>

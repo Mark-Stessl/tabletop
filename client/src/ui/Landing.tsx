@@ -240,7 +240,7 @@ export function Landing({
           </div>
           <div className="flex items-center gap-[12px]">
             {connection !== 'open' && <ConnectionHint connection={connection} />}
-            <AccountChip onName={setName} />
+            <AccountChip card onName={setName} />
           </div>
         </header>
         <main className="grid flex-1 place-items-center content-center gap-[20px] pt-[20px]">

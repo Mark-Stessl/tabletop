@@ -1,8 +1,10 @@
 // The die really falls: a cube with rounded corners, gravity, friction, the floor and the rim of the tray.
 // Every touch it makes on the way is kept, and exactly these touches strike a calculated wooden board.
 window.wkWurf = (() => {
+  // the tray: its middle and how far it reaches to the sides; every map may put it somewhere else
+  const at = { x: 5.36, wx: 1.9, wz: 1.03 };
   const rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
-  const H = 0.565, R = 0.09, C = H - R, FLOOR = 0.069, MX = 5.36, WX = 1.9, WZ = 1.03, G = 42, DT = 1 / 2000, STEP = 1 / 250;
+  const H = 0.565, R = 0.09, C = H - R, FLOOR = 0.069, G = 42, DT = 1 / 2000, STEP = 1 / 250;
   const spin = (q, x, y, z) => { const [a, b, c, d] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); return [x + d * tx + b * tz - c * ty, y + d * ty + c * tx - a * tz, z + d * tz + a * ty - b * tx]; };
   const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
   // p: place, q: turn, v: speed, w: spin. Gives back the way (place and turn every 4 ms) and the touches.
@@ -19,7 +21,7 @@ window.wkWurf = (() => {
         for (let wall = 0; wall < 3; wall++) {
           let nx = 0, ny = 0, nz = 0, deep;
           if (!wall) { ny = 1; deep = FLOOR + R - (p[1] + r[1]); }
-          else { if (!landed) break; if (wall === 1) { const x = p[0] - MX + r[0]; nx = x > 0 ? -1 : 1; deep = Math.abs(x) + R - WX; } else { const z = p[2] + r[2]; nz = z > 0 ? -1 : 1; deep = Math.abs(z) + R - WZ; } }
+          else { if (!landed) break; if (wall === 1) { const x = p[0] - at.x + r[0]; nx = x > 0 ? -1 : 1; deep = Math.abs(x) + R - at.wx; } else { const z = p[2] + r[2]; nz = z > 0 ? -1 : 1; deep = Math.abs(z) + R - at.wz; } }
           if (deep <= 0) continue; if (!wall) low++;
           const a = [r[0] - nx * R, r[1] - ny * R, r[2] - nz * R], u = [v[0] + w[1] * a[2] - w[2] * a[1], v[1] + w[2] * a[0] - w[0] * a[2], v[2] + w[0] * a[1] - w[1] * a[0]], vn = u[0] * nx + u[1] * ny + u[2] * nz;
           const push = Math.min(deep * 0.2, 0.004); p[0] += nx * push; p[1] += ny * push; p[2] += nz * push;
@@ -29,7 +31,7 @@ window.wkWurf = (() => {
           hit([nx, ny, nz], j);
           const tx = u[0] - vn * nx, ty = u[1] - vn * ny, tz = u[2] - vn * nz, tl = Math.hypot(tx, ty, tz);
           if (tl > 1e-5) { const d = [-tx / tl, -ty / tl, -tz / tl], b = [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]]; hit(d, Math.min(tl / (1 + inv * (b[0] ** 2 + b[1] ** 2 + b[2] ** 2)), (wall ? 0.2 : 0.34) * j)); }
-          const id = c * 3 + wall; if (t > 0.08 && -vn > 0.1 && t - last[id] > 0.0012) hits.push([t, j, -vn, p[0] + a[0] - MX, p[2] + a[2], wall]); last[id] = t;
+          const id = c * 3 + wall; if (t > 0.08 && -vn > 0.1 && t - last[id] > 0.0012) hits.push([t, j, -vn, p[0] + a[0] - at.x, p[2] + a[2], wall]); last[id] = t;
           if (!wall && !landed) { landed = true; const l = Math.hypot(v[0], v[2]), m = 6.5; if (l > m) v[0] *= m / l, v[2] *= m / l; const o = Math.hypot(...w); if (o > 17) for (let k = 0; k < 3; k++) w[k] *= 17 / o; }
         }
       }
@@ -138,7 +140,7 @@ window.wkWurf = (() => {
     const order = (a, b) => a[0] - b[0], layers = [[paint2(rub.sort(order), D.rub, sr, 0.25), D.loud], [paint2(hard.sort(order), D.on, sr, 0.4), D.flick], [paint2([[off + 0.0015, 1, 1, x, z, 0]], 'figur', sr, 0.4), D.flick * D.under]], n = Math.floor((off + 0.16) * sr), d = new Float32Array(n);
     for (const [l, g] of layers) for (let i = 0; i < n && i < l.length; i++) d[i] += l[i] * g; for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / 2200); return d;
   }
-  const lying = (p, q) => () => ({ p, q, v: [(MX - p[0]) * 1.6 + rnd(-1.6, 1.6), rnd(8.2, 9.6), -p[2] * 1.6 + rnd(-0.5, 0.5)], w: [rnd(-15, 15), rnd(-4, 4), rnd(-15, 15)] });
-  const api = { fall, throwTo, paint: all, slices: paint, step, steps: ['figur', 'stiefel', 'stabspiel'], draw, draws: Object.keys(DRAWS), play, lying, style, boards: Object.keys(BOARDS), modes, STEP, ready: 0 };
+  const lying = (p, q) => () => ({ p, q, v: [(at.x - p[0]) * 1.6 + rnd(-1.6, 1.6), rnd(8.2, 9.6), -p[2] * 1.6 + rnd(-0.5, 0.5)], w: [rnd(-15, 15), rnd(-4, 4), rnd(-15, 15)] });
+  const api = { at, fall, throwTo, paint: all, slices: paint, step, steps: ['figur', 'stiefel', 'stabspiel'], draw, draws: Object.keys(DRAWS), play, lying, style, boards: Object.keys(BOARDS), modes, STEP, ready: 0 };
   return api;
 })();

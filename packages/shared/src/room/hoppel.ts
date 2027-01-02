@@ -1,9 +1,10 @@
 // Hoppelstumpf: lobby (2-4 seats, bots), start / play again, draw and hop actions, bots, takeover for
-// disconnected players. Nothing is secret but the deck order: everyone gets the same view.
+// disconnected players. Everybody first chooses a team of rabbits. The deck order and
+// the others' traps are secret: everyone gets their own view.
 
 import { HP_MAPS, HP_SEAT_COLORS, type HpMap, type HpSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { HP_MAX_PLAYERS, HP_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, rollForStart, viewFor, type Action, type GameEvent, type State } from '../hoppel';
+import { HP_MAX_PLAYERS, HP_MIN_PLAYERS, TEAM, animTime, applyAction, botAction, chooseTeams, createGame, eventsFor, isError, isTeam, randomTeam, viewFor, type Action, type GameEvent, type State } from '../hoppel';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -29,8 +30,21 @@ function cleanAction(raw: unknown): Action {
   if (!isObject(raw) || !Number.isInteger(raw.seq)) throw bad();
   if (raw.type === 'draw') return { type: 'draw', seq: raw.seq as number };
   if (raw.type === 'turn') return { type: 'turn', seq: raw.seq as number };
-  if (raw.type === 'move' && Number.isInteger(raw.rabbit)) return { type: 'move', seq: raw.seq as number, rabbit: raw.rabbit as number };
+  if (raw.type === 'move' && Number.isInteger(raw.rabbit)) return { type: 'move', seq: raw.seq as number, rabbit: raw.rabbit as number, ...(Number.isInteger(raw.steps) ? { steps: raw.steps as number } : {}) };
+  if (raw.type === 'plank' && Number.isInteger(raw.space)) return { type: 'plank', seq: raw.seq as number, space: raw.space as number };
+  if (raw.type === 'push' && typeof raw.player === 'string' && Number.isInteger(raw.rabbit) && (raw.dir === 1 || raw.dir === -1))
+    return { type: 'push', seq: raw.seq as number, player: raw.player, rabbit: raw.rabbit as number, dir: raw.dir };
+  if (raw.type === 'rope' && Number.isInteger(raw.rabbit)) return { type: 'rope', seq: raw.seq as number, rabbit: raw.rabbit as number };
+  if (raw.type === 'trap' && Number.isInteger(raw.space)) return { type: 'trap', seq: raw.seq as number, space: raw.space as number };
+  if (raw.type === 'spin') return { type: 'spin', seq: raw.seq as number };
+  if (raw.type === 'team' && isTeam(raw.team)) return { type: 'team', seq: raw.seq as number, team: [...raw.team] };
   throw bad();
+}
+
+/** whose turn it is; while the teams are chosen: the first bot or missing player who has not chosen */
+function acting(room: HpRoom, m: State): string | undefined {
+  if (m.phase !== 'team') return m.players[m.current]!.id;
+  return m.players.find((p) => !p.picked && room.seats.some((s) => s.id === p.id && (s.isBot || !s.connected)))?.id;
 }
 
 export class HoppelModule implements GameModule<HpRoom> {
@@ -135,14 +149,15 @@ export class HoppelModule implements GameModule<HpRoom> {
 
   commit(room: HpRoom, events: unknown[]): void {
     room.version += 1;
-    this.host.broadcast(room, {
-      t: 'hpState',
-      room: this.host.info(room),
-      seats: room.seats,
-      map: room.map,
-      game: room.match ? viewFor(room.match) : null,
-      events: events as GameEvent[],
-    });
+    for (const [playerId, connId] of room.conns)
+      this.host.send(connId, {
+        t: 'hpState',
+        room: this.host.info(room),
+        seats: room.seats,
+        map: room.map,
+        game: room.match ? viewFor(room.match, playerId) : null,
+        events: eventsFor(events as GameEvent[], playerId),
+      });
   }
 
   release(room: HpRoom, heldMs: number): void {
@@ -182,7 +197,8 @@ export class HoppelModule implements GameModule<HpRoom> {
       version: copy.version,
       emptyTimer: null,
       seats: copy.hp.seats.map((s) => ({ ...s, connected: !!s.isBot })),
-      match: copy.hp.game,
+      // a game saved before the special cards has no planks or skills yet
+      match: copy.hp.game && { ...copy.hp.game, planks: copy.hp.game.planks ?? [], traps: copy.hp.game.traps ?? [], spun: copy.hp.game.spun ?? false, moved: copy.hp.game.moved ?? [], players: copy.hp.game.players.map((p) => ({ ...p, team: p.team ?? [...TEAM], picked: p.picked ?? true, turns: p.turns ?? 1, used: p.used ?? p.rabbits.map(() => false) })) },
       map: copy.hp.map ?? 'stump',
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
@@ -206,15 +222,19 @@ export class HoppelModule implements GameModule<HpRoom> {
     if (room.match && room.match.phase !== 'gameOver') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (room.seats.length < HP_MIN_PLAYERS) throw new RequestError('BAD_REQUEST', `Mindestens ${HP_MIN_PLAYERS} Spieler nötig.`);
     this.clearTimer(room);
-    const { state: game, event } = rollForStart(
+    let game = chooseTeams(
       createGame(
         room.seats.map((s) => ({ id: s.id, name: s.name, color: s.color })),
         room.rng,
       ),
-      room.rng,
     );
+    // bots know at once; the dice roll when the last player has chosen
+    for (const s of room.seats) {
+      const r = s.isBot ? applyAction(game, s.id, { type: 'team', seq: game.seq, team: randomTeam(room.rng) }, room.rng) : null;
+      if (r && !isError(r)) game = r.state;
+    }
     room.busyUntil = 0;
-    this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id) }, event]);
+    this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id) }]);
   }
 
   private setMap(room: HpRoom, playerId: string, raw: unknown): void {
@@ -248,11 +268,12 @@ export class HoppelModule implements GameModule<HpRoom> {
   private schedule(room: HpRoom): void {
     const m = room.match;
     if (!m || m.phase === 'gameOver' || room.conns.size === 0) return this.clearTimer(room);
-    const cur = m.players[m.current]!;
-    const seat = room.seats.find((s) => s.id === cur.id);
+    const cur = acting(room, m);
+    if (!cur) return this.clearTimer(room);
+    const seat = room.seats.find((s) => s.id === cur);
     const pace = DELAYS.hpBot + Math.max(0, room.busyUntil - this.host.now());
-    const delay = seat?.isBot ? pace : seat && !seat.connected ? this.host.standIn(room, cur.id, pace) : null;
-    const key = delay === null ? null : `${m.seq}:${cur.id}`;
+    const delay = seat?.isBot ? pace : seat && !seat.connected ? this.host.standIn(room, cur, pace) : null;
+    const key = delay === null ? null : `${m.seq}:${cur}`;
     if (key === room.actKey) return;
     this.clearTimer(room);
     room.actKey = key;
@@ -261,10 +282,10 @@ export class HoppelModule implements GameModule<HpRoom> {
       room.actTimer = null;
       room.actKey = null;
       const now = room.match;
-      if (!this.host.isLive(room) || !now || `${now.seq}:${now.players[now.current]!.id}` !== key) return;
-      const a = botAction(now);
+      if (!this.host.isLive(room) || !now || `${now.seq}:${acting(room, now)}` !== key) return;
+      const a: Action | null = now.phase === 'team' ? { type: 'team', seq: now.seq, team: randomTeam(room.rng) } : botAction(now);
       if (!a) return;
-      const r = applyAction(now, cur.id, a, room.rng);
+      const r = applyAction(now, cur, a, room.rng);
       if (isError(r)) {
         console.error(`[rooms] hoppel bot action failed in ${room.code}`, r.message);
         return;

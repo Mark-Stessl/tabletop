@@ -187,14 +187,17 @@ describe('wolkenkurbel rules', () => {
       expect(at(s)[0]).toBe(48);
     });
 
-    it('Goldballon boards the next balloon even if it is locked, then comes the roll', () => {
-      let s = act(holding(CARD.balloon, [52, 0, 0], (x) => (x.locks = { 57: 9, 78: 9 })), { type: 'play', card: 0 });
+    it('Goldballon boards the next balloon even if it is locked, instead of the roll', () => {
+      const s = act(holding(CARD.balloon, [52, 0, 0], (x) => (x.locks = { 57: 9, 78: 9 })), { type: 'play', card: 0 });
       expect(at(s)[0]).toBe(76);
-      expect(s).toMatchObject({ current: 0, rolled: false, ask: null, chain: [] });
-      // the lock of any other balloon still counts
-      s = act(s, { type: 'roll' }, [2]);
-      expect(at(s)[0]).toBe(78);
+      expect(s).toMatchObject({ current: 1, rolled: false, ask: null, chain: [] });
       refused(holding(CARD.balloon, [90, 0, 0]));
+    });
+
+    it('Rückwärtsgang takes the place of the roll', () => {
+      const s = act(holding(CARD.reverse, [40, 0, 0]), { type: 'play', card: 0, steps: 2 });
+      expect(at(s)[0]).toBeLessThan(40);
+      expect(s).toMatchObject({ current: 1, rolled: false });
     });
 
     it('a bot only swaps forwards', () => {

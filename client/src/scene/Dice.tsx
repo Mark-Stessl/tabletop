@@ -13,6 +13,7 @@ import { diceBoard, diceTown, DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_
 import { DieController } from './dice/controller';
 import { loadPhysics } from './dice/physics';
 import { faceNormal } from './dice/steer';
+import { BASIN } from './harbour/plan';
 import { DieCoat } from './dice/coat';
 
 export const DIE_SIZE = SIZE;
@@ -20,8 +21,8 @@ const H = DIE_HALF;
 
 /** where the die lies before the first throw (viewer space: near right of the board) */
 export const DIE_REST: Vec3 = [4.1, H, 7.0];
-/** beside the harbour town for six, whose corner reaches over the usual place */
-export const TOWN_REST: Vec3 = [6, H, 6.9];
+/** in the harbour town it floats in the basin between two jetties */
+const townRest = (): Vec3 => (diceBoard === 6 ? [1.45, BASIN.water + H, 2.5] : [1.75, BASIN.water + H, 1.75]);
 
 const D = 0.165;
 /** pip positions on a face (u, w = the face's two tangents); faces follow DIE_FACE_NORMALS */
@@ -117,7 +118,7 @@ export function Dice({
   const body = useRef<THREE.Group>(null);
   const own = useRef<THREE.Group>(null);
   const { gl, camera, scene } = useThree();
-  const coat = useMemo(() => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }, false, true), [gl, scene, camera]);
+  const coat = useMemo(() => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }, false, 1), [gl, scene, camera]);
   useEffect(() => () => coat.dispose(), [coat]);
   const wears = useRef<{ coat: DieCoat; skin: number } | null>(null);
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
@@ -127,7 +128,7 @@ export function Dice({
     () =>
       new DieController(
         { animator, myColor, azimuth, canRoll, preroll },
-        new THREE.Vector3(...fromViewerSpace(diceTown && diceBoard === 6 ? TOWN_REST : DIE_REST, azimuth)),
+        new THREE.Vector3(...fromViewerSpace(diceTown ? townRest() : DIE_REST, azimuth)),
         0.4 + azimuth,
         animator.diceValue,
       ),
@@ -298,10 +299,12 @@ export function Dice({
       wears.current = { coat, skin: wear };
       coat.set(wear);
     }
+    coat.held = ctl.carried;
     coat.tick(dt);
     if (body.current && own.current) {
       body.current.visible = own.current.visible = coat.cover < 1;
-      own.current.scale.setScalar(1 - 0.06 * coat.cover); // the pips sink in while a skin fades over them
+      body.current.scale.setScalar(coat.under);
+      own.current.scale.setScalar(coat.under);
     }
 
     const active = ctl.canPickUp();

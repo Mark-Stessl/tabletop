@@ -47,10 +47,10 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
 
   function buildLobby() {
     places.clear();
-    lobby.innerHTML = `<div class="bg" style="background-image:url(img/lobby.webp)"></div><div class="shade"></div><main><h1>Wolkenkurbel</h1>
+    lobby.innerHTML = `<div class="bg" style="background-image:url(img/lobby.webp)"></div><div class="bg zwei" style="background-image:url(img/lobby-schiff.webp)"></div><div class="shade"></div><main><h1>Wolkenkurbel</h1>
       <div class="kopf"><div class="leiste"><button class="kn rot" data-do="leave">${ic('back')}Zurück</button><button class="kn" data-do="book">${ic('book')}Regeln</button><div class="code"><small>Raum</small><b></b></div><button class="kn gruen ein" data-do="invite"><span>${ic('invite')}Einladen</span><span>${ic('done')}Kopiert!</span></button></div><div class="amt"></div></div>
       <div class="flotte">${Array.from({ length: 6 }, (_, i) => `<div class="platz frei" style="--n:${i};grid-column:${i + 1}"><button class="plus" data-do="add" aria-label="Bot dazuholen">${ic('plus')}</button><div class="bob">${balloon('#8f9bb8', '#c9d2e6')}</div><div class="nm"><b>Bot</b></div></div>`).join('')}</div>
-      <div class="unten"><div class="pick">Deine Figur<div class="figs">${FIGURES.map(([name, c, l], f) => `<button data-f="${f}" style="--c:${c};--l:${l}" aria-label="${name}"><img src="${pic(f)}" alt=""></button>`).join('')}</div></div><div class="los"></div></div></main>`;
+      <div class="unten"><div class="wahl"><div class="pick karte">Karte<div class="karten" role="group" aria-label="Karte">${[['inseln', 'Sterneninseln'], ['schiff', 'Sternenfähre']].map(([p, name], i) => `<button data-map="${i}"><img src="img/karte-${p}.webp" alt=""><span>${name}</span></button>`).join('')}</div></div><div class="pick">Deine Figur<div class="figs">${FIGURES.map(([name, c, l], f) => `<button data-f="${f}" style="--c:${c};--l:${l}" aria-label="${name}"><img src="${pic(f)}" alt=""></button>`).join('')}</div></div></div><div class="los"></div></div></main>`;
   }
 
   /** a pilot dives into the basket and the next one comes up, while the balloon takes on the new colour */
@@ -71,8 +71,8 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
   }
 
   function drawLobby() {
-    const { seats, myId, host, hostId, code } = state;
-    const key = JSON.stringify([seats, myId, host, hostId, code, want]);
+    const { seats, myId, host, hostId, code, ship } = state;
+    const key = JSON.stringify([seats, myId, host, hostId, code, want, ship]);
     if (key === drawn) return;
     const first = !drawn; drawn = key;
     if (first) buildLobby();
@@ -115,6 +115,8 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
       const f = +b.dataset.f, s = seats.find((x) => figureOf(x.color) === f);
       b.className = (want ?? (me ? figureOf(me.color) : -1)) === f ? 'mine' : s && s !== me && !s.isBot ? 'zu' : '';
     });
+    lobby.classList.toggle('schiff', !!ship);
+    lobby.querySelectorAll('.karten button').forEach((b, i) => { b.disabled = !host, b.setAttribute('aria-pressed', i === +!!ship); });
     put($('.los', lobby), host ? `<button class="kn gold gross" data-do="start">${ic('start')}Los geht’s!</button>` : `<p class="warte">${esc(boss?.name ?? 'Der Host')} startet gleich …</p>`);
     if (host) $('.los button', lobby).disabled = seats.length < 2;
   }
@@ -209,7 +211,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
   // ---------- who begins ----------
   const PIPS = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
   /** what shows between the round corners: the colour of the skin */
-  const CORE = [, '#24216e', '#8f560f', '#aeb2c6', '#4d5a52', '#1d1916'];
+  const CORE = [, '#24216e', '#8f560f', '#d8d0da', '#4d5a52', '#1d1916', '#8a4f1e', '#1f4070', '#9ccfe8', '#e4dccb', '#9a6c24'];
   const cube = (skin) => `<span class="cube3"${skin ? ` style="--core:${CORE[skin]}"` : ''}>${PIPS.map((at, k) => `<i class="dskin s${k + 1}" data-v="${k + 1}"${skin ? ` data-skin="${skin}"` : ''}>${at.map((p) => `<b style="left:${((p - 1) % 3) * 27 + 23}%;top:${Math.floor((p - 1) / 3) * 27 + 23}%"></b>`).join('')}</i>`).join('')}</span>`;
   // how the cube has to lie so that this number faces you
   const LIE = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
@@ -228,18 +230,19 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
       const inIt = roll.flatMap((v, i) => (v ? [i] : [])), best = Math.max(...roll), top = inIt.filter((i) => roll[i] === best);
       inIt.forEach((i, k) => {
         const bowl = $('.mulde', all[i]), old = $('.wurf', bowl), side = k % 2 ? 1 : -1, delay = k * 90;
-        if (old) play(old, [{ scale: 1 }, { scale: 0.01 }], { duration: 180, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'both' }).finished.then(() => old.remove());
+        if (old) play(old, [{ scale: '1 1 1' }, { scale: '.01 .01 .01' }], { duration: 180, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'both' }).finished.then(() => old.remove());
         const die = document.createElement('span');
         die.className = 'wurf', die.innerHTML = cube(state.dice?.[players[i].id]), bowl.append(die);
         const [x, y] = LIE[roll[i] - 1], rest = `rotateX(${x}deg) rotateY(${y}deg)`;
         $('.cube3', die).style.transform = rest;
+        parent.solidDie?.($('.cube3', die), state.dice?.[players[i].id], roll[i]);
         play($('.cube3', die), [{ transform: `rotateX(${x + 720 + 90 * side}deg) rotateY(${y - side * 540}deg)` }, { transform: rest }], { duration: 1150, delay, easing: 'cubic-bezier(.2,.65,.35,1)' });
         setTimeout(() => parent.dieBurst?.(die, state.dice?.[players[i].id]), delay + 1150 * 0.64);
         // falls, jumps twice and stays; it grows instead of fading in, see-through things are drawn flat
-        play(die, [{ translate: side * 60 + 'px -13em', scale: 0.01, easing: 'cubic-bezier(.5,0,.9,.6)' }, { scale: 1, offset: 0.14, easing: 'linear' }, { translate: side * 26 + 'px 0', scale: 1, offset: 0.3, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side * 12 + 'px -2.6em', offset: 0.47, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: side * 4 + 'px 0', offset: 0.64, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side + 'px -.7em', offset: 0.75, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: '0 0', offset: 0.86 }, { translate: '0 0' }], { duration: 1150, delay, easing: 'linear' });
+        play(die, [{ translate: side * 60 + 'px -13em', scale: '.01 .01 .01', easing: 'cubic-bezier(.5,0,.9,.6)' }, { scale: '1 1 1', offset: 0.14, easing: 'linear' }, { translate: side * 26 + 'px 0', scale: '1 1 1', offset: 0.3, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side * 12 + 'px -2.6em', offset: 0.47, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: side * 4 + 'px 0', offset: 0.64, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side + 'px -.7em', offset: 0.75, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: '0 0', offset: 0.86 }, { translate: '0 0' }], { duration: 1150, delay, easing: 'linear' });
       });
       // the sound of a real throw, moved so that its first knock meets the first touch
-      const t = window.wkWurf?.throwTo([0, 1, 0], wkWurf.lying([5.36, 0.634, 0], [0, 0, 0, 1]));
+      const t = window.wkWurf?.throwTo([0, 1, 0], wkWurf.lying([wkWurf.at.x, 0.634, 0], [0, 0, 0, 1]));
       if (t?.hits.length) { const t0 = t.hits[0][0]; window.wkFall?.(t.hits.map((h) => [h[0] - t0 + 0.33, ...h.slice(1)]).filter((h) => h[0] < 1.2)); }
       await wait(1150 + (inIt.length - 1) * 90 + 250);
       all.forEach((el, i) => el.classList.toggle('aus', !top.includes(i)));
@@ -270,6 +273,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
     const d = b.dataset;
     if (d.x) return post('remove', d.x);
     if (d.f) return b.className || choose(+d.f);
+    if (d.map) return +d.map === +!!state.ship || post('map', d.map === '1');
     ({ leave: () => pages.away(), book: () => wkBook.open(0, b), invite: () => invite(b), add: () => post('add'), start: () => post('start'), board: () => { wk.cover(false), rest(), turn(finale, false, 420); } })[d.do]?.();
   });
   const pages = (window.wkPages = {

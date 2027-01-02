@@ -39,6 +39,7 @@ interface Props {
   /** `t` = the recorded physical throw (null/absent: plain roll) */
   onRoll: (t?: DiceThrow) => void;
   onMove: (piece: number) => void;
+  onAgain?: () => void;
   onLeave: () => void;
 }
 
@@ -65,7 +66,7 @@ interface Badge {
   icon?: 'pawn' | 'die' | ActionKind;
 }
 
-export function Game({ room, state: newest, events: newestEvents, eventsVersion: newestVersion, myColor, playerId, hostTab, onRoll, onMove, onLeave }: Props) {
+export function Game({ room, state: newest, events: newestEvents, eventsVersion: newestVersion, myColor, playerId, hostTab, onRoll, onMove, onAgain, onLeave }: Props) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [rolling, setRolling] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
@@ -151,7 +152,7 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
   const waitingForServer = sentVersion === state.version;
   // a die still in the air (the last try of the player before me) lands first
   const settling = myTurn && animating && state.dice === null && !throwing && !rolling;
-  const canRoll = myTurn && state.dice === null && !waitingForServer && !throwing && !rolling && !settling;
+  const canRoll = myTurn && state.dice === null && !holding && !waitingForServer && !throwing && !rolling && !settling;
   const canMove = myTurn && state.dice !== null && state.legalMoves.length > 0 && !rolling && !waitingForServer;
 
   const showFlash = useCallback((text: string) => {
@@ -598,7 +599,7 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
 
       <AnimatePresence>
         {state.phase === 'finished' && !overlayHidden && (
-          <GameOver state={state} myColor={myColor} onHome={onLeave} onViewBoard={() => setOverlayHidden(true)} />
+          <GameOver state={state} myColor={myColor} onAgain={onAgain} onHome={onLeave} onViewBoard={() => setOverlayHidden(true)} />
         )}
       </AnimatePresence>
     </div>

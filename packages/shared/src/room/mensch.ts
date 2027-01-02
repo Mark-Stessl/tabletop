@@ -374,7 +374,8 @@ export class MenschModule implements GameModule<MenschRoom> {
 
   private start(room: MenschRoom, playerId: string): void {
     this.host.requireHost(room, playerId);
-    if (room.state.phase !== 'lobby') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
+    // from the lobby, or once more with the same table when a match is over
+    if (room.state.phase === 'playing') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (room.state.players.length < MIN_PLAYERS) {
       throw new RequestError('BAD_REQUEST', `Mindestens ${MIN_PLAYERS} Spieler nötig.`);
     }
@@ -385,6 +386,7 @@ export class MenschModule implements GameModule<MenschRoom> {
       ...(room.state.quick ? { quick: true } : {}),
     };
     room.autoplayFor = null;
+    room.pendingRoll = null;
     this.host.changed(room, []);
   }
 

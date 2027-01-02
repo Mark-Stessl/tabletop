@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { POSE_SIZE, THROW_FPS, THROW_MAX_SECONDS } from '@tabletop/shared';
-import { ROOF, trayLoop } from '../harbour/plan';
+import { BASIN, harbourPlan, harbourScale, type P2 } from '../harbour/plan';
 import { HEX_R } from '../hex';
 import { AREA_X, AREA_Z, BOARD_HALF, BOARD_TOP, diceBoard, diceTown, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
 import { topLocalAxis } from './steer';
@@ -118,6 +118,38 @@ export function simulateThrow(rel: ReleaseState, obstacles: THREE.Vector3[] = []
   return { frames: sim.frames, restQuat: sim.restQuat };
 }
 
+/** the harbour town as the die feels it; only the water holds it, everything else lets it slide down there */
+const towns = new Map<number, RAPIER_NS.ColliderDesc[]>();
+function townShapes(R: Rapier, board: 4 | 6) {
+  const known = towns.get(board);
+  if (known) return known;
+  const plan = harbourPlan(board), k = harbourScale(board), out: RAPIER_NS.ColliderDesc[] = [];
+  const hull = (points: number[]) => R.ColliderDesc.convexHull(new Float32Array(points))!;
+  const slick = (points: number[]) => void out.push(hull(points).setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitution(0.22));
+  const COUNT = 60;
+  const loop = (l: number) => plan.loop(l, COUNT).map(([x, z]): P2 => [x * k, z * k]);
+  /** a band between two outlines, cut into blocks */
+  const band = (inner: P2[], outer: P2[], low: number, high: number) => {
+    for (let i = 0; i < COUNT; i++) {
+      const j = (i + 1) % COUNT;
+      slick([[inner[i]!, low], [inner[j]!, low], [outer[i]!, high], [outer[j]!, high]].flatMap(([p, y]) => [(p as P2)[0], y as number, (p as P2)[1], (p as P2)[0], 0, (p as P2)[1]]));
+    }
+  };
+  band(loop(plan.R - 0.52), loop(plan.R + 0.56), BASIN.quay[0], BASIN.quay[1]);
+  band(loop(plan.R + 0.52), loop(plan.edge + 0.4), BASIN.front, BASIN.rim);
+  // water: the die sinks in a little and hardly bounces. Crossed slabs again, not a hull (see below)
+  const r = plan.R * k;
+  for (const a of plan.axis.slice(0, plan.n / 2))
+    out.push(R.ColliderDesc.cuboid(r, BASIN.water / 2, r * Math.tan(Math.PI / plan.n)).setTranslation(0, BASIN.water / 2, 0).setRotation({ x: 0, y: Math.sin(-a / 2), z: 0, w: Math.cos(a / 2) }).setFriction(0.5).setRestitution(0.18));
+  slick([...Array.from({ length: 20 }, (_, i) => [Math.cos((i / 10) * Math.PI) * BASIN.rock * k, 0.1, Math.sin((i / 10) * Math.PI) * BASIN.rock * k]).flat(), 0, BASIN.tower, 0]);
+  for (const [g] of plan.goals) {
+    const d = Math.hypot(...g!), [u, v] = [g![0] / d, g![1] / d], s = BASIN.plank;
+    slick([0.8, d + 0.5].flatMap((r) => [[s, 0.1], [-s, 0.1], [0.03, BASIN.ridge], [-0.03, BASIN.ridge]].flatMap(([t, y]) => [(u * r - v * t!) * k, y!, (v * r + u * t!) * k])));
+  }
+  towns.set(board, out);
+  return out;
+}
+
 function simulateOnce(rel: ReleaseState, obstacles: THREE.Vector3[]): SimResult & { nudges: number } {
   if (!ready) throw new Error('physics not loaded');
   const { R, world, die } = ready;
@@ -128,12 +160,7 @@ function simulateOnce(rel: ReleaseState, obstacles: THREE.Vector3[]): SimResult 
     ),
   );
 
-  if (diceTown) {
-    // smooth and steep, so that nothing comes to rest on it
-    const at = (y: number, k: number) => trayLoop(diceBoard, 48).flatMap(([x, z]) => [x * k, y, z * k]);
-    const roof = R.ColliderDesc.convexHull(new Float32Array([...at(0, 1), ...at(ROOF.rim, 1), ...at(ROOF.top, 0.02)]))!;
-    pieces.push(world.createCollider(roof.setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitution(0.3)));
-  }
+  if (diceTown) pieces.push(...townShapes(R, diceBoard).map((c) => world.createCollider(c)));
   // the hexagon is three crossed slabs, not one hull: on a hull the die got a single contact point
   // and kept spinning on the spot after landing
   const boards = diceTown

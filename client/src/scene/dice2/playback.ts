@@ -30,7 +30,7 @@ export class MultiPlayback {
   readonly cues: Cue[];
 
   /** `flightStart` = first frame of the free flight (earlier frames are the dice in the hand) */
-  constructor(tracks: ArrayLike<number>[], fps: number, flightStart = 0) {
+  constructor(tracks: ArrayLike<number>[], fps: number, readonly flightStart = 0) {
     this.tracks = tracks;
     this.fps = fps;
     this.count = Math.max(1, Math.min(...tracks.map((f) => Math.floor(f.length / POSE_SIZE))));

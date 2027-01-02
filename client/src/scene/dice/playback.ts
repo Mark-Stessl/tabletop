@@ -29,7 +29,7 @@ export class Playback {
   readonly cues: Cue[];
 
   /** `flightStart` = first frame of the free flight (earlier frames are the die in the hand) */
-  constructor(frames: ArrayLike<number>, fps: number, flightStart = 0) {
+  constructor(frames: ArrayLike<number>, fps: number, readonly flightStart = 0) {
     this.frames = frames;
     this.fps = fps;
     this.count = Math.max(1, Math.floor(frames.length / POSE_SIZE));

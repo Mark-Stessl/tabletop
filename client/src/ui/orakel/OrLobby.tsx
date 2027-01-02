@@ -183,18 +183,18 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
               </button>
               <span className="mt-[6px] grid [justify-items:center]">
                 {owner ? (
-                  <span title={owner.connected || owner.isBot ? undefined : 'Getrennt'} data-off={!(owner.connected || owner.isBot) || undefined} className="orl__who [&[data-off]>:not(button)]:opacity-45 relative inline-flex items-center gap-[3px] max-w-[190px] p-[3px_7px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_11px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
-                    <span className="shrink-0 grid [place-items:center] size-[30px] m-[-7px_3px_-7px_-9px] rounded-full overflow-hidden [--pc:#d9b36a] [background:#1b2947] [color:#f6d675] max-[860px]:size-[22px]" style={faceStyle(room.looks?.[owner.id])} aria-hidden>
+                  <span title={owner.connected || owner.isBot ? undefined : 'Getrennt'} data-off={!(owner.connected || owner.isBot) || undefined} className="orl__who [&[data-off]>:not(button)]:opacity-45 relative inline-flex items-center gap-[4px] max-w-[210px] min-h-[32px] p-[4px_9px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_14px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
+                    <span className="shrink-0 grid [place-items:center] size-[38px] m-[-8px_4px_-8px_-12px] rounded-full overflow-hidden [--pc:#d9b36a] [background:#1b2947] [color:#f6d675] max-[860px]:size-[22px]" style={faceStyle(room.looks?.[owner.id])} aria-hidden>
                       <SeatFace look={room.looks?.[owner.id]}>{owner.isBot ? <BotIcon size={17} /> : <b className="[font:700_14px/1_var(--font-display)]">{owner.name.slice(0, 1).toUpperCase()}</b>}</SeatFace>
                     </span>
-                    {owner.id === room.hostId && <CrownIcon size={10} />}
+                    {owner.id === room.hostId && <CrownIcon size={13} />}
                     <span className="truncate">{mine ? 'Du' : owner.name}</span>
                     {isHost && !mine && (
-                      <button type="button" className="orl__kick relative shrink-0 grid [place-items:center] size-[16px] ml-[3px] p-0 rounded-full [border:0] [background:#b8322a] cursor-pointer before:content-[''] before:absolute before:inset-[-5px] hover:[background:#e2483c] active:[scale:0.9] [transition:background-color_0.15s,_scale_0.15s_var(--ease-out)] [&>svg]:[stroke-width:3.4] [&>svg]:[color:#fff5d6]!" onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
-                        <XIcon size={9} />
+                      <button type="button" className={`orl__kick relative shrink-0 grid [place-items:center] size-[22px] ${owner.isBot ? 'mr-[-4px]' : ''} ml-[4px] p-0 rounded-full [border:0] [background:#b8322a] cursor-pointer before:content-[''] before:absolute before:inset-[-5px] hover:[background:#e2483c] active:[scale:0.9] [transition:background-color_0.15s,_scale_0.15s_var(--ease-out)] [&>svg]:block [&>svg]:[stroke-width:3.4] [&>svg]:[color:#fff5d6]!`} onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
+                        <XIcon size={12} />
                       </button>
                     )}
-                    {!owner.isBot && <SeatDot on={owner.connected} className="[position:static]! shrink-0 ml-[3px] [--dot:12px] [--dot-w:1px] [--dot-rim:#b9f29a] [--dot-bg:#3b9a2f] [--dot-lip:none]" />}
+                    {!owner.isBot && <SeatDot on={owner.connected} className="[position:static]! shrink-0 ml-[4px] [--dot:14px] [--dot-w:1px] [--dot-rim:#b9f29a] [--dot-bg:#3b9a2f] [--dot-lip:none]" />}
                   </span>
                 ) : (
                   <span className="[color:rgba(214,_200,_160,_0.55)] [font:700_9.5px/1_var(--font-display)] [letter-spacing:0.12em] uppercase max-[860px]:text-[7.5px]">{SIGN_LABEL[sign]}</span>

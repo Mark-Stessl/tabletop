@@ -1,6 +1,6 @@
 // Wolkenkurbel: the floating islands, the pilots and everything that moves on the table.
 // The rules run at the host (packages/shared/src/wolkenkurbel); this only shows what happened.
-window.boot = async (T, K, Coat) => {
+window.boot = async (T, K, Coat, Loader) => {
   // The menu starts this page while you still look at the game, so it is built between the frames. Once somebody waits, at once.
   let since = performance.now();
   async function breathe() {
@@ -9,7 +9,7 @@ window.boot = async (T, K, Coat) => {
     since = performance.now();
   }
   // three belongs to the app around this page and only knows the number arrays of that window
-  const { Float32Array } = parent;
+  const { Float32Array } = parent, three = T, rules = K;
 const {Vector2, LatheGeometry, Shape, ExtrudeGeometry, WebGLRenderer, PerspectiveCamera, Group, BoxGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Mesh, CylinderGeometry, TorusGeometry, Vector3, CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, BufferAttribute, Scene, HemisphereLight, DirectionalLight, OrthographicCamera, PointLight, MathUtils, PlaneGeometry, BufferGeometry, PointsMaterial, Points, SphereGeometry, TubeGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Quaternion, Raycaster, PCFSoftShadowMap, AdditiveBlending, DoubleSide} = T;
 function mergeAttributes(i) {
     let e, t, n, s = -1, r = 0;
@@ -945,7 +945,7 @@ let RoundedBox = class extends BoxGeometry {
     t.board = mesh(i, mergeGeometries(at), new MeshBasicMaterial({ map: He, alphaTest: 0.5 }), 0, 0, 0);
     let nt = 16770731, Ce = 1325131;
     function ft(_, I) {
-      let G = group(e, _, 0, 0);
+      let G = group(desk, _, 0, 0);
       box(G, WOOD, 0, -0.165, 0, I, 0.27, 2.38), box(G, COPPER, 0, -0.095, 0, I + 0.047, 0.058, 2.44), box(G, Ce, 0, -0.013, 0, I - 0.149, 0.051, 2.19);
       for (let U of [-1, 1]) {
         box(G, GOLD, 0, 0.032, U * 1.103, I - 0.105, 0.049, 0.043), box(G, GOLD, U * (I / 2 - 0.063), 0.032, 0, 0.039, 0.049, 2.2);
@@ -953,6 +953,11 @@ let RoundedBox = class extends BoxGeometry {
         for (let D of [-1, 1]) rod(G, COPPER, [D * (I * 0.32), -0.246, U * 1.09], [D * (I * 0.32), -0.58, U * 1.89], 0.067);
       }
     }
+    // up to here it was the islands; the two trays stay for every map
+    let isles = group(i), desk = group(i);
+    i.children.filter((o) => !o.isLight && o !== isles && o !== desk).forEach((o) => isles.add(o));
+    const home = { focus: vec(), points: t.points, board: t.board, startPad: t.startPad, clouds: t.cloudLayer, tick: t.tick, group: isles, desk, tray: { x: 5.36, wx: 1.9, wz: 1.03 }, piles: -5.03, pitch: 0.964, yaw: 0, back: 1, k: 1, turn: 0, far: -11 };
+    t.tick = [];
     ft(-5.029, 3.54), ft(5.36, 4.52);
     function k(_, I, G, U) {
       _.scale(I / 256, I / 384);
@@ -1027,11 +1032,11 @@ let RoundedBox = class extends BoxGeometry {
       mesh(G, new PlaneGeometry(0.84, 0.84), new MeshBasicMaterial({ map: U }), 0, 0, 0.567);
     });
     // the skin of whoever is up; the island's own die shows when there is none
-    let skin = Coat && new Coat(renderer, 1.13, 0.145, { scene: i, camera }, false, true);
-    skin && (st.add(skin.group), t.tick.push(() => { let now = performance.now(); skin.set(room.dice?.[players[current]?.id] ?? 0), skin.tick((now - (skin.at ?? now)) / 1e3), skin.at = now, own.visible = skin.cover < 1; }));
+    let skin = Coat && new Coat(renderer, 1.13, 0.145, { scene: i, camera }, false, 1.3); // thrown softly here, so more comes off per blow
+    skin && (st.add(skin.group), t.tick.push(() => { let now = performance.now(); skin.set(room.dice?.[players[current]?.id] ?? 0), skin.held = !!grab?.held, skin.tick((now - (skin.at ?? now)) / 1e3), skin.at = now, own.visible = skin.cover < 1, own.scale.setScalar(skin.under); }));
     let Dn = (_) => new Quaternion().setFromUnitVectors(wn[_ - 1], vec(0, 1, 0)).premultiply(new Quaternion().setFromAxisAngle(vec(0, 1, 0), 0.14));
-    st.quaternion.copy(Dn(3)), t.die = own.children[0], t.resetDie = () => { st.quaternion.copy(Dn(3)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1); };
-    let free = 0;
+    st.quaternion.copy(Dn(3)), t.die = own.children[0], t.resetDie = () => { st.quaternion.copy(Dn(3)), st.position.set(W0.at.x, 0.634, 0), st.scale.setScalar(1); };
+    let free = 0, W0 = window.wkWurf;
     // in the hand: follows the mouse a little late and tumbles with the pull
     t.lift = (g) => {
       let my = ++free, last = performance.now(), old = vec(), axis = vec();
@@ -1040,7 +1045,7 @@ let RoundedBox = class extends BoxGeometry {
         let dt = Math.min(0.05, Math.max(1e-3, (now - last) / 1e3)); last = now;
         if (!g.held) {
           // thrown: it flies on until the result is there
-          g.v.multiplyScalar(Math.exp(-dt * 5)), st.position.addScaledVector(g.v, dt), st.position.x = MathUtils.clamp(st.position.x, -15, 15), st.position.z = MathUtils.clamp(st.position.z, -11, 11);
+          g.v.multiplyScalar(Math.exp(-dt * 5)), st.position.addScaledVector(g.v, dt), st.position.x = MathUtils.clamp(st.position.x, -15, 15), st.position.z = MathUtils.clamp(st.position.z, t.map.far, 11);
           g.v.lengthSq() > 0.1 && st.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis.set(g.v.z, 0, -g.v.x).normalize(), g.v.length() * dt * 0.42));
           return requestAnimationFrame(hold);
         }
@@ -1058,23 +1063,23 @@ let RoundedBox = class extends BoxGeometry {
       (function back(now) {
         if (my !== free) return;
         let J = 1 - (1 - Math.min(1, Math.max(0, now - U) / 420)) ** 3;
-        st.position.set(a.x + (5.36 - a.x) * J, a.y + (0.634 - a.y) * J, a.z * (1 - J)), st.quaternion.slerpQuaternions(q, B, J), st.scale.setScalar(z + (1 - z) * J), J < 1 && requestAnimationFrame(back);
+        st.position.set(a.x + (W0.at.x - a.x) * J, a.y + (0.634 - a.y) * J, a.z * (1 - J)), st.quaternion.slerpQuaternions(q, B, J), st.scale.setScalar(z + (1 - z) * J), J < 1 && requestAnimationFrame(back);
       })(U);
     };
     t.toss = async (_) => {
       let fling = t.fling, my = ++free; t.fling = null;
-      if (calm) return st.quaternion.copy(Dn(_)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1), undefined;
+      if (calm) return st.quaternion.copy(Dn(_)), st.position.set(W0.at.x, 0.634, 0), st.scale.setScalar(1), undefined;
       let W = window.wkWurf, a = st.position.clone(), q = st.quaternion.toArray(), z = st.scale.x, start = W.lying([a.x, a.y, a.z], q);
       if (fling) {
         // out of the hand: flies on in the direction of the throw and always comes down in the tray
-        let sp = Math.min(34, Math.hypot(fling.x, fling.z)), to = vec(5.36 - a.x, 0, -a.z), dir = sp > 1 ? vec(fling.x, 0, fling.z).normalize() : to.lengthSq() > 0.01 ? to.normalize() : vec(1, 0, 0), far = Math.hypot(5.36 - a.x, a.z), y = Math.max(0.634, a.y);
+        let sp = Math.min(34, Math.hypot(fling.x, fling.z)), to = vec(W0.at.x - a.x, 0, -a.z), dir = sp > 1 ? vec(fling.x, 0, fling.z).normalize() : to.lengthSq() > 0.01 ? to.normalize() : vec(1, 0, 0), far = Math.hypot(W0.at.x - a.x, a.z), y = Math.max(0.634, a.y);
         start = () => {
           let r = (n) => (Math.random() * 2 - 1) * n, vy = Math.max(3.2 + far * 0.4 + sp * 0.06, 8.6 - 2.6 * (y - 0.634)) + r(0.5), T = (vy + Math.sqrt(vy * vy + 84 * Math.max(0, y - 0.8))) / 42, s = 8 + sp * 0.28;
-          return { p: [a.x, y, a.z], q, v: [(5.36 - dir.x * 0.7 + r(0.4) - a.x) / T, vy, (r(0.25) - dir.z * 0.2 - a.z) / T], w: [dir.z * s + r(4), r(3), -dir.x * s + r(4)] };
+          return { p: [a.x, y, a.z], q, v: [(W0.at.x - dir.x * 0.7 + r(0.4) - a.x) / T, vy, (r(0.25) - dir.z * 0.2 - a.z) / T], w: [dir.z * s + r(4), r(3), -dir.x * s + r(4)] };
         };
       }
       let up = wn[_ - 1].toArray(), f = W.throwTo(up, start) ?? W.throwTo(up, W.lying([a.x, a.y, a.z], q));
-      if (!f) return st.quaternion.copy(Dn(_)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1), undefined;
+      if (!f) return st.quaternion.copy(Dn(_)), st.position.set(W0.at.x, 0.634, 0), st.scale.setScalar(1), undefined;
       // the last bit of tilt goes while it settles
       let end = f.way[f.way.length - 1], Q1 = new Quaternion(end[3], end[4], end[5], end[6]), flat = new Quaternion().setFromUnitVectors(wn[_ - 1].clone().applyQuaternion(Q1).normalize(), vec(0, 1, 0)), none = new Quaternion(), qa = new Quaternion(), qb = new Quaternion(), U = performance.now();
       window.wkFall?.(f.hits);
@@ -1093,7 +1098,38 @@ let RoundedBox = class extends BoxGeometry {
       t.top.position.y = 0.467 + Math.max(0, 1 - (_ - (t.bump ?? -20)) * 2) * 0.24 + lit * (0.14 + 0.12 * beat);
     }), t.air = S(13846311), t.air.visible = false, t.air.scale.setScalar(0.66);
     for (let _ of baking(e)) await breathe();
+    for (let _ of baking(desk)) await breathe();
     renderer.shadowMap.enabled = false;
+    // ---- the maps: same fields, same rules, another scenery. The trays keep their place, so the ship hangs behind them
+    /** parts that come and go softly: their own materials, with one opacity. Seen from below `pitch`; `thin`: as weak as this while you play */
+    function veiled(parts, pitch, thin = 1) {
+      let mats = [], copy = (m) => (mats.push(m = Object.assign(m.clone(), { transparent: true })), m), own = (o) => { o.material = Array.isArray(o.material) ? o.material.map(copy) : copy(o.material); };
+      parts.forEach((p) => p.traverse((o) => o.isMesh && own(o)));
+      return { parts, mats, pitch, thin, now: 0 };
+    }
+    async function airship() {
+      let hull = group(i), own = { points: [], tick: [], banks: y, cloudLayer: new Scene() }, tiles = [];
+      hull.visible = false;
+      await window.wkShip({ T: three, K: rules, COLORS, lantern: g, Loader, breathe, baking, bake, group, mesh, box, gem, cylinder, ring, rod, glow, shine, canvasMap, vec, rand, WOOD, COPPER, CREAM, at: tiles, t: own, root: hull });
+      let boat = group(i, 2.6, 0, 0);
+      boat.visible = false;
+      await window.wkTender({ T: three, breathe, baking, bake, group, mesh, box, gem, cylinder, ring, rod, glow, shine, canvasMap, WOOD, COPPER, t: own, root: boat });
+      let board = mesh(hull, mergeGeometries(tiles), t.board.material, 0, 0, 0), pad = mesh(hull, new PlaneGeometry(2.8, 3.5), new MeshBasicMaterial({ visible: false }), -21.22, 0.47, -1.21), k = 0.735, turn = 0.34;
+      pad.rotation.x = -PI / 2;
+      hull.scale.setScalar(k), hull.rotation.y = turn, hull.position.set(-2.3, -1.9, -9.5), hull.updateWorldMatrix(true, true);
+      let out = (p) => hull.localToWorld(p.clone());
+      return { focus: vec(-4.3, 0, -5.7), points: [out(own.berths[0]), ...own.points.map(out)], berths: own.berths.map(out), board, startPad: pad, clouds: own.cloudLayer, tick: own.tick, group: hull, k, turn, far: -24, desk: boat, tray: { x: 2.6, wx: 3.1, wz: 1.72 }, piles: -3.55, pitch: 0.71, yaw: 0, back: 1.03, high: [veiled([own.rig], 0.84), veiled([own.cables], 0.84, 0.42), veiled([own.patrol], 0.56)], ship: true };
+    }
+    let ready = { isles: Promise.resolve(home) }, made = [home];
+    t.show = (m) => {
+      t.map = m, made.forEach((x) => { x.group.visible = x.desk.visible = x === m; });
+      Object.assign(window.wkWurf.at, m.tray), fe.position.x = m.piles - 0.81, We.position.x = m.piles + 0.81, t.resetDie();
+      Object.assign(t, { points: m.points, board: m.board, startPad: m.startPad, cloudLayer: m.clouds });
+      t.air.scale.setScalar(0.66 * m.k);
+    };
+    // without the ship the game goes on over the islands
+    t.load = (ship) => (ship ? (ready.ship ??= airship().then((m) => (made.push(m), m), (e) => (console.error(e), (ready.ship = undefined), home))) : ready.isles);
+    t.show(home);
     return t;
   }
   var { rides, CARD, liftFrom } = K;
@@ -1128,15 +1164,52 @@ let RoundedBox = class extends BoxGeometry {
     renderer.setPixelRatio(Math.min(2, Math.max(1.25, devicePixelRatio))), renderer.setSize(e, t), camera.aspect = e / t, camera.updateProjectionMatrix();
   }
   onresize = resize;
+  /** the other map: the picture fades away, and comes back once the map stands */
+  let wanted = false;
+  async function useMap(ship) {
+    if (ship === wanted) return;
+    wanted = ship, canvas.classList.add("weg");
+    let [m] = await Promise.all([world.load(ship), pause(covered ? 0 : 260)]);
+    if (ship !== wanted) return;
+    world.show(m), resize(), cameraHome(), cameraSnap(), placeAll();
+    // behind the lobby its shaders and pictures get ready as well
+    warm = 0, drawn = false, requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.remove("weg")));
+  }
   resize();
   var focusNow = vec(), focus = vec(), press;
   function cameraHome() {
-    zoom = 1, yaw = 0, pitch = 0.964, focus.set(0, 0, 0);
+    zoom = 1, yaw = world.map.yaw, pitch = world.map.pitch, focus.copy(world.map.focus), byHand = false, shot = null;
   }
-  var strayed = () => zoom > 1.08 || Math.abs(yaw) > 0.25 || pitch < 0.68;
-  cameraHome();
+  // what the player or the game wants is a goal; the picture follows it on a spring, so nothing ever jumps
+  var byHand = false, shot = null, sight = { yaw: 0, pitch: 0, zoom: 1, v: [0, 0, 0], f: vec() }, aimed = vec();
+  function cameraSnap() {
+    sight.yaw = yaw, sight.pitch = pitch, sight.zoom = 0, sight.v = [0, 0, 0], sight.f.set(0, 0, 0), focusNow.copy(focus), zoomNow = zoom, sight.zoom = Math.log(zoom);
+  }
+  /** critically damped: reaches the goal in about twice `time` seconds without swinging past it. Gives back place and speed */
+  function spring(now, goal, v, time, dt) {
+    let o = 2 / time, x = o * dt, k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = now - goal, t = (v + o * d) * dt;
+    return [goal + (d + t) * k, (v - o * t) * k];
+  }
+  /** on the airship the camera leans in to what happens, unless the player looks around */
+  function watch(at, close, share) { !calm && !byHand && world.map.high && (shot = { at, close, share, until: Infinity }); }
+  function unwatch(s) { shot && (shot.until = clock + s); }
+  function cameraRun(dt) {
+    if (shot && (byHand || clock > shot.until)) shot = null;
+    let time = press && !still ? 0.07 : shot ? 0.5 : byHand ? 0.16 : 0.24, z = zoom;
+    aimed.copy(focus), shot && (z = shot.close, aimed.lerp(shot.at(), shot.share));
+    [sight.yaw, sight.v[0]] = spring(sight.yaw, yaw, sight.v[0], time, dt), [sight.pitch, sight.v[1]] = spring(sight.pitch, pitch, sight.v[1], time, dt), [sight.zoom, sight.v[2]] = spring(sight.zoom, Math.log(z), sight.v[2], time, dt);
+    for (let a of ["x", "y", "z"]) [focusNow[a], sight.f[a]] = spring(focusNow[a], aimed[a], sight.f[a], time, dt);
+    zoomNow = Math.exp(sight.zoom);
+  }
+  /** back to the whole board, and wait until the picture rests: the fields to click are measured on it */
+  async function cameraRest() {
+    cameraHome();
+    for (let t = performance.now(); performance.now() - t < 1100 && (Math.abs(sight.yaw - yaw) + Math.abs(sight.pitch - pitch) + Math.abs(sight.zoom) > 0.004 || focusNow.distanceTo(focus) > 0.03);) await new Promise(requestAnimationFrame);
+  }
+  var strayed = () => zoom > 1.08 || zoomNow > 1.04 || Math.abs(yaw - world.map.yaw) > 0.25 || pitch < world.map.pitch - 0.28 || focusNow.distanceTo(world.map.focus) > 0.6;
+  cameraHome(), cameraSnap();
   function zoomBy(k) {
-    zoom = MathUtils.clamp(zoom * k, 0.78, 3), zoom <= 1 ? focus.set(0, 0, 0) : players[current] && focus.copy(world.points[players[current].pos]);
+    byHand = true, zoom = MathUtils.clamp(zoom * k, world.map.high ? 0.9 : 0.78, 3), zoom <= 1 ? focus.copy(world.map.focus) : players[current] && focus.copy(world.points[players[current].pos]);
   }
   canvas.onwheel = (e) => zoomBy(Math.exp(-e.deltaY * 1e-3));
   canvas.ondblclick = () => cameraHome();
@@ -1146,7 +1219,11 @@ let RoundedBox = class extends BoxGeometry {
     still = false, press = [e.clientX, e.clientY, yaw, pitch], canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove = (e) => {
-    press && !still && (yaw = press[2] - (e.clientX - press[0]) * 5e-3, pitch = MathUtils.clamp(press[3] + (e.clientY - press[1]) * 5e-3, 0.42, 1.54));
+    if (!press || still) return;
+    Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5 && (byHand = true);
+    // the islands turn all the way round; the long ship only so far that its decks stay readable, softer towards the end
+    let ship = !!world.map.high, x = press[2] - (e.clientX - press[0]) * (ship ? 3e-3 : 5e-3), home = world.map.yaw;
+    yaw = ship ? home + 0.75 * Math.tanh((x - home) / 0.75) : x, pitch = MathUtils.clamp(press[3] + (e.clientY - press[1]) * (ship ? 3e-3 : 5e-3), ship ? 0.5 : 0.42, ship ? 1.25 : 1.54);
   };
   function screenBox(i) {
     i.updateWorldMatrix(true, false), camera.updateMatrixWorld();
@@ -1166,7 +1243,7 @@ let RoundedBox = class extends BoxGeometry {
     let text = ["Hier endet dein Zug ohne weiteren Effekt.", to ? "Der Ballon bringt dich " + (to - n) + " Felder weiter." : "Der Ballon ist gerade gesperrt.", locked(n) ? "Der Wind trägt dich aufwärts." : "Hier stürzt du " + (n - to) + " Felder ab. Ein Fallschirm schützt dich.", "Du ziehst eine Karte.", "Du ziehst eine seltene Goldkarte.", "Wer hier zuerst ankommt, gewinnt.", "Schau dir zwei Karten an und behalte eine davon.", "Dein nächster Wurf bringt zwei Schritte weniger. Mindestens ein Schritt bleibt.", "Gib eine zufällige Handkarte ab. Mit Landekufen passiert dir nichts."][kind];
     let there = players.filter((p) => p.pos === n).map((p) => esc(p.name)), ways = [];
     n > 1 && ways.push(["‹ " + (n - 1), () => fieldInfo(n - 1)]), to && ways.push(["Zum Feld " + to, () => fieldInfo(to)]), n < 100 && ways.push([n + 1 + " ›", () => fieldInfo(n + 1)]);
-    openDialog(title, '<div class="detail"><canvas width="256" height="256"></canvas><div><small>Insel ' + Math.ceil(n / 25) + " · Feld " + n + "</small><p>" + text + "</p><em>" + (there.join(" · ") || "Unbesetzt") + "</em></div></div>", ways);
+    openDialog(title, '<div class="detail"><canvas width="256" height="256"></canvas><div><small>' + (world.map.ship ? ["Frachtdeck", "Maschinendeck", "Sternwarte", "Brücke"][Math.ceil(n / 25) - 1] : "Insel " + Math.ceil(n / 25)) + " · Feld " + n + "</small><p>" + text + "</p><em>" + (there.join(" · ") || "Unbesetzt") + "</em></div></div>", ways);
     let map = world.board.material.map.image, s = map.width / 10;
     dialog.querySelector("canvas").getContext("2d").drawImage(map, (n - 1) % 10 * s, Math.floor((n - 1) / 10) * s, s, s, 0, 0, 256, 256);
   }
@@ -1180,7 +1257,7 @@ let RoundedBox = class extends BoxGeometry {
     let e = new Raycaster();
     e.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, camera);
     let o = e.ray.origin, d = e.ray.direction, k = d.y < -0.02 ? (2.3 - o.y) / d.y : 60;
-    return out.set(MathUtils.clamp(o.x + d.x * k, -15, 15), 2.3, MathUtils.clamp(o.z + d.z * k, -11, 11));
+    return out.set(MathUtils.clamp(o.x + d.x * k, -15, 15), 2.3, MathUtils.clamp(o.z + d.z * k, world.map.far, 11));
   }
   function pickUp(i) {
     let g = grab = { id: i.pointerId, goal: overBoard(i.clientX, i.clientY, vec()), v: vec(), held: true };
@@ -1241,6 +1318,14 @@ let RoundedBox = class extends BoxGeometry {
     if (o === world.startPad) return openDialog("Startsteg", "Hier warten alle vor ihrem ersten Wurf. Feld 1 zählt als erster Schritt.<p>Am Start: " + (players.filter((p) => !p.pos).map((p) => esc(p.name)).join(", ") || "niemand") + "</p>", [["Zu Feld 1", () => fieldInfo(1)], ["Zurück"]]);
     if (o === world.board) fieldInfo(1 + Math.floor(hit.faceIndex / 2));
   };
+  // the airship's balloon would hide the decks from above: it is there when you look from the side
+  function airborne(dt) {
+    for (let h of world.map.high ?? []) {
+      let to = sight.pitch >= h.pitch || zoomNow >= 1.3 ? 0 : sight.pitch < 0.56 ? 1 : h.thin;
+      h.now += MathUtils.clamp(to - h.now, -dt * 4, dt * 4);
+      h.parts.forEach((o) => { o.visible = h.now > 0; }), h.mats.forEach((m) => { m.opacity = h.now; });
+    }
+  }
   var drawn = false, shown = false, warm = 0;
   // the first picture takes longest. In the lobby it is made behind the page, its shaders compiled on the side
   function warming() {
@@ -1248,7 +1333,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!warm && !parent.document.querySelector("[data-passage]")) warm = 1, Promise.all([renderer.compileAsync(world.cloudLayer, camera), renderer.compileAsync(world.scene, camera)]).catch(() => {}).then(() => {
       // then its shapes and pictures go to the graphics card a few at a time
       let rest = [];
-      world.scene.traverse((o) => o.isMesh && o.visible && !o.children.length && rest.push(o));
+      world.scene.traverseVisible((o) => o.isMesh && !o.children.length && rest.push(o));
       rest.forEach((o) => (o.visible = false));
       requestAnimationFrame(function some() {
         rest.splice(-6).forEach((o) => (o.visible = true));
@@ -1268,19 +1353,18 @@ let RoundedBox = class extends BoxGeometry {
     if (covered && !shown) shown = true, post("ready");
     if (warming()) return;
     clock += e, boeZeit += e * boe * 2.6, gustRun(e);
-    let t = 1 - Math.exp(-e * 10);
-    zoomNow += (zoom - zoomNow) * t, focusNow.lerp(focus, t), focusNow.distanceToSquared(focus) < 1e-8 && focusNow.copy(focus), Math.abs(zoomNow - zoom) < 1e-5 && (zoomNow = zoom);
-    let n = camera.aspect, s = Math.max(37.2, 61 / n) * (1 + 0.12 * Math.abs(sin(yaw * 2))) / zoomNow;
-    camera.position.set(sin(yaw) * cos(pitch) * s, sin(pitch) * s, cos(yaw) * cos(pitch) * s).add(focusNow), camera.lookAt(focusNow), camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.026, innerWidth, innerHeight);
+    cameraRun(e);
+    let yaw = sight.yaw, pitch = sight.pitch, n = camera.aspect, s = world.map.back * Math.max(37.2, 61 / n) * (1 + 0.12 * Math.abs(sin(yaw * 2))) / zoomNow;
+    camera.position.set(sin(yaw) * cos(pitch) * s, sin(pitch) * s, cos(yaw) * cos(pitch) * s).add(focusNow), camera.lookAt(focusNow), camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (world.map.high ? 0.05 : 0.026), innerWidth, innerHeight);
     for (let r of players) {
       let a = r.mesh.position.x - world.points[r.pos].x, o = r.mesh.userData.rig;
       !o.moving && clock > o.rest && (r.mesh.rotation.y += turnBy(r.mesh, 0, 1) * (1 - Math.exp(-e * 5))), o.pose(clock, e, Math.abs(a) > 0.05 ? Math.sign(a) : 0);
     }
-    world.tick.forEach((r) => r(clock)), renderer.autoClear = false, renderer.clear(), renderer.render(world.cloudLayer, camera), renderer.render(world.scene, camera);
+    world.tick.forEach((r) => r(clock)), world.map.tick.forEach((r) => r(clock, e)), airborne(e), renderer.autoClear = false, renderer.clear(), renderer.render(world.cloudLayer, camera), renderer.render(world.scene, camera);
     if (!drawn) drawn = true, shown || post("ready"), post("built");
   }
   var COLORS = K.colors;
-  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Bis zu deinem nächsten Zug treffen dich keine Karten der Gegner."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zum nächsten Feld „Karte ziehen“ und nimm dir eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."], ["🧲", "Goldmagnet", "Ziehe einen Gegner 3 Felder zurück. Das Feld dort wirkt sofort auf ihn."], ["🔁", "Goldtausch", "Tausche den Platz mit einem Gegner, der höchstens 10 Felder entfernt ist."], ["🌪", "Goldwirbel", "Alle Gegner werden 2 Felder zurückgeweht. Kein Feld löst dabei aus."], ["🎲", "Goldpropeller", "Würfle zweimal und ziehe beide Zahlen zusammen."], ["🎈", "Goldballon", "Fliege zum nächsten Ballonfeld vor dir und steig sofort ein, auch wenn der Ballon gesperrt ist. Danach würfelst du."]];
+  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe 1 bis 3 Felder zurück, statt zu würfeln. Das Landefeld wirkt sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Bis zu deinem nächsten Zug treffen dich keine Karten der Gegner."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zum nächsten Feld „Karte ziehen“ und nimm dir eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."], ["🧲", "Goldmagnet", "Ziehe einen Gegner 3 Felder zurück. Das Feld dort wirkt sofort auf ihn."], ["🔁", "Goldtausch", "Tausche den Platz mit einem Gegner, der höchstens 10 Felder entfernt ist."], ["🌪", "Goldwirbel", "Alle Gegner werden 2 Felder zurückgeweht. Kein Feld löst dabei aus."], ["🎲", "Goldpropeller", "Würfle zweimal und ziehe beide Zahlen zusammen."], ["🎈", "Goldballon", "Fliege zum nächsten Ballonfeld vor dir und steig sofort ein, auch wenn der Ballon gesperrt ist. Du würfelst dann nicht mehr."]];
   var dialog = $("#modal");
   var held = null;
   function openDialog(i, e, t, n = false) {
@@ -1431,12 +1515,14 @@ let RoundedBox = class extends BoxGeometry {
     } };
   }
   function spot(i, e, t, n) {
+    let map = world.map, off = (x, y, z) => vec(x, y, z).multiplyScalar(map.k).applyAxisAngle(vec(0, 1, 0), map.turn);
+    if (e === 0 && map.berths) return { at: map.berths[players.indexOf(i)].clone(), size: 0.98 * map.k };
     if (e === 0) {
       let h = players.length, u = players.indexOf(i), f = h === 4 ? 2 : Math.min(3, h), d = Math.floor(u / f), g = Math.min(h - f * d, f), x = (u % f - (g - 1) * 0.5) * 0.727, m = h > 3 ? 0.335 - d * 0.663 : 0.037;
       return { at: world.points[0].clone().add(vec(x, 7e-3, m)), size: h > 3 ? 0.73 : 0.83 };
     }
     let s = players.filter((h) => h === i || (h === t ? n : h.pos) === e), r = s.length, a = s.indexOf(i), o = r === 4 ? 2 : Math.min(3, r), l = Math.floor(a / o), c = Math.min(o, r - l * o);
-    return { at: world.points[e].clone().add(vec((a % o - (c - 1) / 2) * (o === 2 ? 0.69 : 0.48), 2e-3, r > 3 ? (l - 0.5) * 0.51 : 0)), size: r === 1 ? 0.836 : r === 2 ? 0.758 : r === 3 ? 0.566 : 0.527 };
+    return { at: world.points[e].clone().add(off((a % o - (c - 1) / 2) * (o === 2 ? 0.69 : 0.48), 2e-3, r > 3 ? (l - 0.5) * 0.51 : 0)), size: map.k * (map.ship ? 1.25 : 1) * (r === 1 ? 0.836 : r === 2 ? 0.758 : r === 3 ? 0.566 : 0.527) };
   }
   function placeAll() {
     players.forEach((p) => {
@@ -1691,7 +1777,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!a || ask || busy || over) return;
     ask = a, refresh();
     if (a.kind === "draw") {
-      if (strayed() && (cameraHome(), await pause(500), ask !== a)) return;
+      if (strayed() && (await cameraRest(), ask !== a)) return;
       if (a.why !== "post") {
         // a single card comes by itself; the pile only lights up when it waits for a click
         says = [a.why === "gold" ? "Du ziehst eine Goldkarte." : "Du ziehst eine Karte."], window.wkUi?.(), await pause(350);
@@ -1709,7 +1795,7 @@ let RoundedBox = class extends BoxGeometry {
         two.forEach((o) => o.disabled = true), window.wkSound?.("spiel"), ask = null, picked = { el: b, away: two.filter((o) => o !== b).map(putAway) }, send({ type: "pick", i });
       }; });
     } else if (a.kind === "steps") {
-      if (strayed() && (cameraHome(), await pause(500), ask !== a)) return;
+      if (strayed() && (await cameraRest(), ask !== a)) return;
       says = [a.dice.length > 1 ? "Gewürfelt: " + a.dice.join(" und ") + ". Klick auf dein Feld." : "Klick auf das Feld, auf das du willst."], window.wkUi?.();
       markFields(a);
     } else {
@@ -1750,7 +1836,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!canAct()) return;
     let card = hand[n], pos = players[me].pos, mine = aim = {};
     held = null, says = [card === CARD.thunder ? "Klick auf den Ballon, den du sperren willst." : card === CARD.shift ? "Klick auf den Sturm, der nach oben tragen soll." : card === CARD.reverse ? "Klick auf das Feld, auf das du zurück willst." : card === CARD.trade ? "Klick auf den Gegner, mit dem du tauschst." : "Klick auf den Gegner, den du zurückziehst."], refresh();
-    if (strayed() && (cameraHome(), await pause(500), aim !== mine)) return;
+    if (strayed() && (await cameraRest(), aim !== mine)) return;
     giveUp.hidden = false;
     let play = (w) => (b) => { if (aim !== mine || !canAct()) return; aim = null, giveUp.hidden = true, clearFields(b), useCard(n, { type: "play", ...w }); };
     lightUp(ways.map((w) => {
@@ -1770,7 +1856,7 @@ let RoundedBox = class extends BoxGeometry {
   }
   function placeFields() {
     for (let b of goals.children) {
-      let c = world.points[b.field], q = [-1, 1].flatMap((x) => [-1, 1].map((z) => vec(c.x + x * 0.5, c.y, c.z + z * 0.5).project(camera))), x = q.map((v) => innerWidth * (1 + v.x) / 2), y = q.map((v) => innerHeight * (1 - v.y) / 2), t = Math.min(...y), l = Math.min(...x);
+      let c = world.points[b.field], q = [-1, 1].flatMap((x) => [-1, 1].map((z) => vec(c.x + x * 0.5 * world.map.k, c.y, c.z + z * 0.5 * world.map.k).project(camera))), x = q.map((v) => innerWidth * (1 + v.x) / 2), y = q.map((v) => innerHeight * (1 - v.y) / 2), t = Math.min(...y), l = Math.min(...x);
       Object.assign(b.style, { left: l + "px", top: t + "px", width: Math.max(...x) - l + "px", height: Math.max(...y) - t + "px" });
     }
   }
@@ -1819,7 +1905,7 @@ let RoundedBox = class extends BoxGeometry {
   async function gain(e, from) {
     players[e.p].cards++;
     if (e.p !== me || e.card === undefined) return await drawAway(e.p), refresh();
-    if (!picked && strayed()) cameraHome(), await pause(500);
+    if (!picked && strayed()) await cameraRest();
     hand.push(e.card), drawHand();
     let w = handBox.lastElementChild, src = picked?.el ?? from, away = picked?.away ?? [], fly = dealTo(src, w, 700);
     choice.hidden || closeChoice();
@@ -1867,7 +1953,8 @@ let RoundedBox = class extends BoxGeometry {
       case "full":
         return tell("Hand voll: 6 von 6 Karten"), pause(500);
       case "roll":
-        for (let n of e.dice) await world.toss(n), pips = n, v.first && (says = firstThrow(n)), window.wkUi?.(), await pause(220);
+        watch(() => world.die.position, 1.24, 0.62);
+        for (let n of e.dice) await world.toss(n), unwatch(0.35), pips = n, v.first && (says = firstThrow(n)), window.wkUi?.(), await pause(220);
         return;
       case "steps":
         return p.wind = false, says = [...e.braked ? ["Gegenwind"] : [], e.n + (e.n === 1 ? " Schritt" : " Schritte")], refresh();
@@ -1985,7 +2072,7 @@ let RoundedBox = class extends BoxGeometry {
     let a = i.mesh.position.clone(), o = spot(i, e), l = i.mesh.scale.x, c = o.at, h = performance.now();
     world.air.visible = s;
     let u = players.filter((x) => x !== i && (x.pos === i.pos || x.pos === e)).map((x) => [x.mesh, x.mesh.position.clone(), x.mesh.scale.x, spot(x, x.pos, i, e)]), f = i.mesh.userData.rig;
-    f.moving = true, f.dir = 0;
+    f.moving = true, f.dir = 0, watch(() => i.mesh.position, 1.27, 0.5);
     let d = i.mesh.rotation.y, g = turnBy(i.mesh, c.x - a.x, c.z - a.z);
     await new Promise((x) => {
       function m(p) {
@@ -1994,13 +2081,13 @@ let RoundedBox = class extends BoxGeometry {
         i.mesh.scale.setScalar(l + (o.size - l) * b), i.mesh.position.lerpVectors(a, c, b), i.mesh.rotation.y = d + g * (1 - (1 - Math.min(1, w * 2.8)) ** 3), i.mesh.position.y += n * sin(PI * w), lang && (gustAround(i.mesh, s, w, w < 0.93 ? Math.min(0.05, Math.max(0, (p - vorher) / 1e3)) : 0), vorher = p, s ? i.mesh.rotation.z = 0.13 * sin(w * 11) * sin(PI * w) : i.mesh.rotation.y += 6 * PI * b), s && world.air.position.copy(i.mesh.position), zoom > 1 && players[current] === i && focus.lerpVectors(world.points[i.pos], world.points[e], w), w < 1 ? requestAnimationFrame(m) : x();
       }
       requestAnimationFrame(m);
-    }), lang ? (i.mesh.rotation.z = 0, window.wkSound?.("plumps", s ? 0.5 : 1), calm || gustPuffs(c, s ? 8 : 13, s ? 1.1 : 1.8, s ? 1.2 : 1.7)) : window.wkStep?.(), f.moving = false, f.rest = clock + 0.28, world.air.visible = false, i.pos = e, placeAll();
+    }), lang ? (i.mesh.rotation.z = 0, window.wkSound?.("plumps", s ? 0.5 : 1), calm || gustPuffs(c, s ? 8 : 13, s ? 1.1 : 1.8, s ? 1.2 : 1.7)) : window.wkStep?.(), f.moving = false, f.rest = clock + 0.28, world.air.visible = false, i.pos = e, unwatch(0.45), placeAll();
   }
 
   addEventListener("message", (e) => {
     if (e.source !== parent || e.origin !== location.origin || e.data?.wk !== "sync") return;
     let d = e.data, v = d.game;
-    room = d, window.wkLevel?.(d);
+    room = d, window.wkLevel?.(d), useMap(!!d.ship);
     if (v && (d.match ?? "") !== match) window.wkPages.board();
     covered = window.wkPages.sync(d), $("#ui").hidden = !v;
     if (!v) return shownView = match = null, queue = [], over = false;

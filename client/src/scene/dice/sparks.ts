@@ -32,8 +32,8 @@ function textureOf(c: HTMLCanvasElement) {
   }
   return t;
 }
-/** paints a skin's pictures and brings them to the graphics card, for a die that changes skins all the time */
-export function warmSparks(gl: THREE.WebGLRenderer, skin: number) {
+/** paints a skin's pictures and brings them to the graphics card */
+function warmSparks(gl: THREE.WebGLRenderer, skin: number) {
   if (SPARKS[skin]) for (const c of [sheetOf(skin), markOf(skin)]) gl.initTexture(textureOf(c));
 }
 const LIGHT = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
@@ -61,6 +61,8 @@ export class DieSparks {
   private v = new THREE.Vector3();
   private before = new THREE.Vector3();
   private thrown = false;
+  /** in a hand: no trail, however fast it goes */
+  held = false;
   private hardest = 0;
   private quiet = 0;
   private knocked = 0;
@@ -84,6 +86,7 @@ export class DieSparks {
       o.renderOrder = 20;
       this.group.add(o);
     }
+    this.points.renderOrder = 23;
     this.group.visible = false;
   }
 
@@ -114,8 +117,7 @@ export class DieSparks {
     this.group.visible = this.mark.visible = true;
     gl.compile(this.group, camera, scene);
     this.group.visible = was;
-    gl.initTexture(textureOf(sheetOf(this.worn)));
-    gl.initTexture(textureOf(markOf(this.worn)));
+    warmSparks(gl, this.worn);
   }
 
   private spawn(at: THREE.Vector3, vx: number, vy: number, vz: number, big = 1) {
@@ -159,6 +161,11 @@ export class DieSparks {
       if (speed <= FAST) return this.move(dt);
       this.dress();
       if (!this.skin) return;
+    }
+    if (this.held) {
+      this.thrown = false;
+      this.before.set(0, 0, 0);
+      return this.move(dt);
     }
     if (!this.calm && speed > FAST) {
       this.owed += far * SPARKS[this.skin]!.trail;

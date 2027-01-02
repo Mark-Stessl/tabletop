@@ -821,7 +821,8 @@ body.awards14 #ghost22,body.awards14 #mark22,body.awards14 #musing22{display:non
 .die23{width:72px;height:72px;perspective:520px;display:block;rotate:0deg}
 .die23>span,.die23>span>span{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d}
 .die23>span{transform:rotateX(-16deg) rotateY(-18deg)}
-.die23>span>span>span{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;border-radius:13px;background:radial-gradient(circle at 34% 28%,#fffaf0,#ead7ac);box-shadow:inset 0 0 0 2px #a9713a,inset 0 -5px 10px #8c5a2a55;backface-visibility:hidden}
+.die23>span>span>span{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;border-radius:5px;transform-style:preserve-3d;background:radial-gradient(circle at 34% 28%,#fffaf0,#ead7ac);box-shadow:inset 0 0 0 2px #a9713a,inset 0 -5px 10px #8c5a2a55;backface-visibility:hidden}
+.die23>span>span>span::before{content:'';position:absolute;inset:1px;background:#a9713a;transform:translateZ(-1px);backface-visibility:hidden}
 .die23 i{width:13px;height:13px;place-self:center;border-radius:50%;background:#3a150d;box-shadow:inset 0 2px 2px #0009}
 .die23 .f1{transform:translateZ(36px)}.die23 .f2{transform:rotateY(90deg) translateZ(36px)}.die23 .f3{transform:rotateX(90deg) translateZ(36px)}
 .die23 .f4{transform:rotateX(-90deg) translateZ(36px)}.die23 .f5{transform:rotateY(-90deg) translateZ(36px)}.die23 .f6{transform:rotateY(180deg) translateZ(36px)}

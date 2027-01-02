@@ -4,20 +4,22 @@ import {useGLTF} from '@react-three/drei'
 import modelUrl from '../../scene/hoppel/models/waldlicht.glb?url'
 import layout from '../../scene/hoppel/waldlicht.json'
 import {HP_FUR} from '../../scene/hoppel/HpScene'
+import {BUILD,EAR_PLAY,EARS,gearOf} from '../../scene/hoppel/gear'
 import {RabbitIcon} from './HpIcons'
+import {RabbitFace,WHOM} from './HpSkills'
 import {CoinLine} from '../MatchCoins'
 import './WaldlichtPodium.css'
 
-type Place={seat:number;name:string;color:string;left:number;total:number;me:boolean}
+type Place={/** the rabbit that made it (or got furthest) */hero:number;seat:number;name:string;color:string;left:number;total:number;me:boolean}
 const pi=Math.PI, sin=Math.sin,cos=Math.cos,clamp=(n:number)=>Math.max(0,Math.min(1,n))
 export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>void,back:()=>void}){
  const ref=useRef<HTMLCanvasElement>(null)
  const {nodes}=useGLTF(modelUrl) as unknown as {nodes:Record<string,T.Mesh>}
- const roster=JSON.stringify(places.map(({seat,color})=>({seat,color})))
+ const roster=JSON.stringify(places.map(({seat,color,hero})=>({seat,color,hero})))
  useEffect(()=>{
  const players=JSON.parse(roster) as Place[]
  const canvas=ref.current!,renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-116,116,68,-68,.1,1000)
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-116,116,76,-68,.1,1000)
  camera.position.set(0,164,420);camera.lookAt(0,63,0)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let seed=157
@@ -80,19 +82,22 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  for(let j=0;j<6;j++)oval(p,6.1*cos(j*pi/3),16.6,6.1*sin(j*pi/3),1.2,1.1,1.2,'#fff6dc')
  }
  const animate:((t:number)=>void)[]=[]
- players.slice(0,3).forEach(({seat,color},rank)=>{
+ players.slice(0,3).forEach(({seat,color,hero},rank)=>{
+ const build=BUILD[hero]!
  const x=players.length===2?(rank?-36:36):[0,-64,64][rank]!,h=[45,35,29][rank]!,z=rank?0:8,r=rank?28:33
  const stump=log(x,h,r,z,rank)
  const shadow=oval(scene,x,h+2.42,z,18,.4,16,'#9b5521')
  const body=group(scene,x,h+2.6,z),scale=rank?.86:1.00
- const rig=group(body);rig.scale.setScalar(1000)
+ const rig=group(body);rig.scale.setScalar(1000*build.all)
  function part(p:T.Group,key:string,tint='#ffffff'){return put(p,nodes['hp_rb_'+key]!.geometry,tint,0,0,0,true)}
  let fur=HP_FUR[seat]!
- part(rig,'body',fur);part(rig,'bib');part(rig,'scarf',color)
- const joints=layout.rabbitRig,head=group(rig);head.position.fromArray(joints.head)
+ part(rig,'body',fur).scale.set(...build.body);part(rig,'bib').scale.set(...build.bib);part(rig,'scarf',color).scale.set(...build.scarf)
+ const joints=layout.rabbitRig,head=group(rig);head.position.fromArray(joints.head);head.position.y+=build.lift;head.scale.setScalar(build.head)
+ const gear=gearOf(hero,joints.eyes as [number,number,number],fur);head.add(gear.head);rig.add(gear.body)
  part(head,'head',fur);part(head,'face')
  const eyes=group(head);eyes.position.fromArray(joints.eyes);part(eyes,'eyes')
- const ears=['l','r'].map((side,i)=>{const ear=group(head);ear.position.fromArray(i?joints.earR:joints.earL);part(ear,'ear_'+side,fur);part(ear,'pink_'+side);return ear})
+ const play=EAR_PLAY[hero]!
+ const ears=['l','r'].map((side,i)=>{const base=group(head);base.position.fromArray(i?joints.earR:joints.earL);const [up,back,out]=EARS[hero]![i]!;base.position.y+=up;base.rotation.set(back,0,out);const ear=group(base);part(ear,'ear_'+side,fur);part(ear,'pink_'+side);return ear})
  const crown=group(body,0,66,2)
  if(rank===0){
  disc(crown,1,11,3,'#ffb517',10)
@@ -105,20 +110,24 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  animate.push(t=>{
  const age=t-(1.74-rank*.28),u=clamp(1+age/.49)
  const height=4*28*u*(1-u),bounce=age<0?0:sin(pi*clamp(age/.23))
- const dance=age>.56&&rank===0?((age-.56)%2.24):1
- const hop=dance<.52?sin(pi*dance/.52):0
- const breath=sin(t*3.1+rank)*.012
+ // the winner dances; later on they only sit there breathing, with a small hop now and then, each in turn
+ const calm=clamp((t-13)/2)
+ const dance=age<=.56?1:t<13?(rank===0?(age-.56)%2.24:1):(t-13+rank*2.3)%6.9
+ const hop=dance<.52?sin(pi*dance/.52)*(1-.35*calm):0
+ // breathing and looking about, at half the pace once the party is over
+ const s=t<13?t:13+(t-13)*.45
+ const breath=sin(s*3.1+rank)*.012
  body.visible=u>0
  body.position.set(x+(1-u)*(rank===1?-16:rank===2?16:0),h+2.6+height-35*(1-u)+hop*6,z-22*(1-u))
  body.scale.set(scale*(1+.09*bounce),scale*(1-.14*bounce+breath+.055*hop),scale)
  shadow.scale.set(17*(1-.34*hop),.42,14);shadow.visible=age>-.12
- head.rotation.x=.1*sin(t*4+rank)+.28*bounce-.12*hop
- head.rotation.z=.09*sin(t*2.7+rank)+.14*(rank===1?-1:rank===2?1:0)
- head.rotation.y=(rank===1?.23:rank===2?-.23:0)+.075*sin(t*2.8)
+ head.rotation.x=.1*sin(s*4+rank)+.28*bounce-.12*hop
+ head.rotation.z=.09*sin(s*2.7+rank)+.14*(rank===1?-1:rank===2?1:0)
+ head.rotation.y=(rank===1?.23:rank===2?-.23:0)+(.075+.2*calm)*sin(s*2.8+rank*calm)
  eyes.scale.y=1-.93*Math.pow(Math.max(0,cos((t+rank*.71)*2.1)),150)
- ears.forEach((ear,i)=>{ear.rotation.z=(i?1:-1)*(.18*sin(5*t+i+rank)+.21*hop-.34*bounce);ear.rotation.x=.22*sin(4*t+i*.8)+.3*bounce})
+ ears.forEach((ear,i)=>{ear.rotation.z=(i?1:-1)*play*(.18*sin(5*s+i+rank)+.21*hop-.34*bounce);ear.rotation.x=play*(.22*sin(4*s+i*.8)+.3*bounce)})
  crown.visible=rank===0&&age>=0
- crown.position.y=67+7*(1-clamp(age/.33))**2+1.3*sin(4*t)
+ crown.position.y=(hero===1?75:hero===2?70:67)+7*(1-clamp(age/.33))**2+1.3*sin(4*t)
  crown.rotation.z=.08*sin(t*3)
  stump.position.y=0
  })
@@ -135,7 +144,7 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  animate.forEach(f=>f(t))
  if(reduced)bits.forEach(o=>o.visible=false)
  renderer.render(scene,camera)
- if(!reduced&&t<13)frame=requestAnimationFrame(render)
+ if(!reduced)frame=requestAnimationFrame(render)
  }
  const resize=()=>{renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);cancelAnimationFrame(frame);render()}
  const observer=new ResizeObserver(resize);observer.observe(canvas);resize()
@@ -149,10 +158,10 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  <canvas ref={ref} aria-label="Siegerpodium" />
  </div>
  <ol className="hp-v6-rows">{places.map((p,i)=><li key={p.seat}>
- <b>{i+1}</b><span className="hp-v6-av" style={{background:p.color}}><RabbitIcon size={i?21:27}/></span>
- <span className="hp-v6-name">{i===0?'♛ ':''}{p.name}{p.me&&<small>Du</small>}{i===0&&<span className="hp-v6-sub">{p.left} von {p.total} Hasen überlebt</span>}</span>
+ <b>{i+1}</b><span className="hp-v6-av" style={{background:p.color}}><RabbitFace skill={p.hero} size={i?33:43}/></span>
+ <span className="hp-v6-name">{i===0?'♛ ':''}{p.name}{p.me&&<small>Du</small>}{i===0&&<span className="hp-v6-sub">mit dem {WHOM[p.hero]} · {p.left} von {p.total} Hasen überlebt</span>}</span>
  <span className="hp-v6-bun" aria-label={`${p.left} von ${p.total} Hasen übrig`}>{Array.from({length:p.total},(_,k)=><span key={k} style={{color:k<p.left?(i?p.color:'#e0a010'):'rgba(74,42,18,.2)'}}><RabbitIcon size={i?13:17}/></span>)}</span>
  </li>)}</ol>
  <CoinLine className="px-[18px] [color:#4a2611]" />
- <div className="hp-v6-actions">{again&&<button onClick={again}>Noch einmal ↻</button>}<button onClick={back}>Verlassen</button></div></section></div>
+ <div className="hp-v6-actions">{again?<button onClick={again}>Noch einmal ↻</button>:<span className="self-center text-[13px] font-[700] opacity-70">Der Host kann noch eine Runde starten.</span>}<button onClick={back}>Verlassen</button></div></section></div>
 }

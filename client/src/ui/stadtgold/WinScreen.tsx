@@ -23,12 +23,14 @@ export function SgGameOver({
   game,
   seats,
   myId,
+  onAgain,
   onHome,
   onViewBoard,
 }: {
   game: stadtgold.State;
   seats: SgSeat[];
   myId: string | null;
+  onAgain?: () => void;
   onHome: () => void;
   onViewBoard: () => void;
 }) {
@@ -181,7 +183,14 @@ export function SgGameOver({
 
           <CoinLine />
           <div className="mt-[14px] flex flex-wrap items-center justify-center gap-[10px]">
-            <button type="button" className="btn btn--primary btn--lg sg-btn-gold min-w-[220px]" onClick={onHome}>
+            {onAgain ? (
+              <button type="button" className="btn btn--primary btn--lg sg-btn-gold min-w-[220px]" onClick={onAgain}>
+                Nochmal spielen
+              </button>
+            ) : (
+              <span className="text-[14px] opacity-75">Der Host kann noch eine Runde starten.</span>
+            )}
+            <button type="button" className="btn btn--ghost !text-[#fff8ec]" onClick={onHome}>
               Zur Startseite
             </button>
             <button type="button" className="btn btn--ghost !text-[#fff8ec]" onClick={onViewBoard}>
