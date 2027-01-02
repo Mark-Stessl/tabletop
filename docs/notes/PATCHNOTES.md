@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.71.99` · 2027-01-02 · Alle: 🟢 **Neu** · Ei-Alarm trägt im Menü das Neu-Schild
+
+- `v1.71.98` · 2027-01-02 · Alle: 🔴 **Fix** · Die Leertaste würfelt wieder
+
+- `v1.71.97` · 2027-01-02 · Zinnenwacht: 🔴 **Fix** · Das Kaminfeuer knistert, statt nur zu rauschen
+
+- `v1.71.96` · 2027-01-02 · Zinnenwacht: 🟢 **Neu** · In der Lobby wählt jeder sein Haus, mit Bots kann man tauschen
+
+
 - `v1.71.95` · 2027-01-02 · Ei-Alarm: 🔴 **Fix** · Öffnet ohne langen Hänger und läuft flüssiger, auch beim ersten Alarm und auf dem Siegerpodest.
 
 - `v1.71.94` · 2027-01-02 · Ei-Alarm: 🔴 **Fix** · Beim ersten Öffnen erscheint nicht mehr der Hintergrund von Schnappalarm.

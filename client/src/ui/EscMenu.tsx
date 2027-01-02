@@ -187,7 +187,8 @@ export function EscMenu({ game, code, players, me, playing, onLeave }: Props) {
   const look = LOOK[game] ?? PLAIN, page = TABS[tab]!;
   return (
     <div className="esc" data-open={open} inert={!open} style={{ '--c': look.c, '--ink': look.ink, '--bg': look.bg } as CSSProperties} onPointerDown={(e) => e.target === e.currentTarget && close()}>
-      <section className="karte" role="dialog" aria-label="Menü" tabIndex={-1} ref={card}>
+      {/* a dialog only while it is open: the games ask for one before they take a key */}
+      <section className="karte" role={open ? 'dialog' : undefined} aria-label="Menü" tabIndex={-1} ref={card}>
         <nav style={{ '--at': tab } as CSSProperties}>
           <header><h1>Menü</h1><small>{ALL_GAMES.find((g) => g.id === game)?.name}</small></header>
           <div className="reiter"><i className="zeiger" />{TABS.map(([n, t], i) => <button key={n} className="punkt" aria-pressed={i === tab} onClick={() => go(i)}><Ico n={n} />{t}</button>)}</div>

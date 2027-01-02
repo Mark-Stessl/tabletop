@@ -12,6 +12,8 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Ei-Alarm trägt im Menü das Neu-Schild <sub>v1.71.99</sub>
+- 🔴 Die Leertaste würfelt wieder <sub>v1.71.98</sub>
 - 🔴 Öffnet ohne langen Hänger und läuft flüssiger, auch beim ersten Alarm und auf dem Siegerpodest. <sub>v1.71.95</sub>
 - 🔴 Beim ersten Öffnen erscheint nicht mehr der Hintergrund von Schnappalarm. <sub>v1.71.94</sub>
 - 🟢 Aus besonderen Würfeln fliegen wieder etwas mehr Teile <sub>v1.71.93</sub>
@@ -42,6 +44,11 @@
 - 🟡 Die Kamera am Zeppelin bewegt sich weich, geht beim Würfeln und Ziehen sanft mit und kippt nicht mehr weg <sub>v1.71.82</sub>
 - 🟡 Auf der Sternenfähre ist der Ballon zu sehen, Karten und Würfel haben ein eigenes Beiboot mit mehr Platz zum Würfeln <sub>v1.71.73</sub>
 - 🟢 Zweite Karte Sternenfähre, ein Luftschiff mit vier Decks. Der Host wählt die Karte in der Lobby <sub>v1.71.71</sub>
+
+<p><img src="docs/patch/zinnenwacht.svg" width="100%" alt="Zinnenwacht"></p>
+
+- 🔴 Das Kaminfeuer knistert, statt nur zu rauschen <sub>v1.71.97</sub>
+- 🟢 In der Lobby wählt jeder sein Haus, mit Bots kann man tauschen <sub>v1.71.96</sub>
 
 <p><img src="docs/patch/flutwacht.svg" width="100%" alt="Flutwacht"></p>
 

@@ -98,6 +98,25 @@ describe('zinnenwacht rooms', () => {
     expect(env.last('c1').seats).toHaveLength(4);
   });
 
+  it('everybody picks a house: free ones, or a bot’s, which then moves', () => {
+    env = new Env();
+    env.send('c1', { t: 'create', name: 'Mark', game: 'zinnenwacht' });
+    env.send('c2', { t: 'join', code: env.code(), name: 'Gast' });
+    env.send('c1', { t: 'addBot' });
+    const houses = () => Object.fromEntries(env.last('c1').seats.map((s) => [s.name.split(' ')[0], ['#d23d39', '#297ccc', '#df9a15', '#168663'].indexOf(s.color)]));
+    expect(houses()).toEqual({ Mark: 0, Gast: 3, Bot: 1 });
+    env.send('c2', { t: 'zwHouse', house: 0 });
+    expect(env.lastError('c2')).toMatchObject({ t: 'error' });
+    env.send('c2', { t: 'zwHouse', house: 1 });
+    env.send('c1', { t: 'zwHouse', house: 2 });
+    expect(houses()).toEqual({ Mark: 2, Gast: 1, Bot: 3 });
+    env.send('c1', { t: 'start' });
+    expect(env.match().players.map((p) => [p.name.split(' ')[0], p.house])).toEqual([['Gast', 1], ['Mark', 2], ['Bot', 3]]);
+    expect(new Set(env.match().men.map((m) => m.h))).toEqual(new Set([1, 2, 3]));
+    env.send('c1', { t: 'zwHouse', house: 0 });
+    expect(env.lastError('c1')).toMatchObject({ code: 'ALREADY_STARTED' });
+  });
+
   it('the room survives an export and import', () => {
     env = new Env();
     env.send('c1', { t: 'create', name: 'Mark', game: 'zinnenwacht' });

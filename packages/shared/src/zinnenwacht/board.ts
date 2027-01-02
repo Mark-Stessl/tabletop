@@ -81,8 +81,8 @@ export const distance = new Map<number, number>([[goal, 0]]);
 for (const [k, d] of distance) for (const j of nodes[k]!.links) if (!distance.has(j)) distance.set(j, d + 1);
 
 export const KNIGHTS = 5;
-/** the houses at a table of 2 / 3 / 4 */
-export const HOUSES: readonly (readonly number[])[] = [[0, 3], [0, 1, 3], [0, 1, 2, 3]];
+/** the order in which free houses are given out: two players sit at the far ends */
+export const HOUSE_ORDER = [0, 3, 1, 2] as const;
 export const HOUSE_NAMES = ['Rotfels', 'Seeburg', 'Goldhain', 'Tannwacht'] as const;
 export const HOUSE_COLORS = ['#d23d39', '#297ccc', '#df9a15', '#168663'] as const;
 
@@ -94,10 +94,9 @@ export interface Board {
   fast: boolean;
 }
 
-export function newBoard(count: number): { board: Board; houses: number[] } {
-  const houses = [...HOUSES[count - 2]!];
+export function newBoard(houses: readonly number[]): Board {
   const men = houses.flatMap((h) => Array.from({ length: KNIGHTS }, (_, slot) => ({ h, slot, at: -1 })));
-  return { board: { men, blocks: new Set(START_BLOCKS), fast: false }, houses };
+  return { men, blocks: new Set(START_BLOCKS), fast: false };
 }
 
 /** every stone `p` can reach with exactly `roll` steps, with the path that leads there */

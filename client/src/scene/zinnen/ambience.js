@@ -2,10 +2,11 @@
 // app's sound master so they follow mute and the volume sliders: effects on "Effekte", the theme on "Musik",
 // fire and wind on "Ambiente".
 import {effects,rate,score} from './score.js'
+import {hearthFire} from './fire.js'
 import {audioOut,getVolumes,subscribeSound} from '../../audio/sound'
 
 export function soundscape(){
-  let ctx,fx,track,room,player,won=false,stride=0,stopAmbience=()=>{},unsub=()=>{},dead=false
+  let ctx,fx,track,room,hearth,player,won=false,stride=0,stopAmbience=()=>{},unsub=()=>{},dead=false
   const clips=effects(),buffers=new Map()
   function buffer(name){
     if(!buffers.has(name)){
@@ -29,10 +30,10 @@ export function soundscape(){
     if(player)try{player.stop()}catch{ /* stopped */ }
     player=play(won?'victory':'theme',track,won?.84:.68)
   }
-  const level=()=>{const v=getVolumes();return [v.sfx*.9,v.music*.5,v.ambient*.9]}
+  const level=()=>{const v=getVolumes();return [v.sfx*.9,v.music*.5,v.ambient*.9,v.ambient*.9]}
   function update(){
     if(!ctx)return
-    for(const [i,node] of [fx,track,room].entries()){
+    for(const [i,node] of [fx,track,room,hearth].entries()){
       node.gain.cancelScheduledValues(ctx.currentTime)
       node.gain.setTargetAtTime(level()[i],ctx.currentTime,.05)
     }
@@ -44,7 +45,9 @@ export function soundscape(){
     if(!out)return
     ctx=out.ctx
     ;[fx,track,room]=[0,1,2].map(()=>{const g=ctx.createGain();g.gain.value=0;g.connect(out.out);return g})
-    ambience(ctx,room,stop=>{stopAmbience=stop})
+    // the fire keeps its bright snaps: past the warm roll-off everything else goes through
+    hearth=ctx.createGain();hearth.gain.value=0;hearth.connect(out.clear)
+    ambience(ctx,room,hearth,stop=>{stopAmbience=stop})
     update();changeTrack()
     unsub=subscribeSound(update)
     document.addEventListener('visibilitychange',hidden)
@@ -63,7 +66,7 @@ export function soundscape(){
       dead=true;unsub();stopAmbience()
       document.removeEventListener('visibilitychange',hidden)
       if(player)try{player.stop()}catch{ /* stopped */ }
-      for(const n of [fx,track,room])try{n?.disconnect()}catch{ /* gone */ }
+      for(const n of [fx,track,room,hearth])try{n?.disconnect()}catch{ /* gone */ }
       ctx=null
     },
     result(victory){
@@ -90,34 +93,20 @@ export function soundscape(){
   }
 }
 
-function ambience(audio,bus,done){
-  const rate=audio.sampleRate,sources=[],buffer=audio.createBuffer(1,rate*23,rate)
-  const samples=buffer.getChannelData(0)
-  for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1
-  function layer(freq,q,vol){
-    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
-    src.buffer=buffer;src.loop=true
-    filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=q
-    gain.gain.value=vol
-    src.connect(filter).connect(gain).connect(bus)
-    src.start()
-    return gain.gain
+/** a little wind at the window, and the fire */
+function ambience(audio,bus,hearth,done){
+  const rate=audio.sampleRate,sources=[]
+  const loop=(data,gain,to)=>{
+    const src=audio.createBufferSource(),b=audio.createBuffer(1,data.length,rate)
+    b.copyToChannel(data,0);src.buffer=b;src.loop=true
+    src.connect(gain).connect(to);src.start();sources.push(src)
   }
-  const wind=layer(235,1.8,.09)
-  const lfo=audio.createOscillator(),depth=audio.createGain()
-  lfo.frequency.value=.091;depth.gain.value=.021
-  lfo.connect(depth).connect(wind);lfo.start();sources.push(lfo)
-  layer(104,.6,.17)
-  layer(58,.8,.11)
-  const sparks=layer(1340,.72,.0001)
-  const crackle=()=>{
-    if(audio.state==='running'&&!document.hidden){
-      const t=audio.currentTime
-      sparks.setValueAtTime(.0001,t)
-      sparks.linearRampToValueAtTime(.03+Math.random()*.1,t+.003)
-      sparks.exponentialRampToValueAtTime(.0001,t+.04+Math.random()*.11)
-    }
-    setTimeout(crackle,85+Math.random()**3*1600)
-  }
-  crackle()
+  const wind=audio.createGain(),filter=audio.createBiquadFilter(),lfo=audio.createOscillator(),depth=audio.createGain()
+  filter.type='bandpass';filter.frequency.value=235;filter.Q.value=1.8;filter.connect(wind).connect(bus)
+  wind.gain.value=.022;lfo.frequency.value=.091;depth.gain.value=.014
+  lfo.connect(depth).connect(wind.gain);lfo.start();sources.push(lfo)
+  const hiss=new Float32Array(rate*11);for(let i=0;i<hiss.length;i++)hiss[i]=2*Math.random()-1
+  const pass=audio.createGain();loop(hiss,pass,filter)
+  const fire=audio.createGain();fire.gain.value=.5;loop(hearthFire(rate),fire,hearth)
+  done(()=>{for(const s of sources)try{s.stop()}catch{ /* stopped */ }})
 }
