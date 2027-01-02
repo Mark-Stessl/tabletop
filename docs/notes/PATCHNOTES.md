@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.71.95` · 2027-01-02 · Ei-Alarm: 🔴 **Fix** · Öffnet ohne langen Hänger und läuft flüssiger, auch beim ersten Alarm und auf dem Siegerpodest.
+
+- `v1.71.94` · 2027-01-02 · Ei-Alarm: 🔴 **Fix** · Beim ersten Öffnen erscheint nicht mehr der Hintergrund von Schnappalarm.
+
+
 - `v1.71.93` · 2027-01-02 · Alle: 🟢 **Neu** · Aus besonderen Würfeln fliegen wieder etwas mehr Teile
 
 - `v1.71.92` · 2027-01-02 · Ei-Alarm: 🟢 **Neu** · Kamerafahrt um die Kiste, wenn es losgeht

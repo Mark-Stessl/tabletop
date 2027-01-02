@@ -1,7 +1,8 @@
-import { comet, TAKEOFF, AIR_TIME, drift, height, depthAt, sizeAt } from './comet';
+import { TAKEOFF, AIR_TIME, drift, height, depthAt, sizeAt } from './comet';
 import { podium } from './podium';
 import * as T from 'three';
-import { buildModel, PI } from './model';
+import { PI } from './model';
+import { prepareNest, type Nest } from './nest';
 export const CORN_SEATED = 0.53;
 export type Move = { slot: number; launch: boolean; at: number; color: string; name: string; gag: number; /** she lays a golden egg */ gold?: boolean };
 export type Board = {
@@ -23,30 +24,28 @@ const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 /** the flight from the lobby to the table, ms */
 const RIDE = 2600;
 const diff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-export function stage(host: HTMLDivElement, read: () => Board) {
-  const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(36, 1, 0.05, 60);
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(1.7, devicePixelRatio));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.setClearColor('#100e22');
-  host.appendChild(renderer.domElement);
-  const sun = new T.DirectionalLight('#ffd3ab', 1.83);
-  sun.position.set(-4, 7, 9);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -6, right: 6, bottom: -6, top: 6, near: 0.1, far: 24 });
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.normalBias = 0.018;
-  const rim = new T.DirectionalLight('#93baff', 3.5);
-  rim.position.set(4, 5, -4);
-  scene.add(sun, rim, new T.HemisphereLight('#a8bbfb', '#bd715b', 0.97));
-  scene.fog = new T.FogExp2('#131335', 0.018);
-  const sky = comet(scene);
-  const m = buildModel(scene),
-    canvas = renderer.domElement;
+/** hangs the barn into the page; `up` is called once it can be seen */
+export function stage(host: HTMLDivElement, read: () => Board, up: () => void) {
+  let gone = false,
+    end = () => {};
+  void prepareNest(true).then((nest) => {
+    if (!gone) (end = play(nest, host, read)), up();
+  });
+  return () => {
+    gone = true;
+    end();
+  };
+}
+/** who has the barn at the moment */
+let owner: HTMLDivElement | undefined;
+function play({ scene, camera, renderer, sky, m, coat, sparks, sparkMat }: Nest, host: HTMLDivElement, read: () => Board) {
+  owner = host;
+  const canvas = renderer.domElement;
+  /** sharpness; goes down by itself where the pictures come too slowly */
+  let sharp = Math.min(1.7, devicePixelRatio);
+  renderer.setPixelRatio(sharp);
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
+  host.appendChild(canvas);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const size = () => {
     const { clientWidth: w, clientHeight: h } = host;
@@ -124,6 +123,8 @@ export function stage(host: HTMLDivElement, read: () => Board) {
     if (!moved && i >= 0 && b.enabled && !b.pegs[i]) b.pick(i);
     if (e.pointerType === 'touch') hover = -1;
   };
+  let spent = 0,
+    drawn = 0;
   let last = performance.now(),
     seen: Move | null = null;
   let gaze = 0,
@@ -155,8 +156,6 @@ export function stage(host: HTMLDivElement, read: () => Board) {
     camera.zoom = at[2]!;
     camera.setViewOffset(w, h, -at[0]! * w, at[1]! * h, w, h);
   }
-  // the golden egg, once in a long while: another coat for the same egg, and a few sparks around it
-  const coat = new T.MeshStandardMaterial({ color: '#ffc22e', metalness: 0.15, roughness: 0.2, emissive: '#e08a00', emissiveIntensity: 0.6 });
   function gild(egg: T.Object3D, on: boolean) {
     if (!!egg.userData.gold === on) return;
     egg.userData.gold = on;
@@ -166,18 +165,24 @@ export function stage(host: HTMLDivElement, read: () => Board) {
       o.material = on ? coat : o.userData.plain;
     });
   }
-  const sparkGeo = new T.OctahedronGeometry(0.062), sparkMat = new T.MeshBasicMaterial({ color: '#ffe08a', transparent: true, depthWrite: false });
-  const sparks = Array.from({ length: 12 }, () => {
-    const o = new T.Mesh(sparkGeo, sparkMat);
-    o.visible = false;
-    m.smallEgg.parent!.add(o);
-    return o;
-  });
   function frame(now: number) {
     const b = read(),
       move = b.move,
       dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.1);
+    // over two seconds, without the odd long one: below 50 pictures a second it is drawn a little coarser
+    const took = now - last;
     last = now;
+    if (took < 100) {
+      spent += took;
+      if (++drawn && spent > 2000) {
+        if (spent / drawn > 20 && sharp > 0.8) {
+          sharp = Math.max(0.8, sharp * 0.82);
+          renderer.setPixelRatio(sharp);
+          size();
+        }
+        spent = drawn = 0;
+      }
+    }
 
     m.bowl.visible = m.toy.visible = !b.awards;
     const count = b.eggs ?? 0;
@@ -461,12 +466,11 @@ export function stage(host: HTMLDivElement, read: () => Board) {
   }
   renderer.setAnimationLoop(frame);
   return () => {
-    renderer.setAnimationLoop(null);
     observer.disconnect();
     show?.dispose();
-    sky.dispose();
-    m.dispose();
-    renderer.dispose();
+    if (owner !== host) return;
+    owner = undefined;
+    renderer.setAnimationLoop(null);
     canvas.remove();
   };
 }

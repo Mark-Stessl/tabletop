@@ -28,7 +28,10 @@ import { FbLobby } from './ui/farbblitz/FbLobby';
 import { FbGame } from './ui/farbblitz/FbGame';
 import { HpLobby } from './ui/hoppel/HpLobby';
 import { HpGame } from './ui/hoppel/HpGame';
-const EggGame = lazy(()=>import('./ui/eialarm/Game'));
+const loadEgg = () => import('./ui/eialarm/Game');
+const EggGame = lazy(loadEgg);
+/** Hildegard's barn, once it has been asked for */
+let barn: Promise<typeof import('./ui/eialarm/nest')> | undefined;
 import { CrLobby } from './ui/crocodoc/CrLobby';
 import { CrGame } from './ui/crocodoc/CrGame';
 import { SeLobby } from './ui/seeschlacht/SeLobby';
@@ -236,7 +239,7 @@ export function App() {
   const room = veiled ? CUT : roomMotion;
   const failed = !r.pending && real === 'landing';
   // these say themselves when there is something to see
-  const slowPage = real === 'krone' || real === 'wolkenkurbel' || real === 'sgLobby';
+  const slowPage = real === 'krone' || real === 'wolkenkurbel' || real === 'sgLobby' || r.game === 'eialarm';
   const there = passage?.into ? real !== 'landing' && (!slowPage || pageUp) : true;
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
@@ -256,10 +259,20 @@ export function App() {
     const id = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => {
       setEarly(landingGame);
       if (landingGame === 'stadtgold') void loadStage();
+      if (landingGame === 'eialarm') {
+        void loadEgg().catch(() => undefined);
+        barn ??= import('./ui/eialarm/nest');
+        void barn.then((b) => b.prepareNest()).catch(() => (barn = undefined));
+      }
     }), 700);
     return () => clearTimeout(id);
   }, [real, veiled, early, landingGame]);
-  const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'krone' && screen !== 'wolkenkurbel' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';
+  useEffect(() => {
+    if (!r.game || r.game === 'eialarm') return;
+    void barn?.then((b) => b.dropNest());
+    barn = undefined;
+  }, [r.game]);
+  const showBackdrop = !(screen === 'landing' && !invite) && r.game !== 'eialarm' && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'krone' && screen !== 'wolkenkurbel' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
@@ -523,7 +536,7 @@ export function App() {
           )}
           {(screen === 'crLobby'||screen==='crGame') && r.game==='eialarm' && r.room && r.cr && (
             <motion.div key="egg" className="screen screen--game" {...screenMotion}>
-              <Suspense fallback={<div>Hildegard zieht ein …</div>}>
+              <Suspense fallback={<div className="absolute inset-0 grid place-items-center bg-[#100e22] text-[#ffe5ae]">Hildegard zieht ein …</div>}>
                 <EggGame seats={r.cr.seats} game={r.cr.game} events={r.cr.events} code={r.room.code} looks={r.room.looks}
                   myId={r.playerId} host={r.isHost} add={r.addBot} remove={r.removePlayer}
                   start={r.start} leave={leave} send={r.crAction} />
