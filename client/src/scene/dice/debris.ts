@@ -10,7 +10,7 @@ const TAU = Math.PI * 2, STEP = 1 / 120, FALL = 62 * 0.62;
 const FAST = 5, STILL = 0.25;
 const MOTES = 160, PUFFS = 40, DUST = 3000, STREAKS = 60, PARTS = 46, PER_BATCH = 46;
 /** how much of the amounts in kit.ts really comes off: a few pieces that can be told apart, not a heap */
-const PIECES = 0.34, AIRY = 0.3, SMOKE = 0.4;
+const PIECES = 0.5, AIRY = 0.5, SMOKE = 0.5;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const UP = new THREE.Vector3(0, 1, 0);
 

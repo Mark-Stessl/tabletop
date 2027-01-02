@@ -20,6 +20,8 @@ export type Board = {
   side: (n: number) => void;
 };
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+/** the flight from the lobby to the table, ms */
+const RIDE = 2600;
 const diff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export function stage(host: HTMLDivElement, read: () => Board) {
   const scene = new T.Scene(),
@@ -130,11 +132,26 @@ export function stage(host: HTMLDivElement, read: () => Board) {
     tilt = 0;
   const sin = Math.sin;
   const at = [0, 0, 1];
+  let goalView = [0, 0, 1],
+    ride = { from: [...at], t0: -1e9, way: 0 },
+    first = true,
+    swing = 0,
+    orbit = 0;
   const spot = new T.Vector3();
   let beside = -9;
   function shift() {
     const v = read().view ?? [0, 0, 1], w = host.clientWidth, h = host.clientHeight;
-    v.forEach((n, i) => (at[i]! += (n - at[i]!) * 0.09));
+    // from the lobby to the table and back: one long glide, so that the picture never jumps
+    if (v.some((n, i) => n !== goalView[i])) {
+      ride = { from: [...at], t0: first ? -1e9 : performance.now(), way: v[2]! > goalView[2]! ? 1 : 0 };
+      goalView = [...v];
+      first = false;
+    }
+    const p = Math.min(1, (performance.now() - ride.t0) / (reduced.matches ? 300 : RIDE)), e = p * p * p * (p * (6 * p - 15) + 10);
+    v.forEach((n, i) => (at[i] = ride.from[i]! + (n - ride.from[i]!) * e));
+    // into the game she is flown around: down to her face from the left, and back up over the crate
+    swing = ride.way && !reduced.matches ? Math.sin(PI * p) ** 2 * (1 - 0.25 * p) : 0;
+    orbit = swing * (1 - 0.35 * p);
     camera.zoom = at[2]!;
     camera.setViewOffset(w, h, -at[0]! * w, at[1]! * h, w, h);
   }
@@ -184,13 +201,18 @@ export function stage(host: HTMLDivElement, read: () => Board) {
       sky.root.visible = false;
 
       m.evening(reduced.matches ? 0 : now / 1000);
+      camera.zoom = 1;
+      camera.clearViewOffset();
       camera.position.set(0, 4.65, 10.4);
       camera.lookAt(0, 2.38, 0);
       show.frame(reduced.matches ? 2.45 : age, camera);
       renderer.render(scene, camera);
       return;
     }
-    camera.position.set(0, 5.55, 11.2);
+    shift();
+    // further round and closer during the flight into the game, otherwise the one fixed place
+    const round = -0.72 * orbit, near = 11.2 - 3.1 * swing;
+    camera.position.set(near * sin(round), 5.55 - 2.1 * swing, near * Math.cos(round));
     const t = now / 1000,
       u = move ? (now - move.at) / 1000 : 10;
     if (move && move !== seen) {
@@ -267,7 +289,7 @@ export function stage(host: HTMLDivElement, read: () => Board) {
       ? T.MathUtils.smoothstep(u, 0.53, 1.053) * (1 - T.MathUtils.smoothstep(u, 1.246, 1.944))
       : 0;
     const rise = calm ? 0 : 1.55 * followFlight + 0.742 * hop;
-    camera.lookAt(0, (camera.aspect > 1 ? 1.55 : 2.52) + rise, 0);
+    camera.lookAt(0, (camera.aspect > 1 ? 1.55 : 2.52) + rise + 0.95 * swing, 0);
     const away = T.MathUtils.clamp(flight / AIR_TIME, 0, 1);
     const distant = explode && !descending;
     const lateral = distant ? drift(away) : 0,

@@ -309,7 +309,7 @@ export default function Game({ seats, game, events, code, looks, myId, host, add
     board.current = {
       pegs: view?.pegs ?? [COL[0]!, null, null, null, null, COL[2]!, ...Array<null>(13).fill(null), COL[1]!],
       move, eggs: laid.current, gold: gold.current, enabled: mine, spin, pick, side: setSide,
-      view: lobby !== raus ? [0, 0.115, 0.86] : [0, 0.085, 0.9],
+      view: lobby !== raus ? [0, 0.115, 0.86] : [0, 0.045, 0.96],
       onNudge: view && !help ? sound.nudge : undefined,
       awards: ended && award ? { names: [...view.players].sort((a, b) => (b.outRank ?? 99) - (a.outRank ?? 99)).map((p) => p.name), at: award } : undefined,
     };

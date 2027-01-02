@@ -158,4 +158,4 @@ div.egg{position:relative}.ea .portrait{position:absolute;left:12%;top:9.5%;widt
 .ea .sieg>div{display:grid;gap:2px}
 :where(.ea) *,:where(.ea) :before,:where(.ea) :after{box-sizing:border-box}.ei-lobby .blase{top:12vh}
 .ea .blase{max-width:min(360px,calc(50vw - 21vh - 222px))}@media(max-height:780px){.ea .karton.klein{scale:.66}}
-.ea .blase,.ei-lobby .blase{left:calc(var(--huhn,50%) + 11vh + 38px);max-width:min(360px,calc(100vw - var(--huhn,50vw) - 11vh - 250px))}
+.ea .blase,.ei-lobby .blase{left:calc(var(--huhn,50%) + 11vh + 38px);max-width:min(360px,calc(100vw - var(--huhn,50vw) - 11vh - 276px))}

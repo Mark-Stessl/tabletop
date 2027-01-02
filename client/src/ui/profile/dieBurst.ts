@@ -53,8 +53,8 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 /** pieces break off at the lower edge, fly in a bow, bounce once and lie still; lengths in edges of the die */
 function crumbs(g: CanvasRenderingContext2D, skin: number) {
   const sheet = pieces.get(skin)!, FLOOR = 0.62, G = 13;
-  const bits = Array.from({ length: 26 }, (_, i) => {
-    const big = i < 8, size = big ? rnd(0.15, 0.27) : rnd(0.05, 0.12), a = rnd(-1, 1), y = rnd(0.25, 0.46), up = rnd(1.2, 4.2), floor = FLOOR + rnd(-0.14, 0.3);
+  const bits = Array.from({ length: 36 }, (_, i) => {
+    const big = i < 11, size = big ? rnd(0.15, 0.27) : rnd(0.05, 0.12), a = rnd(-1, 1), y = rnd(0.25, 0.46), up = rnd(1.2, 4.2), floor = FLOOR + rnd(-0.14, 0.3);
     // when it comes down
     const land = (up + Math.sqrt(up * up + 2 * G * (floor - y))) / G;
     return { k: i % 8, size, x: a * 0.5, y, vx: a * rnd(1, 3.4), up, floor, land, turn: rnd(0, 6.3), spin: rnd(-9, 9) };
@@ -85,7 +85,7 @@ function crumbs(g: CanvasRenderingContext2D, skin: number) {
 /** the star glass: sparks and a star sign on the ground */
 function stars(g: CanvasRenderingContext2D) {
   const s = SPARKS[1]!, sheet = sheetOf(1), mark = markOf(1);
-  const bits = Array.from({ length: s.knock + 8 }, (_, i) => {
+  const bits = Array.from({ length: Math.round(s.knock * 1.3) + 10 }, (_, i) => {
     const a = Math.random() * 6.28, v = 2 + Math.random() * 4;
     return { a, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 1.4, k: i % 4, life: 0.55 + Math.random() * 0.45, size: s.size * (0.6 + Math.random() * 0.8), spin: s.spin * (Math.random() - 0.5) * 12, turn: s.spin ? a : 0 };
   });
