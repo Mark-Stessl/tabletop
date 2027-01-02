@@ -636,6 +636,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         return;
       }
       if (e.key !== 'Escape') return;
+      // used up here: the menu stays shut
+      if (rules || hand || editor || card || selected !== null || dock) e.preventDefault();
       if (rules) setRules(false);
       else if (hand) setHand(false);
       else if (editor) setEditor(null);

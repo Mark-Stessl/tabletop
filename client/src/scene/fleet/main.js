@@ -369,7 +369,7 @@ $('action').onclick=()=>{
 }
 window.addEventListener('keydown',e=>{
   if($('book').open||e.altKey||e.ctrlKey||e.metaKey)return
-  if(e.key==='Escape'&&phase==='setup'){selection=-1;message='';hud()}
+  if(e.key==='Escape'&&phase==='setup'&&selection>=0){e.preventDefault();selection=-1;message='';hud()}
   if(e.key.toLowerCase()==='z')$('room').click()
   if(e.key.toLowerCase()==='v')$('view').click()
   if(e.key.toLowerCase()==='r')rotate()
