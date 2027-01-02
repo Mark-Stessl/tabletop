@@ -21,7 +21,7 @@ export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht' | 'drachenhort' | 'krone' | 'wolkenkurbel';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'eialarm' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht' | 'drachenhort' | 'krone' | 'wolkenkurbel';
 
 /** Drachenhort seats: 2–6 players, one banner colour each, in seat order. */
 export const DH_SEAT_COLORS = ['#e0574a', '#4f9be0', '#e8b43a', '#59b27a', '#a878e0', '#e884b4'] as const;

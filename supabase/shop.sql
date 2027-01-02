@@ -35,7 +35,9 @@ insert into public.shop_items (kind, idx, price) values
   ('avatar', 98, 500), ('avatar', 99, 250), ('avatar', 100, 250), ('avatar', 101, 100), ('avatar', 102, 100), ('avatar', 103, 100), ('avatar', 106, 100), ('avatar', 107, 100),
   ('avatar', 108, 250), ('avatar', 109, 500), ('avatar', 110, 100), ('avatar', 111, 100), ('avatar', 112, 100), ('avatar', 113, 100), ('avatar', 114, 250), ('avatar', 115, 250),
   ('avatar', 116, 500), ('avatar', 117, 500), ('avatar', 118, 100), ('avatar', 119, 100), ('avatar', 120, 100), ('avatar', 121, 250), ('avatar', 122, 250), ('avatar', 123, 250),
-  ('avatar', 124, 500), ('avatar', 125, 500)
+  ('avatar', 124, 500), ('avatar', 125, 500),
+  ('avatar', 128, 100), ('avatar', 129, 250), ('avatar', 130, 500), ('avatar', 131, 500),
+  ('avatar', 132, 250)
   on conflict (kind, idx) do update set price = excluded.price;
 insert into public.shop_items (kind, idx, price) values
   ('color', 8, 50), ('color', 9, 50), ('color', 10, 50), ('color', 11, 50), ('color', 12, 50), ('color', 13, 50), ('color', 14, 50), ('color', 15, 50),
@@ -102,13 +104,13 @@ $$;
 revoke all on function public.buy_item(text, integer) from public, anon;
 grant execute on function public.buy_item(text, integer) to authenticated;
 
--- A profile may wear a free figure (the animals 0-5, Lumo 6, the knight 61, three Donnerbalken heads 69-71, two Krone rulers 92-93, two pilots 104-105) or one it bought. Until now the
+-- A profile may wear a free figure (the animals 0-5, Lumo 6, the knight 61, three Donnerbalken heads 69-71, two Krone rulers 92-93, two pilots 104-105, two Ei-Alarm faces 126-127) or one it bought. Until now the
 -- column grant let a hand-made request pick any figure from 0 to 31.
 create or replace function public.check_avatar() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  if new.avatar is distinct from old.avatar and new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93, 104, 105)
+  if new.avatar is distinct from old.avatar and new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93, 104, 105, 126, 127)
     and not exists (select 1 from public.purchases where user_id = new.id and kind = 'avatar' and idx = new.avatar) then
     raise exception 'figure not owned';
   end if;

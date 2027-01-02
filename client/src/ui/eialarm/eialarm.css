@@ -1,0 +1,161 @@
+/* Ei-Alarm: the barn at night. Everything lives under .ea, the root of the game. */
+.ea{--out:cubic-bezier(.23,1,.32,1);--serif:Georgia,'Times New Roman',serif;position:fixed;inset:0;overflow:hidden;user-select:none;font:700 16px/1.25 'Trebuchet MS',system-ui,sans-serif;color:#fff1ce}
+.ea button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;background:none}.ea ul{list-style:none;margin:0;padding:0}.ea h1,.ea h2,.ea p{margin:0}
+:where(.ea) .bild{position:absolute;inset:0}:where(.ea) .ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+:where(.ea) .egg{display:block;width:100%;height:auto;overflow:visible}
+.ea button:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+:where(.ea) .oben{position:absolute;z-index:5;top:20px;left:20px;display:flex;gap:8px;align-items:center}
+:where(.ea) .knopf{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 15px!important;border-radius:12px;background:var(--k)!important;color:var(--kt)!important;box-shadow:var(--ks);transition:transform .16s var(--out),filter .16s}
+:where(.ea) .knopf:active,:where(.ea) .los:active,:where(.ea) .plus:active{transform:scale(.96)}
+@media(hover:hover){:where(.ea) .knopf:hover,:where(.ea) .plus:hover{filter:brightness(1.08)}}
+:where(.ea) .dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d6ffc0,#4fbf3c 60%);border:2px solid #2a1a14}
+:where(.ea) .weg{position:absolute;top:-4px;right:22px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#3a1a1c!important;color:#ffe7c4!important;box-shadow:0 2px 5px #0006;transition:background .15s,transform .15s var(--out)}:where(.ea) .weg.bot{right:-2px}:where(.ea) .weg .ico{width:13px;height:13px;stroke-width:3.4}
+@media(hover:hover){:where(.ea) .weg:hover{background:#c8362c!important;transform:scale(1.1)}}
+:where(.ea) .plus{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:7px 12px!important;transition:transform .16s var(--out),filter .16s}:where(.ea) .plus .ico{width:15px;height:15px}
+:where(.ea) .los{position:relative;transition:transform .16s var(--out),filter .2s}:where(.ea) .los:disabled{filter:grayscale(.8) brightness(.8);cursor:default}@keyframes ei-rein{from{opacity:0;transform:translateY(8px) scale(.96)}}@keyframes ei-da{from{opacity:0}}
+:where(.ea) .sieg{position:absolute;z-index:4;bottom:26px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:16px;padding:12px 16px 12px 24px;border-radius:20px;background:var(--p);color:var(--pt);box-shadow:0 10px 30px #0009;animation:ei-rein .3s var(--out)}:where(.ea) .sieg b{font:900 26px/1 var(--serif);white-space:nowrap}:where(.ea) .sieg .los{position:static!important;min-width:0!important}
+/* A: the egg box */
+.ea{--k:linear-gradient(#fffaf0,#eadcc4);--kt:#5b2117;--ks:0 3px 0 #a98b66,0 6px 14px #0005;--p:#f5ead6;--pt:#4a1e16}
+:where(.ea) .karton{position:absolute;left:50%;bottom:22px;height:330px;translate:-50% 0;transform-origin:50% 100%;transition:scale .5s var(--out),bottom .5s var(--out);filter:drop-shadow(0 16px 18px #0008)}
+:where(.ea) .karton.klein{scale:.72;bottom:4px;height:220px}
+:where(.ea) .deckel{position:absolute;left:10px;right:10px;top:0;height:262px;padding:18px 26px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-radius:26px 26px 6px 6px;color:#fff6e0;transform-origin:50% 100%;transition:transform .45s var(--out),opacity .25s;
+ background:radial-gradient(120% 90% at 50% 120%,#0005,#0000 60%),repeating-linear-gradient(90deg,#b9261f 0 44px,#c93a2c 44px 88px);border:9px solid #c6b397;box-shadow:inset 0 0 0 3px #f6e7c8,inset 0 8px 18px #0004}
+:where(.ea) .klein .deckel{transform:perspective(900px) rotateX(-88deg);opacity:0;pointer-events:none}
+.ea h1{font:900 46px/1 var(--serif);letter-spacing:-.02em;color:#ffe39a;text-shadow:0 2px 0 #7a1512,0 4px 0 #5a0d0c}
+.ea .los{min-width:172px;height:58px;padding:0 26px;border-radius:18px;font-size:21px;background:linear-gradient(#ffd75e,#f5a71f)!important;color:#5a210b!important;box-shadow:0 5px 0 #a65a0d,0 9px 18px #0006,inset 0 2px 0 #fff4b8}.ea .los:active{transform:translateY(3px)}
+:where(.ea) .karton .hinten{position:absolute;left:0;bottom:84px;width:100%}:where(.ea) .karton ul{position:absolute;left:20px;right:20px;bottom:58px;display:flex}:where(.ea) .karton li{position:relative;width:132px;flex:none;display:grid;justify-items:center;padding:0 20px}
+:where(.ea) .karton .platz{transition:translate .35s var(--out)}:where(.ea) .karton .platz>.egg{transform-origin:50% 90%;animation:ei-setz .45s var(--out)}@keyframes ei-setz{from{translate:0 -70px;rotate:-14deg;opacity:0}}
+:where(.ea) .karton .dran{translate:0 -26px}:where(.ea) .karton .dran>.egg{animation:ei-wackel 1.5s ease-in-out infinite;filter:drop-shadow(0 0 14px #ffd75e) drop-shadow(0 0 4px #ffe9a0)}@keyframes ei-wackel{0%,60%,100%{rotate:0deg}68%{rotate:-7deg}78%{rotate:6deg}88%{rotate:-3deg}}
+:where(.ea) .karton .leer .egg path{fill:#2b151833;stroke:#fff3d699;stroke-width:3;stroke-dasharray:8 8}:where(.ea) .karton .plus{position:absolute;top:34px;background:#fff6e0!important;color:#5b2117!important;box-shadow:0 3px 0 #a98b66}
+:where(.ea) .karton .vorne{position:absolute;left:0;bottom:0;width:100%;pointer-events:none}:where(.ea) .karton .namen{bottom:20px;pointer-events:none}:where(.ea) .namen span{max-width:122px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 11px;border-radius:7px;background:#fff8e8;color:#3d1a14;border-bottom:4px solid var(--c);font-size:15px;box-shadow:0 2px 5px #0004}:where(.ea) .karton .namen li{padding:0}:where(.ea) .namen .out span{opacity:.55;text-decoration:line-through}:where(.ea) .klein .namen span{font-size:20px}
+:where(.ea) .karton .dot{top:4px;right:12px}:where(.ea) .karton .weg{right:32px;top:-2px}:where(.ea) .karton .weg.bot{right:8px}.ea .alarm{background:#d8342a!important;color:#fff3d6!important;box-shadow:0 4px 0 #7f1512!important}
+/* B: nesting boxes on the barn wall */
+/* C: everyone is a lamp on the string of lights */
+@media(prefers-reduced-motion:reduce){.ea *{animation:none!important}}
+/* A: Hildegard says it herself */
+:where(.ea) .karton .namen .dran{translate:none}:where(.ea) .karton .namen .dran span{background:#ffd75e}:where(.ea) .klein .namen span{font-size:18px;max-width:130px;padding:5px 8px}
+/* C */
+:where(.ea) .sieg .los{padding:0 26px!important;white-space:nowrap}
+:where(.ea) .los{white-space:nowrap}
+/* back and rules sit in the panel itself */
+:where(.ea) .leiste{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;width:100%}:where(.ea) .leiste>:last-child{justify-self:end}:where(.ea) .leiste>:first-child{justify-self:start}:where(.ea) .zeile{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
+:where(.ea) .oben{gap:10px;padding:7px 8px 7px 16px;border-radius:17px;background:var(--p);color:var(--pt);box-shadow:0 8px 20px #0006}:where(.ea) .oben b{letter-spacing:.06em}:where(.ea) .oben .knopf{height:36px;box-shadow:none}
+.ea .deckel{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:14px;padding:14px 20px}.ea .leiste .knopf{height:40px}.ea .oben .knopf{background:#e9d6b4!important}.ea .los{height:52px}:where(.ea) .karton:not(.klein){height:372px}:where(.ea) .karton:not(.klein) .deckel{height:304px}
+:where(.ea) .karton:not(.klein){height:346px}:where(.ea) .karton:not(.klein) .deckel{height:278px}
+/* ---- mixes of A and C ---- */
+.ea .leiste>.knopf:first-child,.ea .oben .knopf:last-child{background:linear-gradient(#ef5a45,#c02a20)!important;color:#fff4e0!important;box-shadow:inset 0 1px 0 #ffb09a,0 3px 0 #74130f,0 6px 12px #0005}
+.ea .oben .knopf:last-child{box-shadow:inset 0 1px 0 #ffb09a,0 2px 0 #74130f}
+/* 1: a lamp in the player's colour over every egg, lit once the place is taken */
+/* 2: the eggs themselves hang on the string, the red lid is the panel */
+/* 3: the egg box as a fairground sign: bulbs round the lid, eggs lit from inside */
+.ea .karton:not(.klein){height:372px}.ea .karton:not(.klein) .deckel{height:304px;padding:28px 34px;border:0;border-radius:28px 28px 6px 6px;background:radial-gradient(circle,#fff6cf 0 3.2px,#ffc24799 4px,#0000 6.5px) 0 0/24px 24px,#8e1f1c;box-shadow:0 0 56px #ffb43a55,inset 0 0 0 3px #f2b655;isolation:isolate}
+.ea .deckel:before{content:"";position:absolute;z-index:-1;inset:21px 21px 0;border-radius:14px 14px 0 0;background:radial-gradient(80% 60% at 50% 100%,#ffae3a33,#0000),#21121f;box-shadow:inset 0 0 0 2px #f2b655}
+.ea h1{color:#fff3c4;text-shadow:0 0 8px #ffc247,0 0 26px #ff9d2e}.ea .leiste .knopf:last-child{background:#33202f!important;color:#ffe6b0!important;box-shadow:inset 0 0 0 2px #e6a94f}
+.ea .platz>.egg{filter:drop-shadow(0 0 9px color-mix(in srgb,var(--c) 85%,#fff)) drop-shadow(0 0 22px color-mix(in srgb,var(--c) 70%,#0000))}.ea .out>.egg{filter:grayscale(.7) brightness(.6)}
+.ea .karton .dran>.egg{filter:drop-shadow(0 0 10px #fff2b8) drop-shadow(0 0 34px #ffc247)}
+.ea .karton .vorne{filter:brightness(.72) sepia(.25) saturate(1.3)}.ea .hinten{filter:brightness(.5)}
+.ea{--p:#21121f;--pt:#ffe6b0}.ea .oben{background:#21121ff2;color:#ffe6b0;box-shadow:inset 0 0 0 2px #e6a94f}.ea .oben .knopf:not(:last-child){background:#3a2433!important;color:#ffe6b0!important}
+.ea .platz>.egg{will-change:filter}
+:where(.ea) .karton .dran>.egg{animation:ei-setz .45s var(--out),ei-wackel 1.5s ease-in-out infinite}
+/* ---- round 3: room ticket, corner bar, leaving, arrows, compartments, rulebook ---- */
+:where(.ea) .leiste>div:last-child{display:flex;gap:8px}.ea .oben{left:auto;right:20px;top:16px;padding:7px 8px;gap:7px}.ea .oben .knopf{height:38px}.ea .oben .knopf:last-child{padding:0 12px!important}
+:where(.ea) .plakette{position:absolute;z-index:5;left:20px;top:16px;display:flex;align-items:center;gap:9px;height:52px;padding:0 18px;border-radius:17px;background:var(--p);color:var(--pt);box-shadow:0 8px 20px #0006;font-size:14px}:where(.ea) .plakette b{font:900 23px/1 var(--serif);letter-spacing:.07em}.ea .plakette{background:#21121ff2;box-shadow:inset 0 0 0 2px #e6a94f}
+/* the code on four eggs, the invitation is the stub of the same ticket */
+:where(.ea) .ticket{display:flex;align-items:stretch;height:64px;filter:drop-shadow(0 4px 0 #6b1310)}
+:where(.ea) .ticket>div{display:flex;align-items:center;gap:14px;padding:0 16px 0 18px;border-radius:16px 0 0 16px;background:radial-gradient(circle at 100% 0,#0000 7px,#f8eeda 7.5px) 0 0/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 7px,#f8eeda 7.5px) 0 100%/100% 51% no-repeat;color:#5b2117}
+:where(.ea) .ticket small{font-size:14px}.ea .ticket strong{display:flex;gap:6px;font:900 25px/1 var(--serif)}
+.ea .ticket strong i{display:grid;place-items:center;width:38px;height:47px;padding-top:4px;border-radius:50%/58% 58% 42% 42%;background:radial-gradient(circle at 34% 26%,#fff,#fbe3b4 60%,#e9bf7c);color:#7a1f14;box-shadow:inset 0 -2px 0 #c98d4a88,0 2px 3px #0003;text-shadow:none;font:inherit}
+.ea .ticket button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:128px;padding:0 20px;border-radius:0 16px 16px 0;color:#4f1b0c;background:radial-gradient(circle at 0 0,#0000 7px,#ffd05a 7.5px) 0 0/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 7px,#ffd05a 7.5px) 0 100%/100% 51% no-repeat;position:relative;transition:filter .16s}:where(.ea) .ticket button:before{content:"";position:absolute;left:0;top:11px;bottom:11px;border-left:3px dotted #a8671c}
+:where(.ea) .ticket button>*{transition:transform .16s var(--out)}:where(.ea) .ticket button:active>*{transform:scale(.95)}@media(hover:hover){:where(.ea) .ticket button:hover{filter:brightness(1.07)}}
+.ea .los{height:64px}.ea .karton:not(.klein){height:384px}.ea .karton:not(.klein) .deckel{height:316px}
+/* sound */
+/* leaving: the egg hops out the way it came in */
+:where(.ea) .karton .geht>.egg{animation:ei-raus .42s cubic-bezier(.5,0,.8,.5) forwards}@keyframes ei-raus{22%{translate:0 7px;rotate:5deg;scale:1.06 .93}100%{translate:0 -96px;rotate:-20deg;opacity:0}}
+:where(.ea) .namen li span{animation:ei-schild .3s var(--out)}@keyframes ei-schild{from{opacity:0;transform:translateY(8px)}}:where(.ea) .namen .geht span{transition:opacity .25s,transform .3s var(--out);opacity:0;transform:translateY(10px)}:where(.ea) .geht .dot,:where(.ea) .geht .weg{opacity:0;transition:opacity .12s}:where(.ea) .karton .leer .egg{animation:ei-da .3s}:where(.ea) .karton .plus{animation:ei-da .3s}
+/* arrows: made like the start button */
+.ea .pfeil{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:17px;background:linear-gradient(#ffd75e,#f5a71f);color:#5a210b;box-shadow:0 5px 0 #a65a0d,0 9px 16px #0006,inset 0 2px 0 #fff4b8;transition:transform .14s var(--out),filter .2s}:where(.ea) .pfeil .ico{width:31px;height:31px;stroke-width:3}:where(.ea) .pfeil:active{transform:translateY(3px) scale(.97)}.ea .pfeil:disabled{filter:saturate(.45) brightness(.72);cursor:default}@media(hover:hover){:where(.ea) .pfeil:enabled:hover{filter:brightness(1.07)}}
+/* one side of the crate, small */
+.ea .seite{display:grid;justify-items:center;gap:5px;padding:7px 8px 8px;border-radius:11px;transition:background .2s,box-shadow .2s}:where(.ea) .seite em{font-style:normal;font-size:14px;line-height:1}:where(.ea) .seite span{display:grid;grid-template-columns:repeat(3,20px);gap:5px;padding:7px;border-radius:8px;background:linear-gradient(#8f2a22,#6d1b17);box-shadow:inset 0 0 0 2px #3c0f0d}
+:where(.ea) .seite i{height:12px;border-radius:4px;background:#1c0a0c;box-shadow:0 0 0 1.5px #c98d4a}:where(.ea) .seite .voll{background:radial-gradient(circle at 35% 30%,#fff9,#fff0 45%),var(--k);box-shadow:0 0 0 1.5px #ffe9b8,0 0 7px var(--k)}
+:where(.ea) .seite[aria-pressed=true]{background:#ffd45c;color:#4f1b0c;box-shadow:0 2px 0 #b36d12}.ea .seite:disabled{cursor:default}@media(hover:hover){:where(.ea) .seite:enabled:hover:not([aria-pressed=true]){background:#0000001c}}
+:where(.ea) .frei{font-size:15px;white-space:nowrap}
+/* places 1: both ends of the egg box */
+/* places 2: the crate from above */
+/* places 3: a board on the left */
+:where(.ea) .brett{position:absolute;z-index:3;left:20px;top:50%;translate:0 -50%;display:grid;justify-items:stretch;gap:5px;padding:14px 12px 12px;border-radius:20px;background:#f5ead6;color:#4a1e16;box-shadow:0 4px 0 #b09570,0 12px 26px #0007}:where(.ea) .brett .frei{text-align:center;padding-bottom:3px}.ea .brett .seite{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 7px 6px 12px}:where(.ea) .brett .seite em{font-size:15px}
+.ea>.pfeil{position:absolute;z-index:3;top:61%}.ea>.pfeil.l{left:calc(50% - 378px)}.ea>.pfeil.r{left:calc(50% + 320px)}
+.ea .brett{background:#21121f;color:#ffe6b0;box-shadow:inset 0 0 0 2px #f2b655,0 12px 26px #0007}
+/* the rulebook */
+:where(.ea) .buchraum{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#0b0716b0;animation:ei-da .2s}
+:where(.ea) .buch{position:relative;width:min(900px,92vw);padding:62px 22px 20px;border-radius:26px;background:radial-gradient(90% 80% at 50% 0,#ffb94a33,#0000),repeating-linear-gradient(90deg,#b9261f 0 44px,#c93a2c 44px 88px);border:9px solid #c6b397;box-shadow:inset 0 0 0 3px #f6e7c8,0 30px 70px #000c;animation:ei-buchauf .34s var(--out)}@keyframes ei-buchauf{from{opacity:0;transform:translateY(24px) scale(.95)}}
+:where(.ea) .buch header{position:absolute;left:0;right:0;top:15px;text-align:center;font:900 29px/1.1 var(--serif);color:#ffe39a;text-shadow:0 2px 0 #7a1512,0 3px 0 #5a0d0c}
+.ea .buch .zu{position:absolute;z-index:4;right:14px;top:11px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(#fffaf0,#eadcc4);color:#5b2117;box-shadow:0 3px 0 #6b1310}
+:where(.ea) .seitenpaar{position:relative;display:grid;grid-template-columns:1fr 1fr;height:390px;perspective:2200px;filter:drop-shadow(0 8px 12px #0007)}
+:where(.ea) .blatt{position:relative;overflow:hidden;height:100%;background:#fbf1dc;color:#4a1e16}:where(.ea) .blatt.links{padding:20px 22px;border-radius:12px 0 0 12px;box-shadow:inset -26px 0 26px -22px #7a4a2066}:where(.ea) .blatt.rechts{padding:38px 40px 0 42px;border-radius:0 12px 12px 0;box-shadow:inset 26px 0 26px -22px #7a4a2066}
+:where(.ea) .blatt img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;border:5px solid #fff;box-shadow:0 0 0 2px #d8c09a,0 4px 10px #4a1e1644}
+:where(.ea) .blatt.rechts:after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-conic-gradient(#cf3b2e 0 25%,#fbf1dc 0 50%) 0 0/22px 22px;opacity:.85}
+:where(.ea) .nr{display:grid;place-items:center;width:44px;height:54px;padding-top:4px;border-radius:50%/58% 58% 42% 42%;background:radial-gradient(circle at 34% 26%,#fff3c8,#ffcf57 60%,#e99b22);color:#5a210b;font:900 25px/1 var(--serif);box-shadow:inset 0 -2px 0 #b36d1266}
+.ea .blatt h2{margin:14px 0 10px;font:900 33px/1.1 var(--serif);color:#a5231b}:where(.ea) .blatt p{font-size:18.5px;line-height:1.5;font-weight:500}:where(.ea) .blatt p b{font-weight:800}
+:where(.ea) .blatt q{position:absolute;left:42px;right:36px;bottom:44px;padding:11px 18px;border-radius:16px;background:#fff;box-shadow:0 0 0 2px #e3cda6;quotes:none;font-style:italic;font-size:17px}:where(.ea) .blatt q:before{content:"";position:absolute;left:-13px;top:14px;width:16px;height:14px;background:#fff;clip-path:polygon(0 50%,100% 0,100% 100%)}
+:where(.ea) .leaf{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:0 50%;transform-style:preserve-3d}:where(.ea) .leaf>*{position:absolute;inset:0;backface-visibility:hidden}:where(.ea) .leaf .kehr{transform:rotateY(180deg)}
+:where(.ea) .buch footer{display:flex;align-items:center;justify-content:center;gap:13px;margin-top:15px}.ea .blaettern{display:grid;place-items:center;width:46px;height:40px;border-radius:13px;background:linear-gradient(#ffd75e,#f5a71f);color:#5a210b;box-shadow:0 4px 0 #7c1512,inset 0 2px 0 #fff4b8;transition:transform .14s var(--out),opacity .2s}:where(.ea) .blaettern:active{transform:translateY(2px)}.ea .blaettern:disabled{opacity:.35;cursor:default}
+.ea .eipunkt{width:20px;height:25px;border-radius:50%/58% 58% 42% 42%;background:#f8e6c466;box-shadow:inset 0 0 0 2px #f8e6c4aa;transition:background .2s,transform .2s var(--out)}.ea .eipunkt[aria-current=true]{background:#fff6de;transform:scale(1.2)}
+:where(.ea) .seitenpaar{grid-template-columns:1fr 1fr}:where(.ea) .blatt.links img{object-position:50% 50%}
+@media(max-height:780px){:where(.ea) .karton.klein{scale:.56}}
+/* ---- round 4: the glowing box all in one style, code and start in the middle, screens change softly ---- */
+:where(.ea) .nr,.ea .ticket strong,:where(.ea) .plakette b{font-family:'Segoe UI',system-ui,sans-serif}.ea{font-variant-numeric:lining-nums}
+.ea .ticket strong{font:800 24px/1 'Segoe UI',system-ui,sans-serif}.ea .ticket strong i{padding:3px 0 0}.ea .nr{padding-top:3px;font-weight:800}:where(.ea) .plakette b{font-weight:800}
+.ea .ticket button{display:grid}:where(.ea) .wechsel{grid-area:1/1;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:opacity .26s ease,filter .26s ease,transform .32s var(--out)!important}:where(.ea) .wechsel[data-on=false]{opacity:0;filter:blur(3px);transform:translateY(7px)}
+.ea .karton:not(.klein){height:420px}.ea .karton:not(.klein) .deckel{height:352px;padding:31px 38px;gap:13px;background:#8e1f1c}.ea .deckel:before{inset:24px 24px 0;border-radius:13px 13px 0 0}
+:where(.ea) .birnen{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;stroke-linecap:round;pointer-events:none}
+.ea .zeile{flex-direction:column;gap:14px}.ea .los{min-width:268px;height:60px}
+.ea .ticket{height:62px;filter:none;border-radius:16px;box-shadow:0 0 0 2px #e6a94f}.ea .ticket>div{border-radius:16px 0 0 16px;background:#33202f;color:#ffe6b0}.ea .ticket button{min-width:150px;background:linear-gradient(#ffd75e,#f5b334)}
+.ea .knopf{--k:#33202f;--kt:#ffe6b0;--ks:inset 0 0 0 2px #e6a94f}
+.ea .namen span,.ea .karton .namen .dran span{background:#21121f;color:#ffe6b0;box-shadow:inset 0 0 0 1.5px #e6a94f88}.ea .karton .namen .dran span{box-shadow:inset 0 0 0 2px #ffd568,0 0 14px #ffc24788;color:#fff}
+.ea .plus{background:#33202f!important;color:#ffe6b0!important;box-shadow:inset 0 0 0 2px #e6a94f!important}
+.ea .buch{background:#21121f;border-color:#8e1f1c;box-shadow:inset 0 0 0 2px #f2b655,0 0 0 2px #f2b655,0 30px 70px #000c}.ea .buch .zu{background:#33202f;color:#ffe6b0;box-shadow:inset 0 0 0 2px #e6a94f}
+/* out quickly, in calmly */
+:where(.ea) .karton,:where(.ea) .oben,:where(.ea) .plakette,:where(.ea) .brett,.ea>.pfeil,:where(.ea) .sieg{transition:transform .34s cubic-bezier(.5,0,.75,.3),opacity .3s ease}
+.ei-raus{pointer-events:none}.ei-raus .karton{transform:translateY(112%)}.ei-raus .oben,.ei-raus .plakette{transform:translateY(-90px)}.ei-raus .brett{transform:translateX(-240px)}.ei-raus>.pfeil,.ei-raus .sieg{opacity:0;transition:opacity .2s}
+.ei-lobby:not(.ei-raus) .karton{animation:ei-vonunten1 .62s var(--out)}.ei-spiel:not(.ei-raus) .karton{animation:ei-vonunten2 .62s var(--out) .05s backwards}
+@keyframes ei-vonunten1{from{transform:translateY(112%)}}@keyframes ei-vonunten2{from{transform:translateY(112%)}}
+.ei-spiel:not(.ei-raus) .deckel{display:none}.ei-spiel:not(.ei-raus) .platz>.egg{animation-duration:1ms,1.5s}
+.ei-spiel:not(.ei-raus) .oben{animation:ei-vonoben .55s var(--out) .14s backwards}.ei-spiel:not(.ei-raus) .plakette{animation:ei-vonoben .55s var(--out) .08s backwards}@keyframes ei-vonoben{from{transform:translateY(-90px)}}
+.ei-spiel:not(.ei-raus) .brett{animation:ei-vonlinks .6s var(--out) .2s backwards}@keyframes ei-vonlinks{from{transform:translateX(-240px)}}
+.ei-spiel:not(.ei-raus)>.pfeil{animation:ei-pfeilrein .4s var(--out) .36s backwards}@keyframes ei-pfeilrein{from{opacity:0;transform:scale(.8)}}
+.ea .ticket strong i{padding:1px 0 0;font-weight:700}:where(.ea) .plakette b{font-weight:700}
+:where(.ea) .leiste>div:last-child{position:relative}
+.ea>.pfeil.l{left:calc(50% - 41vh - 29px)}.ea>.pfeil.r{left:calc(50% + 46vh - 29px)}
+.ea .hinten{filter:brightness(.4) sepia(.5)}
+/* ---- round 5: room to breathe in the corners, larger players, real speech bubbles ---- */
+.ea .oben{right:24px;top:20px;gap:10px;padding:10px;border-radius:22px}.ea .oben .knopf{height:46px;border-radius:14px;padding:0 18px!important;font-size:17px;gap:10px}.ea .oben .ico{width:21px;height:21px}
+.ea .oben .weggehen{gap:0;padding:0 13px!important;overflow:hidden}.ea .oben .knopf.weggehen:last-child{padding:0 13px!important}:where(.ea) .weggehen b{width:0;opacity:0;overflow:hidden;white-space:nowrap;text-align:right;transition:width .42s cubic-bezier(.32,.72,0,1),opacity .28s ease}:where(.ea) .weggehen[data-sure=true] b{width:74px;opacity:1}
+:where(.ea) .plakette{left:24px;top:20px;height:66px;padding:0 12px 0 22px;gap:16px;border-radius:22px}:where(.ea) .plakette small{font-size:16px;line-height:1}:where(.ea) .plakette b{display:flex;gap:6px;letter-spacing:0}:where(.ea) .plakette i{display:grid;place-items:center;width:36px;height:42px;border-radius:50%/58% 58% 42% 42%;background:radial-gradient(circle at 34% 26%,#fff,#fbe3b4 60%,#e9bf7c);color:#7a1f14;font:700 21px/1 'Segoe UI',system-ui,sans-serif;box-shadow:inset 0 -2px 0 #c98d4a88}
+:where(.ea) .karton.klein{scale:.94;bottom:14px}@media(max-height:780px){:where(.ea) .karton.klein{scale:.76;bottom:8px}}
+.ea .klein .namen span{font-size:17px}
+:where(.ea) .brett{left:24px;gap:7px;padding:18px 16px 16px;border-radius:24px}:where(.ea) .brett .frei{font-size:17px;padding-bottom:6px}:where(.ea) .brett .seite em{font-size:17px;min-width:58px;text-align:left}
+.ea>.pfeil{width:72px;height:72px;border-radius:50%;top:59vh}.ea>.pfeil .ico{width:36px;height:36px}.ea>.pfeil.l{left:calc(50% - 47vh - 36px)}.ea>.pfeil.r{left:calc(50% + 50vh - 36px)}
+:where(.ea) .blase{position:absolute;z-index:4;left:calc(50% + 21vh);top:13vh;max-width:min(380px,30vw);padding:16px 26px 18px;border-radius:30px;background:#21121f;border:3px solid #f2b655;color:#fff1ce;font-size:clamp(20px,2.5vh,27px);line-height:1.28;text-align:center;text-wrap:balance;box-shadow:0 14px 34px #000a;transform-origin:-30px 76%;animation:ei-blase .5s cubic-bezier(.2,1.35,.4,1)}
+:where(.ea) .blase svg{position:absolute;right:calc(100% - 5px);top:50%;width:44px;height:37px;overflow:visible}:where(.ea) .blase path{fill:#21121f;stroke:#f2b655;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+:where(.ea) .blase p span{display:inline-block;white-space:pre;animation:ei-wort .3s var(--out) calc(var(--i)*45ms + 120ms) backwards}@keyframes ei-wort{from{opacity:0;transform:translateY(8px)}}@keyframes ei-blase{from{opacity:0;transform:scale(.55) rotate(-4deg)}}
+:where(.ea) .blase.laut{font-size:clamp(23px,3vh,32px);animation:ei-blase .5s cubic-bezier(.2,1.35,.4,1),ei-beben .32s linear .45s 2}@keyframes ei-beben{25%{translate:-4px 1px}75%{translate:4px -1px}}
+.ei-lobby .blase{left:calc(50% + 15vh);top:9vh}.ei-raus .blase{opacity:0;transition:opacity .2s}
+.ea>.pfeil{top:calc(70.5vh - 36px)}.ea>.pfeil.l{left:calc(50% - 39vh - 36px)}.ea>.pfeil.r{left:calc(50% + 42vh - 36px)}.ei-lobby .blase{left:calc(50% + 17vh)}
+
+/* ---- the real game: portraits in the eggs, rules top left, one outline for bubble and tail ---- */
+.ea{--bar-bg:#21121f;--bar-edge:#e6a94f;--bar-ink:#ffe6b0}
+div.egg{position:relative}.ea .portrait{position:absolute;left:12%;top:9.5%;width:76%;height:82%;overflow:hidden;display:grid;place-items:center;border-radius:50%/58% 58% 42% 42%;background:#fff4dc}.portrait.rund>*{width:142%!important;height:auto!important;aspect-ratio:1;max-width:none;border-radius:0!important}
+.ea .dot[data-off]{background:#8b8078}
+.ea .leiste .knopf.zurueck{background:linear-gradient(#ef5a45,#c02a20)!important;color:#fff4e0!important;box-shadow:inset 0 1px 0 #ffb09a,0 3px 0 #74130f,0 6px 12px #0005}.ea .leiste>div{display:flex;gap:8px}.ea .leiste .ton .knopf{padding:0 11px!important}
+.ea .plakette{padding-right:10px}.ea .plakette s{width:2px;height:30px;background:#e6a94f55}.ea .plakette .knopf{height:46px;border-radius:14px;padding:0 18px!important;font-size:17px;gap:10px;background:#3a2433!important;color:#ffe6b0!important;box-shadow:none}.ea .plakette .ico{width:21px;height:21px}
+.ea .oben .knopf{padding:0 13px!important}.ea .knopf svg:not(.ico){width:21px;height:21px}
+.ea .blase{left:calc(50% + 21vh);top:max(18px,8vh);width:max-content;max-width:min(360px,calc(50vw - 21vh - 190px));padding:17px 26px 19px;border:0;border-radius:24px;background:none;box-shadow:none;text-align:center;filter:drop-shadow(0 12px 18px #0009);transform-origin:-34px calc(100% - 15px);animation:ei-blase .42s var(--out)}
+.ea .blase svg{position:absolute;left:0;top:0;width:auto;height:auto;overflow:visible}.ea .blase path{fill:#21121f;stroke:#f2b655;stroke-width:3;stroke-linejoin:round}.ea .blase p{position:relative}.ea .blase.laut{animation:ei-blase .42s var(--out),ei-beben .32s linear .4s 2}
+@keyframes ei-blase{from{opacity:0;transform:scale(.8)}}.ei-lobby .blase{left:calc(50% + 17vh);top:max(18px,6vh)}
+.ea .ticket .einladen{overflow:hidden;min-width:168px}.ea .ticket .einladen:before{z-index:1}.ea .ticket .einladen:active>*{transform:none}.einladen u{position:absolute;inset:0;background:linear-gradient(#b6e07a,#7fbd45);opacity:0;transition:opacity .35s ease}.einladen[data-done=true] u{opacity:1}
+.ea .einladen .wechsel{position:relative;transition:opacity .16s ease,transform .3s var(--out)!important}.ea .einladen .wechsel[data-on=false]{filter:none;transform:translateY(9px)}.ea .einladen .wechsel[data-on=true]{transition:opacity .26s ease .12s,transform .42s var(--out) .1s!important}
+.haken path{stroke-dasharray:1;stroke-dashoffset:1}.einladen[data-done=true] .haken path{stroke-dashoffset:0;transition:stroke-dashoffset .32s var(--out) .24s}
+.ea .sieg>div{display:grid;gap:2px}
+:where(.ea) *,:where(.ea) :before,:where(.ea) :after{box-sizing:border-box}.ei-lobby .blase{top:12vh}
+.ea .blase{max-width:min(360px,calc(50vw - 21vh - 222px))}@media(max-height:780px){.ea .karton.klein{scale:.66}}
+.ea .blase,.ei-lobby .blase{left:calc(var(--huhn,50%) + 11vh + 38px);max-width:min(360px,calc(100vw - var(--huhn,50vw) - 11vh - 276px))}

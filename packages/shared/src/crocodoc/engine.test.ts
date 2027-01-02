@@ -96,3 +96,21 @@ describe('crocodoc engine', () => {
     expect(bite).toBeGreaterThan(safe);
   });
 });
+
+describe('the golden egg of Ei Alarm', () => {
+  it('comes only now and then, only with a laid egg, and never in Schnappalarm', () => {
+    const rng = createRng(7), seats = ['a', 'b'].map((id) => ({ id, name: id, color: id }));
+    let laid = 0, gold = 0;
+    for (let n = 0; n < 6000; n++) {
+      const g = createGame(seats, rng, true), r = applyAction(g, g.players[g.current]!.id, { type: 'press', tooth: (g.trap + 1) % 24, seq: 0 }, rng);
+      if (isError(r)) throw new Error(r.message);
+      const e = r.events[0]!;
+      if (e.type !== 'pressed') throw new Error('no press');
+      if (e.gag === 4) laid++;
+      if (e.gold) { gold++; expect(e.gag).toBe(4); }
+    }
+    expect(laid).toBeGreaterThan(800);
+    expect(gold / laid).toBeGreaterThan(0.015);
+    expect(gold / laid).toBeLessThan(0.08);
+  });
+});

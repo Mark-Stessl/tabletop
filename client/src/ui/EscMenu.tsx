@@ -19,6 +19,7 @@ const LOOK: Partial<Record<GameId, { c: string; ink: string; bg: string; keys: R
   hoppel: { c: '#eab266', ink: '#3b1e08', bg: '#3a2212', keys: [['Karte ziehen', 'Leertaste'], ['Hase wählen', '1', 'bis', '8'], ['Feld wählen', 'Q', 'W', 'E'], ['Falle legen', 'F'], ['Von oben', 'T'], ['Kamera drehen', 'Ziehen']] },
   orakel: { c: '#e9c77b', ink: '#2a1d05', bg: '#1b1640', keys: [['Kamera drehen', 'Ziehen'], ['Näher heran', 'Mausrad']] },
   crocodoc: { c: '#6bdaf6', ink: '#04263c', bg: '#08395a', keys: [['Zahn drücken', 'Klick'], ['Von oben', 'T'], ['Kamera drehen', 'Ziehen']] },
+  eialarm: { c: '#f9c846', ink: '#2c1a04', bg: '#1f1426', keys: [['Mais einstecken', 'Klick'], ['Kiste drehen', 'A', 'D']] },
   seeschlacht: { c: '#58a9ff', ink: '#04162e', bg: '#081b33', keys: [['Schiff drehen', 'R'], ['Feld wählen', 'Pfeiltasten'], ['Bestätigen', 'Enter']] },
   eichhoernchen: { c: '#e0ad62', ink: '#2b1706', bg: '#0f3027', keys: [['Ast ziehen', 'Klick']] },
   zinnenwacht: { c: '#e8b45a', ink: '#2b1a04', bg: '#2a2f34', ambient: true, keys: [['Kamera drehen', 'Ziehen'], ['Näher heran', 'Mausrad']] },

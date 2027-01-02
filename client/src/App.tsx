@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAccount } from './net/account';
 import { wearDice } from './ui/profile/dice';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
@@ -28,6 +28,7 @@ import { FbLobby } from './ui/farbblitz/FbLobby';
 import { FbGame } from './ui/farbblitz/FbGame';
 import { HpLobby } from './ui/hoppel/HpLobby';
 import { HpGame } from './ui/hoppel/HpGame';
+const EggGame = lazy(()=>import('./ui/eialarm/Game'));
 import { CrLobby } from './ui/crocodoc/CrLobby';
 import { CrGame } from './ui/crocodoc/CrGame';
 import { SeLobby } from './ui/seeschlacht/SeLobby';
@@ -174,7 +175,7 @@ export function App() {
   const fbRoom = r.game === 'farbblitz' && !!r.fb;
   const hpRoom = r.game === 'hoppel' && !!r.hp;
   const orRoom = r.game === 'orakel' && !!r.or;
-  const crRoom = r.game === 'crocodoc' && !!r.cr;
+  const crRoom = (r.game === 'crocodoc'||r.game==='eialarm') && !!r.cr;
   const seRoom = r.game === 'seeschlacht' && !!r.se;
   const ecRoom = r.game === 'eichhoernchen' && !!r.ec;
   const zwRoom = r.game === 'zinnenwacht' && !!r.zw;
@@ -262,7 +263,7 @@ export function App() {
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
-  const kind: BackdropKind = screen === 'landing' ? landingGame === 'krone' || landingGame === 'wolkenkurbel' || landingGame === 'donnerbalken' || landingGame === 'drachenhort' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'zwLobby' ? 'zinnenwacht' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
+  const kind: BackdropKind = screen === 'landing' ? landingGame === 'eialarm' || landingGame === 'krone' || landingGame === 'wolkenkurbel' || landingGame === 'donnerbalken' || landingGame === 'drachenhort' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'zwLobby' ? 'zinnenwacht' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
   // 3D backdrops stay alive (paused) once loaded, so switching back is a plain cross-fade. A new one is
   // only started once you stop clicking through the games; the drawing covers the wait.
   const [mounted, setMounted] = useState<BackdropKind[]>([]);
@@ -520,12 +521,21 @@ export function App() {
               />
             </motion.div>
           )}
-          {screen === 'crLobby' && r.room && r.cr && (
+          {(screen === 'crLobby'||screen==='crGame') && r.game==='eialarm' && r.room && r.cr && (
+            <motion.div key="egg" className="screen screen--game" {...screenMotion}>
+              <Suspense fallback={<div>Hildegard zieht ein …</div>}>
+                <EggGame seats={r.cr.seats} game={r.cr.game} events={r.cr.events} code={r.room.code} looks={r.room.looks}
+                  myId={r.playerId} host={r.isHost} add={r.addBot} remove={r.removePlayer}
+                  start={r.start} leave={leave} send={r.crAction} />
+              </Suspense>
+            </motion.div>
+          )}
+          {screen === 'crLobby' && r.game!=='eialarm' && r.room && r.cr && (
             <motion.div key="cr-lobby" className="screen" {...room}>
               <CrLobby room={r.room} seats={r.cr.seats} animal={r.cr.animal} onAnimal={r.crAnimal} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
             </motion.div>
           )}
-          {screen === 'crGame' && r.room && r.cr?.game && (
+          {screen === 'crGame' && r.game!=='eialarm' && r.room && r.cr?.game && (
             <motion.div key="cr-game" className="screen screen--game" {...screenMotion}>
               <CrGame room={r.room} cr={{ ...r.cr, game: r.cr.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.crAction} onAgain={r.start} onAnimal={r.crAnimal} onLeave={leave} />
             </motion.div>

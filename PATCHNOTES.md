@@ -12,6 +12,11 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Aus besonderen Würfeln fliegen wieder etwas mehr Teile <sub>v1.71.93</sub>
+- 🟢 Kamerafahrt um die Kiste, wenn es losgeht <sub>v1.71.92</sub>
+- 🟢 7 Avatare, zwei davon gratis <sub>v1.71.91</sub>
+- 🟢 Ganz selten legt Hildegard ein goldenes Ei <sub>v1.71.90</sub>
+- 🟢 Steck Mais in die Kiste und weck Hildegard nicht, für 2 bis 6 Spieler, auch mit Bots <sub>v1.71.89</sub>
 - 🔴 Esc schließt jetzt jedes Regelbuch <sub>v1.71.88</sub>
 - 🟢 Im Vollbild öffnet Esc in Chrome und Edge das Menü, statt das Vollbild zu beenden <sub>v1.71.87</sub>
 - 🟢 Grafik lässt sich auf Niedrig oder Mittel stellen, dazu weniger Bewegung <sub>v1.71.86</sub>

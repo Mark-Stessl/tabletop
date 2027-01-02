@@ -1,5 +1,16 @@
 # Patch notes
 
+- `v1.71.93` · 2027-01-02 · Alle: 🟢 **Neu** · Aus besonderen Würfeln fliegen wieder etwas mehr Teile
+
+- `v1.71.92` · 2027-01-02 · Ei-Alarm: 🟢 **Neu** · Kamerafahrt um die Kiste, wenn es losgeht
+
+- `v1.71.91` · 2027-01-02 · Ei-Alarm: 🟢 **Neu** · 7 Avatare, zwei davon gratis
+
+- `v1.71.90` · 2027-01-02 · Ei-Alarm: 🟢 **Neu** · Ganz selten legt Hildegard ein goldenes Ei
+
+- `v1.71.89` · 2027-01-02 · Ei-Alarm: 🟢 **Neu** · Steck Mais in die Kiste und weck Hildegard nicht, für 2 bis 6 Spieler, auch mit Bots
+
+
 - `v1.71.88` · 2027-01-02 · Alle: 🔴 **Fix** · Esc schließt jetzt jedes Regelbuch
 
 - `v1.71.87` · 2027-01-02 · Alle: 🟢 **Neu** · Im Vollbild öffnet Esc in Chrome und Edge das Menü, statt das Vollbild zu beenden

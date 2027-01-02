@@ -67,7 +67,7 @@ const head = (name: string, guest: number, rarity?: Rarity, price = 0): Entry =>
 });
 
 /** a head cut from the game's own figure (a ruler of the Krone, a pilot of Wolkenkurbel, a dragon of Glutruine); without a price it is free */
-const own = (game: 'krone' | 'wolkenkurbel' | 'glutruine') => (name: string, n: number, rarity?: Rarity, price = 0): Entry => ({
+const own = (game: 'krone' | 'wolkenkurbel' | 'glutruine' | 'eialarm') => (name: string, n: number, rarity?: Rarity, price = 0): Entry => ({
   name,
   node: picture(`${game}/heads/${n}`),
   viewBox: '0 0 256 256',
@@ -78,6 +78,7 @@ const own = (game: 'krone' | 'wolkenkurbel' | 'glutruine') => (name: string, n: 
 const ruler = own('krone');
 const pilot = own('wolkenkurbel');
 const ember = own('glutruine');
+const coop = own('eialarm');
 const sea = (name: keyof typeof SEA_ART, rarity: Rarity, price: number): Entry => ({ name, node: <g dangerouslySetInnerHTML={{ __html: SEA_ART[name] }} />, viewBox: '0 0 64 64', tier: [rarity, price] });
 const sign = (name: keyof typeof KRONE_ART, rarity: Rarity, price: number): Entry => ({ name, node: <g dangerouslySetInnerHTML={{ __html: KRONE_ART[name] }} />, viewBox: '0 0 64 64', photo: true, tier: [rarity, price] });
 
@@ -310,6 +311,20 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       sea('Rückenwind', 'selten', 250),
       sea('Strömung', 'legendaer', 500),
       sea('Goldboot', 'legendaer', 500),
+    ],
+  },
+  {
+    id: 'eialarm',
+    name: 'Ei-Alarm',
+    short: 'Ei-Alarm',
+    list: [
+      coop('Hildegard', 0),
+      coop('Disco-Küken', 1),
+      coop('Körni', 2, 'gewoehnlich', 100),
+      coop('Schlüpfi', 3, 'selten', 250),
+      coop('Goldkämmchen', 4, 'legendaer', 500),
+      coop('Sternschnuppe', 5, 'legendaer', 500),
+      coop('Sir Pieps', 6, 'selten', 250),
     ],
   },
 ];

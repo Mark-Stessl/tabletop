@@ -55,6 +55,7 @@ const LIDS: Record<string, { name: string; bg: [string, string]; medal: string; 
     ink: '#4b3418',
     art: g('stump', '#8a5a2b', -24, 14, 0.55) + g('rabbit', '#ffffff', 16, 2, 0.7) + g('acorn', '#c98a3c', 34, 30, 0.32),
   },
+  eialarm:{name:'Ei-Alarm',bg:['#c44721','#681b10'],medal:'#ffd780',ink:'#572315',art:'<ellipse cy="2" rx="26" ry="33" fill="#fff3cf"/>'},
   crocodoc: {
     name: 'Schnappalarm',
     bg: ['#1b88b5', '#04243f'],

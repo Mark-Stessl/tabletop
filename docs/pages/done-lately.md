@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ **Ei-Alarm (2027-01-02)** (`client/src/ui/eialarm/`, rules in `packages/shared/src/crocodoc` with `pegs`): push corn into the nest box without waking Hildegard; lobby on a lit board, rulebook, camera flight from the lobby to the table (`RIDE` in `stage.ts`), a golden egg now and then (`GOLD_ONE_IN`), seven avatars. Dice shed a little more again (`PIECES`, `AIRY`, `SMOKE` in `scene/dice/debris.ts`)
 - ✅ **Menu behind Esc, in every game (2027-01-02)** (`client/src/ui/EscMenu.tsx`, `client/public/screen.js`): sound, picture (full screen, graphics, calmer motion), keys, room with link, rules and leaving, in the colours of the game
 - ✅ **Airship camera (2027-01-02)**: in the Wolkenkurbel every camera move runs on a spring (`cameraRun` in `public/wolkenkurbel/game.js`), on the ship it leans in to the throw and the walking figure and turns only so far. `cameraRest` waits until the picture stands before fields get their buttons. The hand is fully visible. The pieces of a start throw come from behind the die.
 - ✅ **Start throws in 3D (2027-01-02)**: whoever wears a dice skin throws the real 3D die for who begins, in all six games with that page (`ui/profile/solidDie.ts` draws it over the folded cube and copies its motion). The plain dice got tight corners. The profile no longer jumps when a die is picked.

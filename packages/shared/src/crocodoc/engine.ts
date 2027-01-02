@@ -12,6 +12,10 @@
 import type { Rng } from '../stadtgold/rng';
 
 export const TEETH = 13;
+export const EGG_SLOTS=24;
+/** one laid egg in this many is golden */
+export const GOLD_ONE_IN=25;
+export const eggDuration=(launch:boolean)=>launch?4250:1150;
 export const CR_MIN_PLAYERS = 2;
 export const CR_MAX_PLAYERS = 6;
 
@@ -42,6 +46,8 @@ export interface State {
   phase: Phase;
   /** per tooth: pressed down in this round */
   used: boolean[];
+  /** Corn colours persist across reconnects; only Ei Alarm uses this. */
+  pegs?: (string|null)[];
   /** the tooth that snaps the jaws shut (secret: views leave it out) */
   trap: number;
   /** 1 for the first round, counts up after every bite */
@@ -55,7 +61,7 @@ export type Action = { type: 'press'; seq: number; tooth: number };
 
 export type GameEvent =
   | { type: 'started'; players: string[] }
-  | { type: 'pressed'; player: string; tooth: number; bite: boolean }
+  | { type: 'pressed'; player: string; tooth: number; bite: boolean; /** Ei Alarm: what Hildegard does (4: she lays an egg), and whether the egg is golden */ gag?: number; gold?: boolean }
   | { type: 'out'; player: string }
   | { type: 'round'; round: number }
   | { type: 'won'; player: string }
@@ -67,13 +73,15 @@ export function isError(r: Result): r is Extract<Result, { error: string }> {
   return 'error' in r;
 }
 
-export function createGame(seats: { id: string; name: string; color: string }[], rng: Rng): State {
+export function createGame(seats: { id: string; name: string; color: string }[], rng: Rng, egg=false): State {
+  const count=egg?EGG_SLOTS:TEETH;
   return {
     players: seats.map((s) => ({ id: s.id, name: s.name, color: s.color, out: false })),
     current: rng.int(0, seats.length - 1),
     phase: 'play',
-    used: Array<boolean>(TEETH).fill(false),
-    trap: rng.int(0, TEETH - 1),
+    used: Array<boolean>(count).fill(false),
+    ...(egg?{pegs:Array<string|null>(count).fill(null)}:{}),
+    trap: rng.int(0, count - 1),
     round: 1,
     winner: null,
     seq: 0,
@@ -97,14 +105,16 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
   if (action.seq !== state.seq) return { error: 'STALE', message: 'Der Tisch hat sich schon weiterbewegt.' };
   const cur = state.players[state.current]!;
   if (cur.id !== playerId) return { error: 'NOT_YOUR_TURN', message: 'Du bist nicht dran.' };
-  if (action.type !== 'press' || !Number.isInteger(action.tooth) || action.tooth < 0 || action.tooth >= TEETH) return { error: 'ILLEGAL', message: 'Diesen Zahn gibt es nicht.' };
-  if (state.used[action.tooth]) return { error: 'ILLEGAL', message: 'Dieser Zahn ist schon unten.' };
+  if (action.type !== 'press' || !Number.isInteger(action.tooth) || action.tooth < 0 || action.tooth >= state.used.length) return { error: 'ILLEGAL', message: state.pegs?'Ungültiger Steckplatz.':'Diesen Zahn gibt es nicht.' };
+  if (state.used[action.tooth]) return { error: 'ILLEGAL', message: state.pegs?'Hier steckt schon Mais.':'Dieser Zahn ist schon unten.' };
 
   const s = clone(state);
   const events: GameEvent[] = [];
   const bite = action.tooth === s.trap;
   s.used[action.tooth] = true;
-  events.push({ type: 'pressed', player: cur.id, tooth: action.tooth, bite });
+  if(s.pegs){s.pegs=[...s.pegs];s.pegs[action.tooth]=cur.color;}
+  const gag = s.pegs && !bite ? rng.int(0, 5) : undefined;
+  events.push({ type: 'pressed', player: cur.id, tooth: action.tooth, bite, ...(gag === undefined ? {} : { gag }), ...(gag === 4 && rng.int(1, GOLD_ONE_IN) === 1 ? { gold: true } : {}) });
   if (!bite) {
     s.current = nextAlive(s, s.current);
     events.push({ type: 'turnStarted', player: s.players[s.current]!.id });
@@ -119,8 +129,9 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
       s.winner = left[0]?.id ?? null;
       if (s.winner) events.push({ type: 'won', player: s.winner });
     } else {
-      s.used = Array<boolean>(TEETH).fill(false);
-      s.trap = rng.int(0, TEETH - 1);
+      s.used.fill(false);
+      s.pegs?.fill(null);
+      s.trap = rng.int(0, s.used.length - 1);
       s.round += 1;
       s.current = nextAlive(s, s.current);
       events.push({ type: 'round', round: s.round }, { type: 'turnStarted', player: s.players[s.current]!.id });
