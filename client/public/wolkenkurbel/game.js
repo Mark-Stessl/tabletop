@@ -1161,7 +1161,7 @@ let RoundedBox = class extends BoxGeometry {
       let r = rand() * e, a = rand() * t, o = rand();
       i.fillStyle = "rgba(255,244,195," + o * 0.87 + ")", i.beginPath(), i.arc(r, a, o * 1.12, 0, 7), i.fill(), s % 21 === 0 && (i.fillRect(r - 3, a, 6, 0.83), i.fillRect(r, a - 3, 0.83, 6));
     }
-    renderer.setPixelRatio(Math.min(2, Math.max(1.25, devicePixelRatio))), renderer.setSize(e, t), camera.aspect = e / t, camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(2, tabletopScreen.get().quality < 2 ? devicePixelRatio : Math.max(1.25, devicePixelRatio))), renderer.setSize(e, t), camera.aspect = e / t, camera.updateProjectionMatrix();
   }
   onresize = resize;
   /** the other map: the picture fades away, and comes back once the map stands */

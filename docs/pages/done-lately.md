@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ **Menu behind Esc, in every game (2027-01-02)** (`client/src/ui/EscMenu.tsx`, `client/public/screen.js`): sound, picture (full screen, graphics, calmer motion), keys, room with link, rules and leaving, in the colours of the game
 - ✅ **Airship camera (2027-01-02)**: in the Wolkenkurbel every camera move runs on a spring (`cameraRun` in `public/wolkenkurbel/game.js`), on the ship it leans in to the throw and the walking figure and turns only so far. `cameraRest` waits until the picture stands before fields get their buttons. The hand is fully visible. The pieces of a start throw come from behind the die.
 - ✅ **Start throws in 3D (2027-01-02)**: whoever wears a dice skin throws the real 3D die for who begins, in all six games with that page (`ui/profile/solidDie.ts` draws it over the folded cube and copies its motion). The plain dice got tight corners. The profile no longer jumps when a die is picked.
 - ✅ **Finishing round (2027-01-02)**: far fewer dice pieces, none while the die is held; the dice menu wipes from one skin to the next (`coat.ts`, clip planes). Flutwacht harbour: the die falls into the basin (`BASIN` in `harbour/plan.ts`), rings show where a boat can go (`scene/Targets.tsx`). Play again in Flutwacht and Stadtgold (new table per match key). Full screen button (`ui/FullScreen.tsx`; the page games have their own in their bars). Sound settings live in the account (`user_metadata.sound`). Nobody can touch the table while somebody loads (`ui/Waiting.tsx`).

@@ -8,6 +8,7 @@ import { Holding, useAnyPageUp, useAnyTableUp } from './net/loading';
 import { calmWished, Passage, usePassage } from './ui/passage/Passage';
 import { Veiled } from './ui/passage/veiled';
 import { Waiting } from './ui/Waiting';
+import { EscMenu } from './ui/EscMenu';
 import { MatchCoins } from './ui/MatchCoins';
 import { getUrlRoom, setUrlRoom } from './net/session';
 import { blinkTitle, openInvitation, takeInvitations, type Invitation } from './net/oneTab';
@@ -652,6 +653,7 @@ export function App() {
         </AnimatePresence>
         <ConnectionBanner visible={r.connection === 'reconnecting' && (inRoom || r.restoring)} />
         <MatchCoins room={r} />
+        <EscMenu game={inRoom && !atMenu ? (r.room?.game ?? null) : null} code={r.room?.code ?? ''} players={seated} me={r.playerId} playing={framed ? !!framed.game : !/lobby/i.test(real)} onLeave={leave} />
         <Toaster
           theme="dark"
           position="top-center"
