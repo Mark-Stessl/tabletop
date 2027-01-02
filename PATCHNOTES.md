@@ -12,6 +12,8 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Im Profil verschiebt sich nichts mehr, wenn du einen Würfel auswählst oder drehst <sub>v1.71.81</sub>
+- 🔴 Beim Wurf, wer beginnt, rollen jetzt echte 3D-Würfel mit sauberen runden Kanten <sub>v1.71.80</sub>
 - 🔴 Solange noch jemand lädt, kann niemand würfeln oder ziehen <sub>v1.71.79</sub>
 - 🟢 Musik und Lautstärke werden im Konto gespeichert <sub>v1.71.78</sub>
 - 🟢 Vollbild-Knopf auf der Startseite und in jedem Spiel <sub>v1.71.77</sub>
