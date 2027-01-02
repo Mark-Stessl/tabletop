@@ -17,6 +17,10 @@
 - 🟢 Fünf neue Würfel im Profil: Lebkuchen, Knopfstoff, Frosteis, Goldriss und Uhrwerk, jeder mit eigenem Effekt beim Werfen <sub>v1.71.68</sub>
 - 🟡 Neues Vorschaubild beim Teilen des Links, mit echten Bildern aus fünf Spielen <sub>v1.71.67</sub>
 
+<p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
+
+- 🟢 Zweite Karte Sternenfähre, ein Luftschiff mit vier Decks. Der Host wählt die Karte in der Lobby <sub>v1.71.71</sub>
+
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
 - 🔴 Bachlauf: Das Kleeblatt flimmert in der Mitte nicht mehr <sub>v1.71.66</sub>

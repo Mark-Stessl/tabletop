@@ -105,3 +105,23 @@ describe('wolkenkurbel room', () => {
     expect(e.last('a').game!.seq).toBe(0);
   });
 });
+
+describe('Wolkenkurbel: the map', () => {
+  it('only the host picks it, only in the lobby, and it stays with the room', () => {
+    const e = env();
+    const code = room(e);
+    e.send('b', { t: 'join', code, name: 'Ben' });
+    e.send('b', { t: 'wkMap', ship: true });
+    expect(e.last('a').ship).toBe(false);
+    e.send('a', { t: 'wkMap', ship: true });
+    expect(e.last('b').ship).toBe(true);
+    e.send('a', { t: 'start' });
+    e.send('a', { t: 'wkMap', ship: false });
+    expect(e.last('b')).toMatchObject({ ship: true, game: { current: expect.any(Number) } });
+    const copy = e.mgr.exportRoom(code)!;
+    expect(copy.wk!.ship).toBe(true);
+    const other = env();
+    other.mgr.importRoom(copy);
+    expect(other.mgr.exportRoom(code)!.wk!.ship).toBe(true);
+  });
+});

@@ -1,6 +1,6 @@
 // Wolkenkurbel: the floating islands, the pilots and everything that moves on the table.
 // The rules run at the host (packages/shared/src/wolkenkurbel); this only shows what happened.
-window.boot = async (T, K, Coat) => {
+window.boot = async (T, K, Coat, Loader) => {
   // The menu starts this page while you still look at the game, so it is built between the frames. Once somebody waits, at once.
   let since = performance.now();
   async function breathe() {
@@ -9,7 +9,7 @@ window.boot = async (T, K, Coat) => {
     since = performance.now();
   }
   // three belongs to the app around this page and only knows the number arrays of that window
-  const { Float32Array } = parent;
+  const { Float32Array } = parent, three = T, rules = K;
 const {Vector2, LatheGeometry, Shape, ExtrudeGeometry, WebGLRenderer, PerspectiveCamera, Group, BoxGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Mesh, CylinderGeometry, TorusGeometry, Vector3, CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, BufferAttribute, Scene, HemisphereLight, DirectionalLight, OrthographicCamera, PointLight, MathUtils, PlaneGeometry, BufferGeometry, PointsMaterial, Points, SphereGeometry, TubeGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Quaternion, Raycaster, PCFSoftShadowMap, AdditiveBlending, DoubleSide} = T;
 function mergeAttributes(i) {
     let e, t, n, s = -1, r = 0;
@@ -945,7 +945,7 @@ let RoundedBox = class extends BoxGeometry {
     t.board = mesh(i, mergeGeometries(at), new MeshBasicMaterial({ map: He, alphaTest: 0.5 }), 0, 0, 0);
     let nt = 16770731, Ce = 1325131;
     function ft(_, I) {
-      let G = group(e, _, 0, 0);
+      let G = group(desk, _, 0, 0);
       box(G, WOOD, 0, -0.165, 0, I, 0.27, 2.38), box(G, COPPER, 0, -0.095, 0, I + 0.047, 0.058, 2.44), box(G, Ce, 0, -0.013, 0, I - 0.149, 0.051, 2.19);
       for (let U of [-1, 1]) {
         box(G, GOLD, 0, 0.032, U * 1.103, I - 0.105, 0.049, 0.043), box(G, GOLD, U * (I / 2 - 0.063), 0.032, 0, 0.039, 0.049, 2.2);
@@ -953,6 +953,11 @@ let RoundedBox = class extends BoxGeometry {
         for (let D of [-1, 1]) rod(G, COPPER, [D * (I * 0.32), -0.246, U * 1.09], [D * (I * 0.32), -0.58, U * 1.89], 0.067);
       }
     }
+    // up to here it was the islands; the two trays stay for every map
+    let isles = group(i), desk = group(i);
+    i.children.filter((o) => !o.isLight && o !== isles && o !== desk).forEach((o) => isles.add(o));
+    const home = { focus: vec(), points: t.points, board: t.board, startPad: t.startPad, clouds: t.cloudLayer, tick: t.tick, group: isles, k: 1, turn: 0, far: -11 };
+    t.tick = [];
     ft(-5.029, 3.54), ft(5.36, 4.52);
     function k(_, I, G, U) {
       _.scale(I / 256, I / 384);
@@ -1040,7 +1045,7 @@ let RoundedBox = class extends BoxGeometry {
         let dt = Math.min(0.05, Math.max(1e-3, (now - last) / 1e3)); last = now;
         if (!g.held) {
           // thrown: it flies on until the result is there
-          g.v.multiplyScalar(Math.exp(-dt * 5)), st.position.addScaledVector(g.v, dt), st.position.x = MathUtils.clamp(st.position.x, -15, 15), st.position.z = MathUtils.clamp(st.position.z, -11, 11);
+          g.v.multiplyScalar(Math.exp(-dt * 5)), st.position.addScaledVector(g.v, dt), st.position.x = MathUtils.clamp(st.position.x, -15, 15), st.position.z = MathUtils.clamp(st.position.z, t.map.far, 11);
           g.v.lengthSq() > 0.1 && st.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis.set(g.v.z, 0, -g.v.x).normalize(), g.v.length() * dt * 0.42));
           return requestAnimationFrame(hold);
         }
@@ -1093,7 +1098,34 @@ let RoundedBox = class extends BoxGeometry {
       t.top.position.y = 0.467 + Math.max(0, 1 - (_ - (t.bump ?? -20)) * 2) * 0.24 + lit * (0.14 + 0.12 * beat);
     }), t.air = S(13846311), t.air.visible = false, t.air.scale.setScalar(0.66);
     for (let _ of baking(e)) await breathe();
+    for (let _ of baking(desk)) await breathe();
     renderer.shadowMap.enabled = false;
+    // ---- the maps: same fields, same rules, another scenery. The trays keep their place, so the ship hangs behind them
+    /** parts that come and go softly: their own materials, with one opacity */
+    function veiled(parts) {
+      let mats = [], copy = (m) => (mats.push(m = Object.assign(m.clone(), { transparent: true })), m), own = (o) => { o.material = Array.isArray(o.material) ? o.material.map(copy) : copy(o.material); };
+      parts.forEach((p) => p.traverse((o) => o.isMesh && own(o)));
+      return { parts, mats, now: 0 };
+    }
+    async function airship() {
+      let hull = group(i), own = { points: [], tick: [], banks: y, cloudLayer: new Scene() }, tiles = [];
+      hull.visible = false;
+      await window.wkShip({ T: three, K: rules, COLORS, lantern: g, Loader, breathe, baking, bake, group, mesh, box, gem, cylinder, ring, rod, glow, shine, canvasMap, vec, rand, WOOD, COPPER, CREAM, at: tiles, t: own, root: hull });
+      let board = mesh(hull, mergeGeometries(tiles), t.board.material, 0, 0, 0), pad = mesh(hull, new PlaneGeometry(2.8, 3.5), new MeshBasicMaterial({ visible: false }), -21.22, 0.47, -1.21), k = 0.735, turn = 0.34;
+      pad.rotation.x = -PI / 2;
+      hull.scale.setScalar(k), hull.rotation.y = turn, hull.position.set(-2.3, -1.9, -8.8), hull.updateWorldMatrix(true, true);
+      let out = (p) => hull.localToWorld(p.clone());
+      return { focus: vec(-4.3, 0, -5.7), points: [out(own.berths[0]), ...own.points.map(out)], berths: own.berths.map(out), board, startPad: pad, clouds: own.cloudLayer, tick: own.tick, group: hull, k, turn, far: -24, high: veiled([own.rig, own.cables, own.patrol]), ship: true };
+    }
+    let ready = { isles: Promise.resolve(home) }, made = [home];
+    t.show = (m) => {
+      t.map = m, made.forEach((x) => { x.group.visible = x === m; });
+      Object.assign(t, { points: m.points, board: m.board, startPad: m.startPad, cloudLayer: m.clouds });
+      t.air.scale.setScalar(0.66 * m.k);
+    };
+    // without the ship the game goes on over the islands
+    t.load = (ship) => (ship ? (ready.ship ??= airship().then((m) => (made.push(m), m), (e) => (console.error(e), (ready.ship = undefined), home))) : ready.isles);
+    t.show(home);
     return t;
   }
   var { rides, CARD, liftFrom } = K;
@@ -1128,15 +1160,26 @@ let RoundedBox = class extends BoxGeometry {
     renderer.setPixelRatio(Math.min(2, Math.max(1.25, devicePixelRatio))), renderer.setSize(e, t), camera.aspect = e / t, camera.updateProjectionMatrix();
   }
   onresize = resize;
+  /** the other map: the picture fades away, and comes back once the map stands */
+  let wanted = false;
+  async function useMap(ship) {
+    if (ship === wanted) return;
+    wanted = ship, canvas.classList.add("weg");
+    let [m] = await Promise.all([world.load(ship), pause(covered ? 0 : 260)]);
+    if (ship !== wanted) return;
+    world.show(m), resize(), cameraHome(), focusNow.copy(focus), placeAll();
+    // behind the lobby its shaders and pictures get ready as well
+    warm = 0, drawn = false, requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.remove("weg")));
+  }
   resize();
   var focusNow = vec(), focus = vec(), press;
   function cameraHome() {
-    zoom = 1, yaw = 0, pitch = 0.964, focus.set(0, 0, 0);
+    zoom = 1, yaw = 0, pitch = 0.964, focus.copy(world.map.focus);
   }
   var strayed = () => zoom > 1.08 || Math.abs(yaw) > 0.25 || pitch < 0.68;
   cameraHome();
   function zoomBy(k) {
-    zoom = MathUtils.clamp(zoom * k, 0.78, 3), zoom <= 1 ? focus.set(0, 0, 0) : players[current] && focus.copy(world.points[players[current].pos]);
+    zoom = MathUtils.clamp(zoom * k, 0.78, 3), zoom <= 1 ? focus.copy(world.map.focus) : players[current] && focus.copy(world.points[players[current].pos]);
   }
   canvas.onwheel = (e) => zoomBy(Math.exp(-e.deltaY * 1e-3));
   canvas.ondblclick = () => cameraHome();
@@ -1166,7 +1209,7 @@ let RoundedBox = class extends BoxGeometry {
     let text = ["Hier endet dein Zug ohne weiteren Effekt.", to ? "Der Ballon bringt dich " + (to - n) + " Felder weiter." : "Der Ballon ist gerade gesperrt.", locked(n) ? "Der Wind trägt dich aufwärts." : "Hier stürzt du " + (n - to) + " Felder ab. Ein Fallschirm schützt dich.", "Du ziehst eine Karte.", "Du ziehst eine seltene Goldkarte.", "Wer hier zuerst ankommt, gewinnt.", "Schau dir zwei Karten an und behalte eine davon.", "Dein nächster Wurf bringt zwei Schritte weniger. Mindestens ein Schritt bleibt.", "Gib eine zufällige Handkarte ab. Mit Landekufen passiert dir nichts."][kind];
     let there = players.filter((p) => p.pos === n).map((p) => esc(p.name)), ways = [];
     n > 1 && ways.push(["‹ " + (n - 1), () => fieldInfo(n - 1)]), to && ways.push(["Zum Feld " + to, () => fieldInfo(to)]), n < 100 && ways.push([n + 1 + " ›", () => fieldInfo(n + 1)]);
-    openDialog(title, '<div class="detail"><canvas width="256" height="256"></canvas><div><small>Insel ' + Math.ceil(n / 25) + " · Feld " + n + "</small><p>" + text + "</p><em>" + (there.join(" · ") || "Unbesetzt") + "</em></div></div>", ways);
+    openDialog(title, '<div class="detail"><canvas width="256" height="256"></canvas><div><small>' + (world.map.ship ? ["Frachtdeck", "Maschinendeck", "Sternwarte", "Brücke"][Math.ceil(n / 25) - 1] : "Insel " + Math.ceil(n / 25)) + " · Feld " + n + "</small><p>" + text + "</p><em>" + (there.join(" · ") || "Unbesetzt") + "</em></div></div>", ways);
     let map = world.board.material.map.image, s = map.width / 10;
     dialog.querySelector("canvas").getContext("2d").drawImage(map, (n - 1) % 10 * s, Math.floor((n - 1) / 10) * s, s, s, 0, 0, 256, 256);
   }
@@ -1180,7 +1223,7 @@ let RoundedBox = class extends BoxGeometry {
     let e = new Raycaster();
     e.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, camera);
     let o = e.ray.origin, d = e.ray.direction, k = d.y < -0.02 ? (2.3 - o.y) / d.y : 60;
-    return out.set(MathUtils.clamp(o.x + d.x * k, -15, 15), 2.3, MathUtils.clamp(o.z + d.z * k, -11, 11));
+    return out.set(MathUtils.clamp(o.x + d.x * k, -15, 15), 2.3, MathUtils.clamp(o.z + d.z * k, world.map.far, 11));
   }
   function pickUp(i) {
     let g = grab = { id: i.pointerId, goal: overBoard(i.clientX, i.clientY, vec()), v: vec(), held: true };
@@ -1241,6 +1284,13 @@ let RoundedBox = class extends BoxGeometry {
     if (o === world.startPad) return openDialog("Startsteg", "Hier warten alle vor ihrem ersten Wurf. Feld 1 zählt als erster Schritt.<p>Am Start: " + (players.filter((p) => !p.pos).map((p) => esc(p.name)).join(", ") || "niemand") + "</p>", [["Zu Feld 1", () => fieldInfo(1)], ["Zurück"]]);
     if (o === world.board) fieldInfo(1 + Math.floor(hit.faceIndex / 2));
   };
+  // the airship's balloon would hide the decks from above: it is there when you look from the side
+  function airborne(dt) {
+    let h = world.map.high;
+    if (!h) return;
+    h.now = MathUtils.clamp(h.now + (pitch < 0.56 && zoomNow < 1.3 ? dt : -dt) * 4, 0, 1);
+    h.parts.forEach((o) => { o.visible = h.now > 0; }), h.mats.forEach((m) => { m.opacity = h.now; });
+  }
   var drawn = false, shown = false, warm = 0;
   // the first picture takes longest. In the lobby it is made behind the page, its shaders compiled on the side
   function warming() {
@@ -1248,7 +1298,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!warm && !parent.document.querySelector("[data-passage]")) warm = 1, Promise.all([renderer.compileAsync(world.cloudLayer, camera), renderer.compileAsync(world.scene, camera)]).catch(() => {}).then(() => {
       // then its shapes and pictures go to the graphics card a few at a time
       let rest = [];
-      world.scene.traverse((o) => o.isMesh && o.visible && !o.children.length && rest.push(o));
+      world.scene.traverseVisible((o) => o.isMesh && !o.children.length && rest.push(o));
       rest.forEach((o) => (o.visible = false));
       requestAnimationFrame(function some() {
         rest.splice(-6).forEach((o) => (o.visible = true));
@@ -1276,7 +1326,7 @@ let RoundedBox = class extends BoxGeometry {
       let a = r.mesh.position.x - world.points[r.pos].x, o = r.mesh.userData.rig;
       !o.moving && clock > o.rest && (r.mesh.rotation.y += turnBy(r.mesh, 0, 1) * (1 - Math.exp(-e * 5))), o.pose(clock, e, Math.abs(a) > 0.05 ? Math.sign(a) : 0);
     }
-    world.tick.forEach((r) => r(clock)), renderer.autoClear = false, renderer.clear(), renderer.render(world.cloudLayer, camera), renderer.render(world.scene, camera);
+    world.tick.forEach((r) => r(clock)), world.map.tick.forEach((r) => r(clock, e)), airborne(e), renderer.autoClear = false, renderer.clear(), renderer.render(world.cloudLayer, camera), renderer.render(world.scene, camera);
     if (!drawn) drawn = true, shown || post("ready"), post("built");
   }
   var COLORS = K.colors;
@@ -1431,12 +1481,14 @@ let RoundedBox = class extends BoxGeometry {
     } };
   }
   function spot(i, e, t, n) {
+    let map = world.map, off = (x, y, z) => vec(x, y, z).multiplyScalar(map.k).applyAxisAngle(vec(0, 1, 0), map.turn);
+    if (e === 0 && map.berths) return { at: map.berths[players.indexOf(i)].clone(), size: 0.98 * map.k };
     if (e === 0) {
       let h = players.length, u = players.indexOf(i), f = h === 4 ? 2 : Math.min(3, h), d = Math.floor(u / f), g = Math.min(h - f * d, f), x = (u % f - (g - 1) * 0.5) * 0.727, m = h > 3 ? 0.335 - d * 0.663 : 0.037;
       return { at: world.points[0].clone().add(vec(x, 7e-3, m)), size: h > 3 ? 0.73 : 0.83 };
     }
     let s = players.filter((h) => h === i || (h === t ? n : h.pos) === e), r = s.length, a = s.indexOf(i), o = r === 4 ? 2 : Math.min(3, r), l = Math.floor(a / o), c = Math.min(o, r - l * o);
-    return { at: world.points[e].clone().add(vec((a % o - (c - 1) / 2) * (o === 2 ? 0.69 : 0.48), 2e-3, r > 3 ? (l - 0.5) * 0.51 : 0)), size: r === 1 ? 0.836 : r === 2 ? 0.758 : r === 3 ? 0.566 : 0.527 };
+    return { at: world.points[e].clone().add(off((a % o - (c - 1) / 2) * (o === 2 ? 0.69 : 0.48), 2e-3, r > 3 ? (l - 0.5) * 0.51 : 0)), size: map.k * (map.ship ? 1.25 : 1) * (r === 1 ? 0.836 : r === 2 ? 0.758 : r === 3 ? 0.566 : 0.527) };
   }
   function placeAll() {
     players.forEach((p) => {
@@ -1770,7 +1822,7 @@ let RoundedBox = class extends BoxGeometry {
   }
   function placeFields() {
     for (let b of goals.children) {
-      let c = world.points[b.field], q = [-1, 1].flatMap((x) => [-1, 1].map((z) => vec(c.x + x * 0.5, c.y, c.z + z * 0.5).project(camera))), x = q.map((v) => innerWidth * (1 + v.x) / 2), y = q.map((v) => innerHeight * (1 - v.y) / 2), t = Math.min(...y), l = Math.min(...x);
+      let c = world.points[b.field], q = [-1, 1].flatMap((x) => [-1, 1].map((z) => vec(c.x + x * 0.5 * world.map.k, c.y, c.z + z * 0.5 * world.map.k).project(camera))), x = q.map((v) => innerWidth * (1 + v.x) / 2), y = q.map((v) => innerHeight * (1 - v.y) / 2), t = Math.min(...y), l = Math.min(...x);
       Object.assign(b.style, { left: l + "px", top: t + "px", width: Math.max(...x) - l + "px", height: Math.max(...y) - t + "px" });
     }
   }
@@ -2000,7 +2052,7 @@ let RoundedBox = class extends BoxGeometry {
   addEventListener("message", (e) => {
     if (e.source !== parent || e.origin !== location.origin || e.data?.wk !== "sync") return;
     let d = e.data, v = d.game;
-    room = d, window.wkLevel?.(d);
+    room = d, window.wkLevel?.(d), useMap(!!d.ship);
     if (v && (d.match ?? "") !== match) window.wkPages.board();
     covered = window.wkPages.sync(d), $("#ui").hidden = !v;
     if (!v) return shownView = match = null, queue = [], over = false;

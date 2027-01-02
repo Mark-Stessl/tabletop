@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.71.71` · 2027-01-02 · Wolkenkurbel: 🟢 **Neu** · zweite Karte Sternenfähre, ein Luftschiff mit vier Decks. Der Host wählt die Karte in der Lobby
+
+
 - `v1.71.70` · 2027-01-01 · Alle: 🟡 **Überarbeitung** · Der Lebkuchen-Würfel hat wieder bunte Zuckerlinsen
 
 - `v1.71.69` · 2027-01-01 · Alle: 🟡 **Überarbeitung** · Neun Würfel neu gestaltet: echte Oberflächen, und beim Wurf bricht ab, woraus sie sind (Krümel, Scherben, Knöpfe, Zahnräder)
