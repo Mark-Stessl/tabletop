@@ -170,7 +170,8 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   }, [onClose, menu, unlocked]);
   // on a narrow screen the stage may be above the drawer: bring the looked-at thing into view
   useEffect(() => {
-    if (peek) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // only where the figure is above the list; beside it the whole page would jump
+    if (peek && innerWidth <= 760) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [peek]);
 
   function rename() {

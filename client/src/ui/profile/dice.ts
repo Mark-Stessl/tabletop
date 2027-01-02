@@ -69,6 +69,13 @@ export function wearDice(looks: Record<string, [number, number, number?]> | unde
   Object.values(worn).forEach(warmBurst);
   for (const id of Object.values(worn))
     if (id && !faces.has(id)) faces.set(id, (id === 1 ? (['farbe', 'licht'] as const) : (['flach'] as const)).map((l) => Object.assign(new Image(), { src: diceFile(id, l) })));
+  // the real dice for the throw that decides who begins; loaded only when somebody wears one
+  const skins = [...new Set(Object.values(worn))].filter(Boolean);
+  if (skins.length)
+    void import('./solidDie').then((m) => {
+      (window as Window & { solidDie?: typeof m.solidDie }).solidDie = m.solidDie; // the games with a page of their own reach it here
+      skins.forEach((id) => void m.warmSolid(id).catch(() => undefined));
+    }, () => undefined);
   listeners.forEach((l) => l());
 }
 export function useWornDice(player: string | null | undefined): number {

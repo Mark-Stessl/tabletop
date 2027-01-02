@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.71.81` · 2027-01-02 · Alle: 🔴 **Fix** · Im Profil verschiebt sich nichts mehr, wenn du einen Würfel auswählst oder drehst
+
+- `v1.71.80` · 2027-01-02 · Alle: 🔴 **Fix** · Beim Wurf, wer beginnt, rollen jetzt echte 3D-Würfel mit sauberen runden Kanten
+
+
 - `v1.71.79` · 2027-01-02 · Alle: 🔴 **Fix** · Solange noch jemand lädt, kann niemand würfeln oder ziehen
 
 - `v1.71.78` · 2027-01-02 · Alle: 🟢 **Neu** · Musik und Lautstärke werden im Konto gespeichert

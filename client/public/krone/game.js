@@ -1293,6 +1293,7 @@ window.boot = async function (T, K, offline = false) {
         fly.style.cssText = '--delay:' + k * 130 + 'ms;--from:' + (k % 2 ? 60 : -60) + 'px;--spin:' + (k % 2 ? 1 : -1);
         fly.innerHTML = '<span class="cube">' + Array.from({ length: 6 }, (_, j) => pips[(roll[i] - 1 + j) % 6].replace('class="die"', 'class="die dskin" data-v="' + (((roll[i] - 1 + j) % 6) + 1) + '"' + (skin ? ' data-skin="' + skin + '"' : ''))).join('') + '</span>';
         slot.append(fly);
+        parent.solidDie?.(fly.firstChild, skin, roll[i]);
         at(k * 130, () => dieSound(inIt.length));
         at(k * 130 + 1000, () => parent.dieBurst?.(slot, skin));
       });

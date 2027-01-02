@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ **Start throws in 3D (2027-01-02)**: whoever wears a dice skin throws the real 3D die for who begins, in all six games with that page (`ui/profile/solidDie.ts` draws it over the folded cube and copies its motion). The plain dice got tight corners. The profile no longer jumps when a die is picked.
 - ✅ **Finishing round (2027-01-02)**: far fewer dice pieces, none while the die is held; the dice menu wipes from one skin to the next (`coat.ts`, clip planes). Flutwacht harbour: the die falls into the basin (`BASIN` in `harbour/plan.ts`), rings show where a boat can go (`scene/Targets.tsx`). Play again in Flutwacht and Stadtgold (new table per match key). Full screen button (`ui/FullScreen.tsx`; the page games have their own in their bars). Sound settings live in the account (`user_metadata.sound`). Nobody can touch the table while somebody loads (`ui/Waiting.tsx`).
 - ✅ **Wolkenkurbel, second map (2027-01-02)**: the Sternenfähre, an airship with four decks. Same fields and rules. The host picks the map in the lobby (two pictures), the background fades along; the ship is only built once it is picked (`public/wolkenkurbel/ship.js`, `garde.glb`).
 - ✅ Nine dice redesigned (all but Sternenglas): real surfaces and parts (`scene/dice/kit.ts`), and pieces with physics that break off and stay lying (`debris.ts`; it looks at the scene from above to know the ground). The pictures in `client/public/dice` are baked.
