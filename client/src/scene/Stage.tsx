@@ -4,7 +4,8 @@ import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { Board, Table } from './Board';
 import type { SceneAnimator } from './animator';
-import { fromViewerSpace } from './layout';
+import { trayLoop } from './harbour/plan';
+import { fromViewerSpace, type Vec3 } from './layout';
 import { topFit } from './topDown';
 import { HEX_SEAT_POINTS, HEX_TOWN_POINTS, ORBIT_POINTS, SEAT_POINTS, TOWN_POINTS, fitCamera, hudInsets } from './framing';
 import { setDiceBoard } from './dice/constants';
@@ -87,7 +88,7 @@ const ZOOM_IN = 0.5;
  */
 export function CameraRig({ azimuth, interactive = true, autoRotate = false, board = 4 }: CameraRigProps) {
   const town = mnHarbour();
-  const seatPoints = useMemo(() => [...(board === 6 ? HEX_SEAT_POINTS : SEAT_POINTS), ...(town ? (board === 6 ? HEX_TOWN_POINTS : TOWN_POINTS) : [])], [board, town]);
+  const seatPoints = useMemo(() => town ? [...(board === 6 ? HEX_TOWN_POINTS : TOWN_POINTS), ...trayLoop(board, 24).map(([x, z]): Vec3 => [x, 0.3, z])] : board === 6 ? HEX_SEAT_POINTS : SEAT_POINTS, [board, town]);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);

@@ -75,7 +75,7 @@ export const SPARKS: Record<number, Sparks> = {
       g.stroke();
       at.forEach(([x, y], i) => (g.save(), g.translate(x, y), g.scale(0.11 + 0.05 * (i % 3), 0.11 + 0.05 * (i % 3)), star(g, 4, 1, 0.12, '#ffffff'), g.restore()));
     },
-    fall: 1.1, life: 0.95, size: 0.4, spin: 0.25, trail: 2.6, knock: 18,
+    fall: 1.1, life: 0.95, size: 0.4, spin: 0.25, trail: 0.9, knock: 7,
   },
   // Bernstein: splinters of resin and warm dust
 };

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useOff, useSoundMuted, useVolumes, type VolumeChannel } from './sound';
 import { VolumeRow } from './VolumeRow';
 import { BAR_ICON } from '../ui/CornerBar';
+import { FullScreenButton } from '../ui/FullScreen';
 
 const CHANNELS: VolumeChannel[] = ['music', 'sfx'];
 
@@ -37,6 +38,7 @@ export function SoundToggle({ className = '', bar = false, bare = false, ambient
   const label = 'Ton einstellen';
   return (
     <>
+      <FullScreenButton className={bare ? className : bar ? BAR_ICON : `btn btn--ghost btn--sm glass sound-btn ${className}`} />
       <button
         ref={btn}
         type="button"

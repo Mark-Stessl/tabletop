@@ -14,6 +14,7 @@ import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { TopDownRig } from './topDown';
 import { AdaptiveQuality } from './AdaptiveQuality';
 import { Exposure } from './Exposure';
+import { Targets } from './Targets';
 import { Piece } from './Piece';
 import { Buoys } from './Buoys';
 import { Dice } from './Dice';
@@ -153,6 +154,7 @@ function SceneContent({
           );
         }),
       )}
+      {canMove && current && state.dice !== null && <Targets state={state} color={current} animator={animator} onSelect={onPieceClick} />}
       <Dice
         skin={skin}
         skinOf={(color) => wornDice(state.players.find((p) => p.color === color)?.id)}

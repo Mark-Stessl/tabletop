@@ -61,6 +61,8 @@ export class DieSparks {
   private v = new THREE.Vector3();
   private before = new THREE.Vector3();
   private thrown = false;
+  /** in a hand: no trail, however fast it goes */
+  held = false;
   private hardest = 0;
   private quiet = 0;
   private knocked = 0;
@@ -159,6 +161,11 @@ export class DieSparks {
       if (speed <= FAST) return this.move(dt);
       this.dress();
       if (!this.skin) return;
+    }
+    if (this.held) {
+      this.thrown = false;
+      this.before.set(0, 0, 0);
+      return this.move(dt);
     }
     if (!this.calm && speed > FAST) {
       this.owed += far * SPARKS[this.skin]!.trail;

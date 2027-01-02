@@ -148,6 +148,12 @@ export class DiceSetController {
     return this.mode === 'hold' || this.mode === 'auto';
   }
 
+  /** in somebody's hand, also in the part of a recording before the dice are let go */
+  get carried() {
+    const f = this.flight;
+    return this.mode !== 'rest' && (this.mode !== 'flight' || (!!f && this.now - f.start < (f.pb.flightStart / f.pb.fps) * 1000));
+  }
+
   canPickUp(): boolean {
     const h = this.env.host;
     return this.env.canRoll && this.mode === 'rest' && !this.glide && !h.diceRolling && !h.animating;

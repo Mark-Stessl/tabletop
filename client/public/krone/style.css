@@ -92,7 +92,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ffe28a; outline-
 #gear img { width: 74px; transition: transform 0.45s var(--out); }
 #gear[aria-expanded='true'] img { transform: rotate(45deg); }
 #gear:active { transform: scale(0.96); }
-#menu { right: 22px; top: 100px; width: 356px; padding: 20px 22px 22px; transform-origin: calc(100% - 34px) 0; background: var(--night); --cut: 16px; clip-path: var(--chip); }
+#menu { z-index: 3; right: 22px; top: 100px; width: 356px; max-height: calc(100% - 110px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c79a45 transparent; padding: 20px 22px 22px; transform-origin: calc(100% - 34px) 0; background: var(--night); --cut: 16px; clip-path: var(--chip); }
 #menu h2 { margin: 0 0 6px; font-size: 25px; }
 #menu h3 { margin: 15px 0 5px; font-size: 16px; color: #efc873; }
 #menu [role='switch'] { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 19px; }

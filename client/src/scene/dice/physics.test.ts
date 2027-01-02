@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { DIE_HALF, onBoard, setDiceBoard } from './constants';
 import { simulateAutoThrow } from './gesture';
+import { BASIN } from '../harbour/plan';
 import { loadPhysics, simulateThrow } from './physics';
 
 describe('a thrown die', () => {
@@ -19,7 +20,7 @@ describe('a thrown die', () => {
     expect(slow).toBeLessThan(3);
   });
 
-  it.each([4, 6] as const)('never stays in the harbour town for %i, wherever it is thrown', async (board) => {
+  it.each([4, 6] as const)('ends up afloat in the harbour basin or beside the board for %i, wherever it is thrown', async (board) => {
     await loadPhysics();
     setDiceBoard(board, true);
     const v = () => new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5);
@@ -27,8 +28,9 @@ describe('a thrown die', () => {
     for (let i = 0; i < 60; i++) {
       const thrown = i % 2 ? simulateAutoThrow(new THREE.Vector3(4.1, 0.3, 7), new THREE.Quaternion(), ((i % board) * Math.PI * 2) / board, [], true) : simulateThrow({ p: v().multiplyScalar(14).setY(4.5), q: new THREE.Quaternion(), v: v().multiplyScalar(20), w: v().multiplyScalar(30) });
       const [x, y, z] = thrown.frames.slice(-7) as [number, number, number];
-      expect(onBoard(x, z)).toBe(false);
-      expect(y).toBeCloseTo(DIE_HALF, 1);
+      if (i % 2) expect(onBoard(x, z)).toBe(true);
+      // the water or the table, never a quay, a roof or the lighthouse
+      expect(Math.abs(y - DIE_HALF - (onBoard(x, z) ? BASIN.water : 0))).toBeLessThan(0.08);
       const n = thrown.frames.length / 7;
       if (n > 260) slow++;
       long = Math.max(long, n);

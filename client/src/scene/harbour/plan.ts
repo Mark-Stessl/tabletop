@@ -110,6 +110,30 @@ export const trayLevel = (x: number, z: number, board: BoardSize) => {
 /** a thrown boat: how far it flies into the basin, how deep it sinks, how far the water lies below the quay */
 export const OVERBOARD = { far: 1.45, deep: 1.5, down: 0.38 };
 
-/** an unseen roof over town and lighthouse that the die slides off: its height at the edge and in the middle */
-export const ROOF = { rim: 1.55, top: 3.7 };
-export const roofAt = (level: number) => ROOF.top + (ROOF.rim - ROOF.top) * Math.min(1, level);
+/** What the die meets in the town: it always ends up afloat in the basin. Houses and lighthouse throw it back, and the
+ *  quay slopes a little (unseen), so that it never lies on a field. Heights in the scene. */
+export const BASIN = {
+  water: HARBOUR_LIFT - 0.1,
+  /** the quay at its inner and outer edge */
+  quay: [HARBOUR_LIFT + QUAY * 0.93, HARBOUR_LIFT + QUAY * 0.93 + 0.17],
+  /** the fronts of the houses, and their roofs at the edge of the tray */
+  front: 1.5,
+  rim: 2.15,
+  /** the lighthouse, a slender cone for the die: how wide at the water (plan units), how high */
+  rock: 1.2,
+  tower: 3.8,
+  /** the ridge over a jetty: half its width (plan units) and its height */
+  plank: 0.46,
+  ridge: 0.8,
+} as const;
+
+/** height of what lies under the die at a place in the scene */
+export function townFloor(x: number, z: number, board: BoardSize) {
+  const { R, edge } = harbourPlan(board);
+  const l = trayLevel(x, z, board) * (edge + 0.4);
+  const d = Math.hypot(x, z) / harbourScale(board);
+  if (d < BASIN.rock) return BASIN.tower + ((BASIN.water - BASIN.tower) * d) / BASIN.rock;
+  if (l < R - 0.52) return BASIN.water;
+  if (l < R + 0.52) return BASIN.quay[0] + (BASIN.quay[1] - BASIN.quay[0]) * ((l - R + 0.52) / 1.04);
+  return BASIN.front + (BASIN.rim - BASIN.front) * Math.min(1, (l - R - 0.52) / (edge - R - 0.12));
+}

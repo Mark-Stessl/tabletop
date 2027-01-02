@@ -956,7 +956,7 @@ let RoundedBox = class extends BoxGeometry {
     // up to here it was the islands; the two trays stay for every map
     let isles = group(i), desk = group(i);
     i.children.filter((o) => !o.isLight && o !== isles && o !== desk).forEach((o) => isles.add(o));
-    const home = { focus: vec(), points: t.points, board: t.board, startPad: t.startPad, clouds: t.cloudLayer, tick: t.tick, group: isles, k: 1, turn: 0, far: -11 };
+    const home = { focus: vec(), points: t.points, board: t.board, startPad: t.startPad, clouds: t.cloudLayer, tick: t.tick, group: isles, desk, tray: { x: 5.36, wx: 1.9, wz: 1.03 }, piles: -5.03, pitch: 0.964, yaw: 0, back: 1, k: 1, turn: 0, far: -11 };
     t.tick = [];
     ft(-5.029, 3.54), ft(5.36, 4.52);
     function k(_, I, G, U) {
@@ -1032,11 +1032,11 @@ let RoundedBox = class extends BoxGeometry {
       mesh(G, new PlaneGeometry(0.84, 0.84), new MeshBasicMaterial({ map: U }), 0, 0, 0.567);
     });
     // the skin of whoever is up; the island's own die shows when there is none
-    let skin = Coat && new Coat(renderer, 1.13, 0.145, { scene: i, camera }, false, 2.2); // thrown softly here, so more comes off per blow
-    skin && (st.add(skin.group), t.tick.push(() => { let now = performance.now(); skin.set(room.dice?.[players[current]?.id] ?? 0), skin.tick((now - (skin.at ?? now)) / 1e3), skin.at = now, own.visible = skin.cover < 1, own.scale.setScalar(skin.under); }));
+    let skin = Coat && new Coat(renderer, 1.13, 0.145, { scene: i, camera }, false, 1.3); // thrown softly here, so more comes off per blow
+    skin && (st.add(skin.group), t.tick.push(() => { let now = performance.now(); skin.set(room.dice?.[players[current]?.id] ?? 0), skin.held = !!grab?.held, skin.tick((now - (skin.at ?? now)) / 1e3), skin.at = now, own.visible = skin.cover < 1, own.scale.setScalar(skin.under); }));
     let Dn = (_) => new Quaternion().setFromUnitVectors(wn[_ - 1], vec(0, 1, 0)).premultiply(new Quaternion().setFromAxisAngle(vec(0, 1, 0), 0.14));
-    st.quaternion.copy(Dn(3)), t.die = own.children[0], t.resetDie = () => { st.quaternion.copy(Dn(3)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1); };
-    let free = 0;
+    st.quaternion.copy(Dn(3)), t.die = own.children[0], t.resetDie = () => { st.quaternion.copy(Dn(3)), st.position.set(W0.at.x, 0.634, 0), st.scale.setScalar(1); };
+    let free = 0, W0 = window.wkWurf;
     // in the hand: follows the mouse a little late and tumbles with the pull
     t.lift = (g) => {
       let my = ++free, last = performance.now(), old = vec(), axis = vec();
@@ -1063,23 +1063,23 @@ let RoundedBox = class extends BoxGeometry {
       (function back(now) {
         if (my !== free) return;
         let J = 1 - (1 - Math.min(1, Math.max(0, now - U) / 420)) ** 3;
-        st.position.set(a.x + (5.36 - a.x) * J, a.y + (0.634 - a.y) * J, a.z * (1 - J)), st.quaternion.slerpQuaternions(q, B, J), st.scale.setScalar(z + (1 - z) * J), J < 1 && requestAnimationFrame(back);
+        st.position.set(a.x + (W0.at.x - a.x) * J, a.y + (0.634 - a.y) * J, a.z * (1 - J)), st.quaternion.slerpQuaternions(q, B, J), st.scale.setScalar(z + (1 - z) * J), J < 1 && requestAnimationFrame(back);
       })(U);
     };
     t.toss = async (_) => {
       let fling = t.fling, my = ++free; t.fling = null;
-      if (calm) return st.quaternion.copy(Dn(_)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1), undefined;
+      if (calm) return st.quaternion.copy(Dn(_)), st.position.set(W0.at.x, 0.634, 0), st.scale.setScalar(1), undefined;
       let W = window.wkWurf, a = st.position.clone(), q = st.quaternion.toArray(), z = st.scale.x, start = W.lying([a.x, a.y, a.z], q);
       if (fling) {
         // out of the hand: flies on in the direction of the throw and always comes down in the tray
-        let sp = Math.min(34, Math.hypot(fling.x, fling.z)), to = vec(5.36 - a.x, 0, -a.z), dir = sp > 1 ? vec(fling.x, 0, fling.z).normalize() : to.lengthSq() > 0.01 ? to.normalize() : vec(1, 0, 0), far = Math.hypot(5.36 - a.x, a.z), y = Math.max(0.634, a.y);
+        let sp = Math.min(34, Math.hypot(fling.x, fling.z)), to = vec(W0.at.x - a.x, 0, -a.z), dir = sp > 1 ? vec(fling.x, 0, fling.z).normalize() : to.lengthSq() > 0.01 ? to.normalize() : vec(1, 0, 0), far = Math.hypot(W0.at.x - a.x, a.z), y = Math.max(0.634, a.y);
         start = () => {
           let r = (n) => (Math.random() * 2 - 1) * n, vy = Math.max(3.2 + far * 0.4 + sp * 0.06, 8.6 - 2.6 * (y - 0.634)) + r(0.5), T = (vy + Math.sqrt(vy * vy + 84 * Math.max(0, y - 0.8))) / 42, s = 8 + sp * 0.28;
-          return { p: [a.x, y, a.z], q, v: [(5.36 - dir.x * 0.7 + r(0.4) - a.x) / T, vy, (r(0.25) - dir.z * 0.2 - a.z) / T], w: [dir.z * s + r(4), r(3), -dir.x * s + r(4)] };
+          return { p: [a.x, y, a.z], q, v: [(W0.at.x - dir.x * 0.7 + r(0.4) - a.x) / T, vy, (r(0.25) - dir.z * 0.2 - a.z) / T], w: [dir.z * s + r(4), r(3), -dir.x * s + r(4)] };
         };
       }
       let up = wn[_ - 1].toArray(), f = W.throwTo(up, start) ?? W.throwTo(up, W.lying([a.x, a.y, a.z], q));
-      if (!f) return st.quaternion.copy(Dn(_)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1), undefined;
+      if (!f) return st.quaternion.copy(Dn(_)), st.position.set(W0.at.x, 0.634, 0), st.scale.setScalar(1), undefined;
       // the last bit of tilt goes while it settles
       let end = f.way[f.way.length - 1], Q1 = new Quaternion(end[3], end[4], end[5], end[6]), flat = new Quaternion().setFromUnitVectors(wn[_ - 1].clone().applyQuaternion(Q1).normalize(), vec(0, 1, 0)), none = new Quaternion(), qa = new Quaternion(), qb = new Quaternion(), U = performance.now();
       window.wkFall?.(f.hits);
@@ -1101,25 +1101,29 @@ let RoundedBox = class extends BoxGeometry {
     for (let _ of baking(desk)) await breathe();
     renderer.shadowMap.enabled = false;
     // ---- the maps: same fields, same rules, another scenery. The trays keep their place, so the ship hangs behind them
-    /** parts that come and go softly: their own materials, with one opacity */
-    function veiled(parts) {
+    /** parts that come and go softly: their own materials, with one opacity. Seen from below `pitch`; `thin`: as weak as this while you play */
+    function veiled(parts, pitch, thin = 1) {
       let mats = [], copy = (m) => (mats.push(m = Object.assign(m.clone(), { transparent: true })), m), own = (o) => { o.material = Array.isArray(o.material) ? o.material.map(copy) : copy(o.material); };
       parts.forEach((p) => p.traverse((o) => o.isMesh && own(o)));
-      return { parts, mats, now: 0 };
+      return { parts, mats, pitch, thin, now: 0 };
     }
     async function airship() {
       let hull = group(i), own = { points: [], tick: [], banks: y, cloudLayer: new Scene() }, tiles = [];
       hull.visible = false;
       await window.wkShip({ T: three, K: rules, COLORS, lantern: g, Loader, breathe, baking, bake, group, mesh, box, gem, cylinder, ring, rod, glow, shine, canvasMap, vec, rand, WOOD, COPPER, CREAM, at: tiles, t: own, root: hull });
+      let boat = group(i, 2.6, 0, 0);
+      boat.visible = false;
+      await window.wkTender({ T: three, breathe, baking, bake, group, mesh, box, gem, cylinder, ring, rod, glow, shine, canvasMap, WOOD, COPPER, t: own, root: boat });
       let board = mesh(hull, mergeGeometries(tiles), t.board.material, 0, 0, 0), pad = mesh(hull, new PlaneGeometry(2.8, 3.5), new MeshBasicMaterial({ visible: false }), -21.22, 0.47, -1.21), k = 0.735, turn = 0.34;
       pad.rotation.x = -PI / 2;
-      hull.scale.setScalar(k), hull.rotation.y = turn, hull.position.set(-2.3, -1.9, -8.8), hull.updateWorldMatrix(true, true);
+      hull.scale.setScalar(k), hull.rotation.y = turn, hull.position.set(-2.3, -1.9, -9.5), hull.updateWorldMatrix(true, true);
       let out = (p) => hull.localToWorld(p.clone());
-      return { focus: vec(-4.3, 0, -5.7), points: [out(own.berths[0]), ...own.points.map(out)], berths: own.berths.map(out), board, startPad: pad, clouds: own.cloudLayer, tick: own.tick, group: hull, k, turn, far: -24, high: veiled([own.rig, own.cables, own.patrol]), ship: true };
+      return { focus: vec(-4.3, 0, -5.7), points: [out(own.berths[0]), ...own.points.map(out)], berths: own.berths.map(out), board, startPad: pad, clouds: own.cloudLayer, tick: own.tick, group: hull, k, turn, far: -24, desk: boat, tray: { x: 2.6, wx: 3.1, wz: 1.72 }, piles: -3.55, pitch: 0.71, yaw: 0, back: 1.03, high: [veiled([own.rig], 0.84), veiled([own.cables], 0.84, 0.42), veiled([own.patrol], 0.56)], ship: true };
     }
     let ready = { isles: Promise.resolve(home) }, made = [home];
     t.show = (m) => {
-      t.map = m, made.forEach((x) => { x.group.visible = x === m; });
+      t.map = m, made.forEach((x) => { x.group.visible = x.desk.visible = x === m; });
+      Object.assign(window.wkWurf.at, m.tray), fe.position.x = m.piles - 0.81, We.position.x = m.piles + 0.81, t.resetDie();
       Object.assign(t, { points: m.points, board: m.board, startPad: m.startPad, cloudLayer: m.clouds });
       t.air.scale.setScalar(0.66 * m.k);
     };
@@ -1174,9 +1178,9 @@ let RoundedBox = class extends BoxGeometry {
   resize();
   var focusNow = vec(), focus = vec(), press;
   function cameraHome() {
-    zoom = 1, yaw = 0, pitch = 0.964, focus.copy(world.map.focus);
+    zoom = 1, yaw = world.map.yaw, pitch = world.map.pitch, focus.copy(world.map.focus);
   }
-  var strayed = () => zoom > 1.08 || Math.abs(yaw) > 0.25 || pitch < 0.68;
+  var strayed = () => zoom > 1.08 || Math.abs(yaw - world.map.yaw) > 0.25 || pitch < world.map.pitch - 0.28;
   cameraHome();
   function zoomBy(k) {
     zoom = MathUtils.clamp(zoom * k, 0.78, 3), zoom <= 1 ? focus.copy(world.map.focus) : players[current] && focus.copy(world.points[players[current].pos]);
@@ -1286,10 +1290,11 @@ let RoundedBox = class extends BoxGeometry {
   };
   // the airship's balloon would hide the decks from above: it is there when you look from the side
   function airborne(dt) {
-    let h = world.map.high;
-    if (!h) return;
-    h.now = MathUtils.clamp(h.now + (pitch < 0.56 && zoomNow < 1.3 ? dt : -dt) * 4, 0, 1);
-    h.parts.forEach((o) => { o.visible = h.now > 0; }), h.mats.forEach((m) => { m.opacity = h.now; });
+    for (let h of world.map.high ?? []) {
+      let to = pitch >= h.pitch || zoomNow >= 1.3 ? 0 : pitch < 0.56 ? 1 : h.thin;
+      h.now += MathUtils.clamp(to - h.now, -dt * 4, dt * 4);
+      h.parts.forEach((o) => { o.visible = h.now > 0; }), h.mats.forEach((m) => { m.opacity = h.now; });
+    }
   }
   var drawn = false, shown = false, warm = 0;
   // the first picture takes longest. In the lobby it is made behind the page, its shaders compiled on the side
@@ -1320,7 +1325,7 @@ let RoundedBox = class extends BoxGeometry {
     clock += e, boeZeit += e * boe * 2.6, gustRun(e);
     let t = 1 - Math.exp(-e * 10);
     zoomNow += (zoom - zoomNow) * t, focusNow.lerp(focus, t), focusNow.distanceToSquared(focus) < 1e-8 && focusNow.copy(focus), Math.abs(zoomNow - zoom) < 1e-5 && (zoomNow = zoom);
-    let n = camera.aspect, s = Math.max(37.2, 61 / n) * (1 + 0.12 * Math.abs(sin(yaw * 2))) / zoomNow;
+    let n = camera.aspect, s = world.map.back * Math.max(37.2, 61 / n) * (1 + 0.12 * Math.abs(sin(yaw * 2))) / zoomNow;
     camera.position.set(sin(yaw) * cos(pitch) * s, sin(pitch) * s, cos(yaw) * cos(pitch) * s).add(focusNow), camera.lookAt(focusNow), camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.026, innerWidth, innerHeight);
     for (let r of players) {
       let a = r.mesh.position.x - world.points[r.pos].x, o = r.mesh.userData.rig;

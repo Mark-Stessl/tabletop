@@ -1,5 +1,22 @@
 # Patch notes
 
+- `v1.71.79` · 2027-01-02 · Alle: 🔴 **Fix** · Solange noch jemand lädt, kann niemand würfeln oder ziehen
+
+- `v1.71.78` · 2027-01-02 · Alle: 🟢 **Neu** · Musik und Lautstärke werden im Konto gespeichert
+
+- `v1.71.77` · 2027-01-02 · Alle: 🟢 **Neu** · Vollbild-Knopf auf der Startseite und in jedem Spiel
+
+- `v1.71.76` · 2027-01-02 · Alle: 🟢 **Neu** · Nochmal spielen gibt es jetzt auch in Flutwacht und Stadtgold
+
+- `v1.71.75` · 2027-01-02 · Flutwacht: 🟢 **Neu** · Ringe zeigen, wohin deine Boote fahren können, ein Klick darauf zieht
+
+- `v1.71.74` · 2027-01-02 · Flutwacht: 🟢 **Neu** · Im Hafen wird direkt im Hafenbecken gewürfelt
+
+- `v1.71.73` · 2027-01-02 · Wolkenkurbel: 🟡 **Überarbeitung** · Auf der Sternenfähre ist der Ballon zu sehen, Karten und Würfel haben ein eigenes Beiboot mit mehr Platz zum Würfeln
+
+- `v1.71.72` · 2027-01-02 · Alle: 🔴 **Fix** · Würfel werfen viel weniger Teile und Staub, in der Hand bleiben sie ruhig, und im Würfelmenü gleitet ein Würfel sauber in den nächsten
+
+
 - `v1.71.71` · 2027-01-02 · Wolkenkurbel: 🟢 **Neu** · zweite Karte Sternenfähre, ein Luftschiff mit vier Decks. Der Host wählt die Karte in der Lobby
 
 

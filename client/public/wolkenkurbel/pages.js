@@ -241,7 +241,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
         play(die, [{ translate: side * 60 + 'px -13em', scale: 0.01, easing: 'cubic-bezier(.5,0,.9,.6)' }, { scale: 1, offset: 0.14, easing: 'linear' }, { translate: side * 26 + 'px 0', scale: 1, offset: 0.3, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side * 12 + 'px -2.6em', offset: 0.47, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: side * 4 + 'px 0', offset: 0.64, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side + 'px -.7em', offset: 0.75, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: '0 0', offset: 0.86 }, { translate: '0 0' }], { duration: 1150, delay, easing: 'linear' });
       });
       // the sound of a real throw, moved so that its first knock meets the first touch
-      const t = window.wkWurf?.throwTo([0, 1, 0], wkWurf.lying([5.36, 0.634, 0], [0, 0, 0, 1]));
+      const t = window.wkWurf?.throwTo([0, 1, 0], wkWurf.lying([wkWurf.at.x, 0.634, 0], [0, 0, 0, 1]));
       if (t?.hits.length) { const t0 = t.hits[0][0]; window.wkFall?.(t.hits.map((h) => [h[0] - t0 + 0.33, ...h.slice(1)]).filter((h) => h[0] < 1.2)); }
       await wait(1150 + (inIt.length - 1) * 90 + 250);
       all.forEach((el, i) => el.classList.toggle('aus', !top.includes(i)));

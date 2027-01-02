@@ -10,11 +10,13 @@ import { JettyPodium } from './JettyPodium';
 interface Props {
   state: GameState;
   myColor: Color | null;
+  /** the host plays once more with the same table */
+  onAgain?: () => void;
   onHome: () => void;
   onViewBoard: () => void;
 }
 
-export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
+export function GameOver({ state, myColor, onAgain, onHome, onViewBoard }: Props) {
   const ranking = state.ranking;
   const winner = ranking[0];
   const myPlace = myColor ? ranking.indexOf(myColor) : -1;
@@ -53,12 +55,21 @@ export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
         <CoinLine />
 
         <div className="w-full flex flex-col gap-[6px] mt-[14px]">
-          <button className="btn btn--primary btn--lg" onClick={onHome}>
-            Zur Startseite
-          </button>
-          <button className="btn btn--ghost" onClick={onViewBoard}>
-            Brett ansehen
-          </button>
+          {onAgain ? (
+            <button className="btn btn--primary btn--lg" onClick={onAgain}>
+              Nochmal spielen
+            </button>
+          ) : (
+            <p className="muted small text-center">Der Host kann noch eine Runde starten.</p>
+          )}
+          <div className="grid grid-cols-2 gap-[6px]">
+            <button className="btn btn--ghost" onClick={onViewBoard}>
+              Brett ansehen
+            </button>
+            <button className="btn btn--ghost" onClick={onHome}>
+              Zur Startseite
+            </button>
+          </div>
         </div>
       </motion.div>
       <FbConfetti delay={revealAt(0) + 0.3} />

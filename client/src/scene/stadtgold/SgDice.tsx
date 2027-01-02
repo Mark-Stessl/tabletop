@@ -376,6 +376,7 @@ export function SgDice({
         g.quaternion.copy(ctl.quat[i]);
       }
       pips.current[i]?.quaternion.copy(ctl.pip[i]);
+      coats[i]!.held = ctl.carried;
       coats[i]!.tick(dt);
       const plain = own.current[i];
       if (plain) {
