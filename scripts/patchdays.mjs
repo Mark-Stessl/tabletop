@@ -12,7 +12,7 @@ const today = (s) => s.replace(/Mensch ärgere dich nicht/g, 'Flutwacht').replac
 const big = (s) => s && s[0].toUpperCase() + s.slice(1);
 
 /** @returns {{ date: string, v: string, title?: string, games: { name: string, notes: [kind: string, text: string][] }[] }[]} newest first */
-export function patchDays(file = new URL('../docs/notes/PATCHNOTES.md', import.meta.url)) {
+export function patchDays(text = readFileSync(new URL('../docs/notes/PATCHNOTES.md', import.meta.url), 'utf8')) {
   const days = new Map();
   let open = null;
   const add = (at, game, kind, text) => {
@@ -26,7 +26,7 @@ export function patchDays(file = new URL('../docs/notes/PATCHNOTES.md', import.m
     if (said && !notes.some((n) => n[1] === said)) notes.push([kind, said]);
   };
   const dayOf = (date, v) => days.get(date) ?? days.set(date, { date, v, games: new Map() }).get(date);
-  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+  for (const line of text.split(/\r?\n/)) {
     const small = line.match(/^- `(v[\d.]+)` · ([\d-]+) · (?:([^:*🔴🟢🟡]+): )?(?:[🔴🟢🟡] )?\*\*([^*]+)\*\* · (.*)$/u);
     if (small) {
       open = null;
