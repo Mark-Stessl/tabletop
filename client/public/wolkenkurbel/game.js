@@ -1171,19 +1171,45 @@ let RoundedBox = class extends BoxGeometry {
     wanted = ship, canvas.classList.add("weg");
     let [m] = await Promise.all([world.load(ship), pause(covered ? 0 : 260)]);
     if (ship !== wanted) return;
-    world.show(m), resize(), cameraHome(), focusNow.copy(focus), placeAll();
+    world.show(m), resize(), cameraHome(), cameraSnap(), placeAll();
     // behind the lobby its shaders and pictures get ready as well
     warm = 0, drawn = false, requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.remove("weg")));
   }
   resize();
   var focusNow = vec(), focus = vec(), press;
   function cameraHome() {
-    zoom = 1, yaw = world.map.yaw, pitch = world.map.pitch, focus.copy(world.map.focus);
+    zoom = 1, yaw = world.map.yaw, pitch = world.map.pitch, focus.copy(world.map.focus), byHand = false, shot = null;
   }
-  var strayed = () => zoom > 1.08 || Math.abs(yaw - world.map.yaw) > 0.25 || pitch < world.map.pitch - 0.28;
-  cameraHome();
+  // what the player or the game wants is a goal; the picture follows it on a spring, so nothing ever jumps
+  var byHand = false, shot = null, sight = { yaw: 0, pitch: 0, zoom: 1, v: [0, 0, 0], f: vec() }, aimed = vec();
+  function cameraSnap() {
+    sight.yaw = yaw, sight.pitch = pitch, sight.zoom = 0, sight.v = [0, 0, 0], sight.f.set(0, 0, 0), focusNow.copy(focus), zoomNow = zoom, sight.zoom = Math.log(zoom);
+  }
+  /** critically damped: reaches the goal in about twice `time` seconds without swinging past it. Gives back place and speed */
+  function spring(now, goal, v, time, dt) {
+    let o = 2 / time, x = o * dt, k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = now - goal, t = (v + o * d) * dt;
+    return [goal + (d + t) * k, (v - o * t) * k];
+  }
+  /** on the airship the camera leans in to what happens, unless the player looks around */
+  function watch(at, close, share) { !calm && !byHand && world.map.high && (shot = { at, close, share, until: Infinity }); }
+  function unwatch(s) { shot && (shot.until = clock + s); }
+  function cameraRun(dt) {
+    if (shot && (byHand || clock > shot.until)) shot = null;
+    let time = press && !still ? 0.07 : shot ? 0.5 : byHand ? 0.16 : 0.24, z = zoom;
+    aimed.copy(focus), shot && (z = shot.close, aimed.lerp(shot.at(), shot.share));
+    [sight.yaw, sight.v[0]] = spring(sight.yaw, yaw, sight.v[0], time, dt), [sight.pitch, sight.v[1]] = spring(sight.pitch, pitch, sight.v[1], time, dt), [sight.zoom, sight.v[2]] = spring(sight.zoom, Math.log(z), sight.v[2], time, dt);
+    for (let a of ["x", "y", "z"]) [focusNow[a], sight.f[a]] = spring(focusNow[a], aimed[a], sight.f[a], time, dt);
+    zoomNow = Math.exp(sight.zoom);
+  }
+  /** back to the whole board, and wait until the picture rests: the fields to click are measured on it */
+  async function cameraRest() {
+    cameraHome();
+    for (let t = performance.now(); performance.now() - t < 1100 && (Math.abs(sight.yaw - yaw) + Math.abs(sight.pitch - pitch) + Math.abs(sight.zoom) > 0.004 || focusNow.distanceTo(focus) > 0.03);) await new Promise(requestAnimationFrame);
+  }
+  var strayed = () => zoom > 1.08 || zoomNow > 1.04 || Math.abs(yaw - world.map.yaw) > 0.25 || pitch < world.map.pitch - 0.28 || focusNow.distanceTo(world.map.focus) > 0.6;
+  cameraHome(), cameraSnap();
   function zoomBy(k) {
-    zoom = MathUtils.clamp(zoom * k, 0.78, 3), zoom <= 1 ? focus.copy(world.map.focus) : players[current] && focus.copy(world.points[players[current].pos]);
+    byHand = true, zoom = MathUtils.clamp(zoom * k, world.map.high ? 0.9 : 0.78, 3), zoom <= 1 ? focus.copy(world.map.focus) : players[current] && focus.copy(world.points[players[current].pos]);
   }
   canvas.onwheel = (e) => zoomBy(Math.exp(-e.deltaY * 1e-3));
   canvas.ondblclick = () => cameraHome();
@@ -1193,7 +1219,11 @@ let RoundedBox = class extends BoxGeometry {
     still = false, press = [e.clientX, e.clientY, yaw, pitch], canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove = (e) => {
-    press && !still && (yaw = press[2] - (e.clientX - press[0]) * 5e-3, pitch = MathUtils.clamp(press[3] + (e.clientY - press[1]) * 5e-3, 0.42, 1.54));
+    if (!press || still) return;
+    Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5 && (byHand = true);
+    // the islands turn all the way round; the long ship only so far that its decks stay readable, softer towards the end
+    let ship = !!world.map.high, x = press[2] - (e.clientX - press[0]) * (ship ? 3e-3 : 5e-3), home = world.map.yaw;
+    yaw = ship ? home + 0.75 * Math.tanh((x - home) / 0.75) : x, pitch = MathUtils.clamp(press[3] + (e.clientY - press[1]) * (ship ? 3e-3 : 5e-3), ship ? 0.5 : 0.42, ship ? 1.25 : 1.54);
   };
   function screenBox(i) {
     i.updateWorldMatrix(true, false), camera.updateMatrixWorld();
@@ -1291,7 +1321,7 @@ let RoundedBox = class extends BoxGeometry {
   // the airship's balloon would hide the decks from above: it is there when you look from the side
   function airborne(dt) {
     for (let h of world.map.high ?? []) {
-      let to = pitch >= h.pitch || zoomNow >= 1.3 ? 0 : pitch < 0.56 ? 1 : h.thin;
+      let to = sight.pitch >= h.pitch || zoomNow >= 1.3 ? 0 : sight.pitch < 0.56 ? 1 : h.thin;
       h.now += MathUtils.clamp(to - h.now, -dt * 4, dt * 4);
       h.parts.forEach((o) => { o.visible = h.now > 0; }), h.mats.forEach((m) => { m.opacity = h.now; });
     }
@@ -1323,10 +1353,9 @@ let RoundedBox = class extends BoxGeometry {
     if (covered && !shown) shown = true, post("ready");
     if (warming()) return;
     clock += e, boeZeit += e * boe * 2.6, gustRun(e);
-    let t = 1 - Math.exp(-e * 10);
-    zoomNow += (zoom - zoomNow) * t, focusNow.lerp(focus, t), focusNow.distanceToSquared(focus) < 1e-8 && focusNow.copy(focus), Math.abs(zoomNow - zoom) < 1e-5 && (zoomNow = zoom);
-    let n = camera.aspect, s = world.map.back * Math.max(37.2, 61 / n) * (1 + 0.12 * Math.abs(sin(yaw * 2))) / zoomNow;
-    camera.position.set(sin(yaw) * cos(pitch) * s, sin(pitch) * s, cos(yaw) * cos(pitch) * s).add(focusNow), camera.lookAt(focusNow), camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.026, innerWidth, innerHeight);
+    cameraRun(e);
+    let yaw = sight.yaw, pitch = sight.pitch, n = camera.aspect, s = world.map.back * Math.max(37.2, 61 / n) * (1 + 0.12 * Math.abs(sin(yaw * 2))) / zoomNow;
+    camera.position.set(sin(yaw) * cos(pitch) * s, sin(pitch) * s, cos(yaw) * cos(pitch) * s).add(focusNow), camera.lookAt(focusNow), camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (world.map.high ? 0.05 : 0.026), innerWidth, innerHeight);
     for (let r of players) {
       let a = r.mesh.position.x - world.points[r.pos].x, o = r.mesh.userData.rig;
       !o.moving && clock > o.rest && (r.mesh.rotation.y += turnBy(r.mesh, 0, 1) * (1 - Math.exp(-e * 5))), o.pose(clock, e, Math.abs(a) > 0.05 ? Math.sign(a) : 0);
@@ -1748,7 +1777,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!a || ask || busy || over) return;
     ask = a, refresh();
     if (a.kind === "draw") {
-      if (strayed() && (cameraHome(), await pause(500), ask !== a)) return;
+      if (strayed() && (await cameraRest(), ask !== a)) return;
       if (a.why !== "post") {
         // a single card comes by itself; the pile only lights up when it waits for a click
         says = [a.why === "gold" ? "Du ziehst eine Goldkarte." : "Du ziehst eine Karte."], window.wkUi?.(), await pause(350);
@@ -1766,7 +1795,7 @@ let RoundedBox = class extends BoxGeometry {
         two.forEach((o) => o.disabled = true), window.wkSound?.("spiel"), ask = null, picked = { el: b, away: two.filter((o) => o !== b).map(putAway) }, send({ type: "pick", i });
       }; });
     } else if (a.kind === "steps") {
-      if (strayed() && (cameraHome(), await pause(500), ask !== a)) return;
+      if (strayed() && (await cameraRest(), ask !== a)) return;
       says = [a.dice.length > 1 ? "Gewürfelt: " + a.dice.join(" und ") + ". Klick auf dein Feld." : "Klick auf das Feld, auf das du willst."], window.wkUi?.();
       markFields(a);
     } else {
@@ -1807,7 +1836,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!canAct()) return;
     let card = hand[n], pos = players[me].pos, mine = aim = {};
     held = null, says = [card === CARD.thunder ? "Klick auf den Ballon, den du sperren willst." : card === CARD.shift ? "Klick auf den Sturm, der nach oben tragen soll." : card === CARD.reverse ? "Klick auf das Feld, auf das du zurück willst." : card === CARD.trade ? "Klick auf den Gegner, mit dem du tauschst." : "Klick auf den Gegner, den du zurückziehst."], refresh();
-    if (strayed() && (cameraHome(), await pause(500), aim !== mine)) return;
+    if (strayed() && (await cameraRest(), aim !== mine)) return;
     giveUp.hidden = false;
     let play = (w) => (b) => { if (aim !== mine || !canAct()) return; aim = null, giveUp.hidden = true, clearFields(b), useCard(n, { type: "play", ...w }); };
     lightUp(ways.map((w) => {
@@ -1876,7 +1905,7 @@ let RoundedBox = class extends BoxGeometry {
   async function gain(e, from) {
     players[e.p].cards++;
     if (e.p !== me || e.card === undefined) return await drawAway(e.p), refresh();
-    if (!picked && strayed()) cameraHome(), await pause(500);
+    if (!picked && strayed()) await cameraRest();
     hand.push(e.card), drawHand();
     let w = handBox.lastElementChild, src = picked?.el ?? from, away = picked?.away ?? [], fly = dealTo(src, w, 700);
     choice.hidden || closeChoice();
@@ -1924,7 +1953,8 @@ let RoundedBox = class extends BoxGeometry {
       case "full":
         return tell("Hand voll: 6 von 6 Karten"), pause(500);
       case "roll":
-        for (let n of e.dice) await world.toss(n), pips = n, v.first && (says = firstThrow(n)), window.wkUi?.(), await pause(220);
+        watch(() => world.die.position, 1.24, 0.62);
+        for (let n of e.dice) await world.toss(n), unwatch(0.35), pips = n, v.first && (says = firstThrow(n)), window.wkUi?.(), await pause(220);
         return;
       case "steps":
         return p.wind = false, says = [...e.braked ? ["Gegenwind"] : [], e.n + (e.n === 1 ? " Schritt" : " Schritte")], refresh();
@@ -2042,7 +2072,7 @@ let RoundedBox = class extends BoxGeometry {
     let a = i.mesh.position.clone(), o = spot(i, e), l = i.mesh.scale.x, c = o.at, h = performance.now();
     world.air.visible = s;
     let u = players.filter((x) => x !== i && (x.pos === i.pos || x.pos === e)).map((x) => [x.mesh, x.mesh.position.clone(), x.mesh.scale.x, spot(x, x.pos, i, e)]), f = i.mesh.userData.rig;
-    f.moving = true, f.dir = 0;
+    f.moving = true, f.dir = 0, watch(() => i.mesh.position, 1.27, 0.5);
     let d = i.mesh.rotation.y, g = turnBy(i.mesh, c.x - a.x, c.z - a.z);
     await new Promise((x) => {
       function m(p) {
@@ -2051,7 +2081,7 @@ let RoundedBox = class extends BoxGeometry {
         i.mesh.scale.setScalar(l + (o.size - l) * b), i.mesh.position.lerpVectors(a, c, b), i.mesh.rotation.y = d + g * (1 - (1 - Math.min(1, w * 2.8)) ** 3), i.mesh.position.y += n * sin(PI * w), lang && (gustAround(i.mesh, s, w, w < 0.93 ? Math.min(0.05, Math.max(0, (p - vorher) / 1e3)) : 0), vorher = p, s ? i.mesh.rotation.z = 0.13 * sin(w * 11) * sin(PI * w) : i.mesh.rotation.y += 6 * PI * b), s && world.air.position.copy(i.mesh.position), zoom > 1 && players[current] === i && focus.lerpVectors(world.points[i.pos], world.points[e], w), w < 1 ? requestAnimationFrame(m) : x();
       }
       requestAnimationFrame(m);
-    }), lang ? (i.mesh.rotation.z = 0, window.wkSound?.("plumps", s ? 0.5 : 1), calm || gustPuffs(c, s ? 8 : 13, s ? 1.1 : 1.8, s ? 1.2 : 1.7)) : window.wkStep?.(), f.moving = false, f.rest = clock + 0.28, world.air.visible = false, i.pos = e, placeAll();
+    }), lang ? (i.mesh.rotation.z = 0, window.wkSound?.("plumps", s ? 0.5 : 1), calm || gustPuffs(c, s ? 8 : 13, s ? 1.1 : 1.8, s ? 1.2 : 1.7)) : window.wkStep?.(), f.moving = false, f.rest = clock + 0.28, world.air.visible = false, i.pos = e, unwatch(0.45), placeAll();
   }
 
   addEventListener("message", (e) => {

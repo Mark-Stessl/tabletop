@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.71.84` · 2027-01-02 · Alle: 🔴 **Fix** · Beim Wurf, wer beginnt, fliegen die Teilchen hinter dem Würfel hervor statt durch ihn durch
+
+- `v1.71.83` · 2027-01-02 · Wolkenkurbel: 🔴 **Fix** · Deine Karten sind auch im Vollbild ganz zu sehen, und Text lässt sich nicht mehr markieren
+
+- `v1.71.82` · 2027-01-02 · Wolkenkurbel: 🟡 **Überarbeitung** · Die Kamera am Zeppelin bewegt sich weich, geht beim Würfeln und Ziehen sanft mit und kippt nicht mehr weg
+
+
 - `v1.71.81` · 2027-01-02 · Alle: 🔴 **Fix** · Im Profil verschiebt sich nichts mehr, wenn du einen Würfel auswählst oder drehst
 
 - `v1.71.80` · 2027-01-02 · Alle: 🔴 **Fix** · Beim Wurf, wer beginnt, rollen jetzt echte 3D-Würfel mit sauberen runden Kanten

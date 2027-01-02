@@ -1,3 +1,4 @@
+html,body{-webkit-user-select:none;user-select:none}img,svg,a{-webkit-user-drag:none}
 /* The table, the cards and the signs around it. */
 *{box-sizing:border-box}body{margin:0;overflow:hidden;color:#fff4d8;background:#82c3dc;font:15px system-ui}canvas{position:fixed;inset:0;touch-action:none}#game{cursor:grab}button{cursor:pointer;color:inherit;font:inherit;border:1px solid #efc78388;border-radius:12px;padding:10px 14px;background:#133749}button:hover:enabled{filter:brightness(1.19);border-color:#ffe8a6}button:disabled{opacity:.55;cursor:default}
 footer,#err{position:fixed}h2{font:bold  clamp(24px,2.7vw,46px) Georgia;margin:0 0 6px;letter-spacing:-.04em}small{font:bold 11px system-ui;letter-spacing:.18em;color:#ffda8b;text-transform:uppercase}
@@ -33,7 +34,7 @@ footer{bottom:1.6%;align-items:end}
 #table #rack{position:fixed;bottom:0;left:50%;right:auto;width:max-content;transform:translateX(-50%);z-index:16}
 #table #hand{display:flex!important;align-items:end;gap:0;overflow:visible}
 #hand .wing,.choice{position:relative;padding:0;background:none!important;border:none;box-shadow:none;aspect-ratio:2/3;width:min(11.9vw,13.2vh,142px);margin:0 -3px;color:inherit;overflow:visible;transform:none;transition:none}
-#hand .wing{margin-bottom:min(-2vh,-8px)}
+#hand .wing{margin-bottom:max(2.4vh,16px)}
 .tarot{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;height:100%;aspect-ratio:2/3;container-type:inline-size;color:#211733;text-align:center;background:linear-gradient(135deg,#fff6c1,#d39342 28%,#fff5b5 49%,#bf7033 80%,#ffe4a0);border-radius:7%/5%;border:1px solid #512736;box-shadow:0 5px 12px #080718aa;overflow:hidden;padding:0;box-sizing:border-box}
 .tarot svg{flex:none;width:94%;margin-top:3%;background:radial-gradient(ellipse at 50% 85%,hsl(var(--h) 91% 65%),hsl(var(--h) 78% 39%) 60%,#111535);border-radius:6% 6% 0 0;border:1px solid #43234d}
 .tarot b,#hand .tarot b{display:block;width:96%;font:700 11cqw/1.55 Georgia;letter-spacing:-.04em;margin-top:-3%;position:relative;background:linear-gradient(hsl(var(--h) 62% 29%),#131537);color:#fff3be;border:1px solid #ffdb85;white-space:nowrap}
@@ -125,7 +126,7 @@ footer{bottom:1.6%;align-items:end}
 #ui .leave.sure{background:#b52d20;color:#fff}#ui .leave.sure:hover{background:#cc3626!important}#ui .leave.sure b{width:72px;opacity:1}
 .wing>.tarot{transition:transform .26s var(--out),filter .3s!important}#hand .wing.aus>.tarot{filter:grayscale(.85) brightness(.56)}#hand .wing.aus:is(:hover,:focus-visible)>.tarot{filter:grayscale(.6) brightness(.8)}
 #hand.ruhe .wing{pointer-events:none}#hand.ruhe .wing>.tarot{transition:none!important}
-#hand .wing:is(:hover,:focus-visible)>.tarot{transform:translateY(-34%) scale(1.32)!important}
+#hand .wing:is(:hover,:focus-visible)>.tarot{transform:translateY(-21%) scale(1.32)!important}
 #modal{background:var(--wood);border:4px solid #38200f;border-radius:18px;box-shadow:inset 0 1px 0 #e0a86a88,0 18px 50px #000c;opacity:0;transform:translateY(10px) scale(.97);transition:opacity .22s,transform .26s var(--out),display .26s allow-discrete,overlay .26s allow-discrete}
 #modal[open]{opacity:1;transform:none}@starting-style{#modal[open]{opacity:0;transform:translateY(10px) scale(.97)}}
 #modal{backdrop-filter:none}#modal .actions{outline:none!important}#modal::after{content:none}#modal .dialogtitle small{display:none!important}

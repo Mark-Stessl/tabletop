@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Beim Wurf, wer beginnt, fliegen die Teilchen hinter dem Würfel hervor statt durch ihn durch <sub>v1.71.84</sub>
 - 🔴 Im Profil verschiebt sich nichts mehr, wenn du einen Würfel auswählst oder drehst <sub>v1.71.81</sub>
 - 🔴 Beim Wurf, wer beginnt, rollen jetzt echte 3D-Würfel mit sauberen runden Kanten <sub>v1.71.80</sub>
 - 🔴 Solange noch jemand lädt, kann niemand würfeln oder ziehen <sub>v1.71.79</sub>
@@ -26,6 +27,8 @@
 
 <p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
 
+- 🔴 Deine Karten sind auch im Vollbild ganz zu sehen, und Text lässt sich nicht mehr markieren <sub>v1.71.83</sub>
+- 🟡 Die Kamera am Zeppelin bewegt sich weich, geht beim Würfeln und Ziehen sanft mit und kippt nicht mehr weg <sub>v1.71.82</sub>
 - 🟡 Auf der Sternenfähre ist der Ballon zu sehen, Karten und Würfel haben ein eigenes Beiboot mit mehr Platz zum Würfeln <sub>v1.71.73</sub>
 - 🟢 Zweite Karte Sternenfähre, ein Luftschiff mit vier Decks. Der Host wählt die Karte in der Lobby <sub>v1.71.71</sub>
 
