@@ -12,6 +12,8 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Öffnet ohne langen Hänger und läuft flüssiger, auch beim ersten Alarm und auf dem Siegerpodest. <sub>v1.71.95</sub>
+- 🔴 Beim ersten Öffnen erscheint nicht mehr der Hintergrund von Schnappalarm. <sub>v1.71.94</sub>
 - 🟢 Aus besonderen Würfeln fliegen wieder etwas mehr Teile <sub>v1.71.93</sub>
 - 🟢 Kamerafahrt um die Kiste, wenn es losgeht <sub>v1.71.92</sub>
 - 🟢 7 Avatare, zwei davon gratis <sub>v1.71.91</sub>

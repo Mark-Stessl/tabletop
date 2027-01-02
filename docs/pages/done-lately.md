@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ **Ei-Alarm opens smoothly** (2027-01-02): no Schnappalarm scene behind its lobby any more; the barn (`client/src/ui/eialarm/nest.ts`) is built in small steps while the menu is open and kept for the next visit, shaders are ready before they show, and the picture gets a little coarser by itself below 50 fps.
 - ✅ **Ei-Alarm (2027-01-02)** (`client/src/ui/eialarm/`, rules in `packages/shared/src/crocodoc` with `pegs`): push corn into the nest box without waking Hildegard; lobby on a lit board, rulebook, camera flight from the lobby to the table (`RIDE` in `stage.ts`), a golden egg now and then (`GOLD_ONE_IN`), seven avatars. Dice shed a little more again (`PIECES`, `AIRY`, `SMOKE` in `scene/dice/debris.ts`)
 - ✅ **Menu behind Esc, in every game (2027-01-02)** (`client/src/ui/EscMenu.tsx`, `client/public/screen.js`): sound, picture (full screen, graphics, calmer motion), keys, room with link, rules and leaving, in the colours of the game
 - ✅ **Airship camera (2027-01-02)**: in the Wolkenkurbel every camera move runs on a spring (`cameraRun` in `public/wolkenkurbel/game.js`), on the ship it leans in to the throw and the walking figure and turns only so far. `cameraRest` waits until the picture stands before fields get their buttons. The hand is fully visible. The pieces of a start throw come from behind the die.

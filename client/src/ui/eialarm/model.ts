@@ -12,7 +12,8 @@ const ivory = '#fff3d3',
   ink = '#30170e',
   orange = '#ff910e';
 
-export function buildModel(scene: T.Scene) {
+/** the whole barn; stops now and then, so that it can be built bit by bit (nest.ts) */
+export function* modelSteps(scene: T.Scene) {
   let seed = 547;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const mats = new Map<string, T.MeshStandardMaterial>();
@@ -101,7 +102,8 @@ export function buildModel(scene: T.Scene) {
             z + (Math.sign(z) * (d - 1)) / 2,
           );
         }
-        geos.set(key, geo);
+        // as a plain geometry: a rounded box would calculate itself anew for every clone
+        geos.set(key, new T.BufferGeometry().copy(geo));
       }
     }
     return mesh(p, geos.get(key)!, c, x, y, z);
@@ -119,10 +121,12 @@ export function buildModel(scene: T.Scene) {
     return o;
   }
   // Bake groups of immobile parts by material to limit draw calls.
-  function bake(p: T.Group) {
+  function* bake(p: T.Group) {
+    let n = 0;
     const batches = new Map<T.Material, T.BufferGeometry[]>();
     for (const o of [...p.children]) {
       if (!(o instanceof T.Mesh)) continue;
+      if (++n % 40 === 0) yield;
       o.updateMatrix();
       const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       g.applyMatrix4(o.matrix);
@@ -153,6 +157,7 @@ export function buildModel(scene: T.Scene) {
   cloth.repeat.set(28, 11);
   mat('#fffcfc').map = cloth;
   box(barn, '#fffcfc', 0, 0.002, 0, 18, 0.02, 6.7, 0);
+  yield;
   const night = canvas(1024, 1024, (g) => {
     const sky = g.createLinearGradient(0, 0, 0, 1024);
     sky.addColorStop(0, '#061338');
@@ -347,7 +352,8 @@ export function buildModel(scene: T.Scene) {
       grain.rotateZ(-side * 0.404);
     }
   }
-  bake(bucket);
+  yield* bake(bucket);
+  yield;
 
   // Lantern: enamelled iron cage around a glowing chimney.
   const lamp = group(scene, 5.24, 0.02, -0.58);
@@ -371,7 +377,8 @@ export function buildModel(scene: T.Scene) {
   ])
     hoop(lamp, brass, 0, y, 0, r, 0.032);
   hoop(lamp, iron, 0, 2.07, 0, 0.202, 0.037).rotation.x = 0;
-  bake(lamp);
+  yield* bake(lamp);
+  yield;
   const haze = canvas(128, 128, (g) => {
     const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     for (const [i, c] of ['#ffffed', '#ffcb73a4', '#ff981632', '#ff79140e', '#ff721000'].entries())
@@ -441,9 +448,10 @@ export function buildModel(scene: T.Scene) {
   ball(wheel, '#8e4a28', 0, 0, 0, 0.37, 0.37, 0.252);
   ball(wheel, brass, 0, 0, 0.249, 0.133);
   for (let i = 0; i < 8; i++) box(wheel, '#935330', 0, 0, 0, 0.151, 3.63, 0.148).rotation.z = (i * PI) / 8;
-  bake(wheel);
+  yield* bake(wheel);
+  yield;
   // Staves and hoops follow the same curved profile, including their intermediate rings.
-  function barrel(x: number, z: number, scale: number) {
+  function* barrel(x: number, z: number, scale: number) {
     const cask = group(scene, x, 0, z);
     cask.scale.setScalar(scale);
     const radius = (y: number) => 0.862 + 0.176 * Math.sin((PI * y) / 2.44);
@@ -480,16 +488,17 @@ export function buildModel(scene: T.Scene) {
     for (let i = -3; i <= 3; i++)
       box(cask, ink, 0, 2.416, i * 0.216, 2 * Math.sqrt(0.71 - (i * 0.216) ** 2), 0.009, 0.013, 0);
     hoop(cask, '#562e23', 0, 2.43, 0, 0.845, 0.035);
-    bake(cask);
+    yield* bake(cask);
   }
-  barrel(-8.14, -5.8, 1.05);
-  barrel(-6.34, -5.33, 0.693);
+  yield* barrel(-8.14, -5.8, 1.05);
+  yield* barrel(-6.34, -5.33, 0.693);
 
   // Leave the corner post and the wall clear, including the projecting straws.
   const bale = group(scene, 7.44, 0, -6.14);
   bale.rotation.y = -0.23;
   let strawSeed = 173;
   const jitter = () => (strawSeed = (strawSeed * 16807) % 2147483647) / 2147483647;
+  yield;
   const hay = canvas(768, 320, (g) => {
     g.fillStyle = '#b87328';
     g.fillRect(0, 0, 768, 320);
@@ -567,7 +576,7 @@ export function buildModel(scene: T.Scene) {
       for (const a of [-0.48, 0.63])
         box(block, '#a56534', x + 0.09 * Math.sin(a), -0.02, 0.815, 0.032, 0.24, 0.033, 0).rotation.z = a;
     }
-    bake(block);
+    yield* bake(block);
   }
   // Keep the existing random sequence for the props following the bales.
   for (let i = 0; i < 2 * 226 * 4; i++) rand();
@@ -615,7 +624,8 @@ export function buildModel(scene: T.Scene) {
   shadow(scene, 5.24, 0.021, -0.58, 1.02);
   shadow(scene, 0, 0.018, 0, 3.94);
 
-  bake(barn);
+  yield* bake(barn);
+  yield;
   barn.traverse((o) => {
     if (o instanceof T.Mesh && o.material !== mat('#fffcfc')) o.receiveShadow = false;
   });
@@ -627,6 +637,7 @@ export function buildModel(scene: T.Scene) {
   box(base, '#fbc98b', 0, 1.82, 0, 5.47, 0.17, 5.47, 0.075);
   for (let i = 0; i < 9; i++)
     box(base, i % 2 ? '#bf3623' : '#ad2920', 0, 1.95, (i - 4) * 0.592, 5.36, 0.16, 0.59, 0.025);
+  yield;
   const sign = canvas(768, 128, (g) => {
     g.fillStyle = '#301827';
     g.fillRect(0, 0, 768, 128);
@@ -670,7 +681,8 @@ export function buildModel(scene: T.Scene) {
     }
   }
   ball(rows, '#ffffff', 0, 0, 1.321, 0.079, 0.079, 0.056);
-  bake(rows);
+  yield* bake(rows);
+  yield;
   rows.children[0].name = 'corn';
   const geometry = (rows.children[0] as T.Mesh).geometry,
     tint = [];
@@ -693,7 +705,8 @@ export function buildModel(scene: T.Scene) {
     leaf.scale.set(0.122, 0.04, j % 3 === 0 ? 0.285 : 0.211);
     leaf.rotation.set(0.48, 0, -a, 'ZXY');
   }
-  bake(maize);
+  yield* bake(maize);
+  yield;
   // Cut matching apertures through the oak, the barrel of each slot and its metal lip.
   function outline(x: number, y: number, w: number, h: number, r: number) {
     const l = x - w / 2,
@@ -726,6 +739,7 @@ export function buildModel(scene: T.Scene) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 2.59) / 5.18, uv.getY(i) + 0.5);
     return geo;
   }
+  yield;
   const plank = outline(0, 0, 5.18, 0.647, 0.016);
   for (const x of [-1.48, 0, 1.48]) plank.holes.push(outline(x, 0, 1.025, 0.408, 0.064));
   const boardGeo = section(plank, 0.28, 0.009);
@@ -784,7 +798,7 @@ export function buildModel(scene: T.Scene) {
       corn.push(cob);
       cob.visible = false;
     }
-    bake(panel);
+    yield* bake(panel);
   }
   // Henhouse, plank siding and overlapping painted shingles.
   const house = group(toy, -1.715, 2.03, -1.454);
@@ -864,7 +878,8 @@ export function buildModel(scene: T.Scene) {
   box(house, '#ffc253', 0, 1.382, -0.945, 0.84, 0.452, 0.092);
   box(house, '#63331d', 0, 1.382, -1.012, 0.061, 0.434, 0.084);
   box(house, '#63331d', 0, 1.382, -1.012, 0.89, 0.053, 0.085);
-  bake(house);
+  yield* bake(house);
+  yield;
   const nest = group(toy, 0.6, 2.041, 0.27);
   drum(nest, '#85451e', 0.065, 1.66, 1.39, 0.13);
 
@@ -935,8 +950,10 @@ export function buildModel(scene: T.Scene) {
     );
     blade.rotation.y = -a + Math.sin(j * 45) * 1.21;
   }
-  bake(nest);
-  bake(base);
+  yield* bake(nest);
+  yield;
+  yield* bake(base);
+  yield;
   shadow(toy, 0.6, 2.035, 0.27, 2.09);
   const hen = group(nest);
   // Sculpt each closed form in local space so the feather roots stay inside the skin.
@@ -955,6 +972,7 @@ export function buildModel(scene: T.Scene) {
     geometry.computeVertexNormals();
     return mesh(parent, geometry, color, 0, 0, 0);
   }
+  yield;
   const rig = plumage(hen);
   const { head, wings } = rig;
   const face = group(head);
@@ -1013,7 +1031,8 @@ export function buildModel(scene: T.Scene) {
   upper.position.set(0, -0.098, 1.015);
   for (const s of [-1, 1]) ball(face, '#ad5116', s * 0.111, -0.002, 1.172, 0.028, 0.017, 0.024);
   ball(face, '#531b17', 0, -0.215, 1.011, 0.278, 0.049, 0.289);
-  bake(face);
+  yield* bake(face);
+  yield;
   const beak = sculpt(head, orange, (x, y, z) => [x * 0.268 * (1 - 0.245 * z), y * 0.093, 0.275 * z + 0.179]);
   beak.position.set(0, -0.274, 0.835);
 
@@ -1027,7 +1046,8 @@ export function buildModel(scene: T.Scene) {
     spot.position.set(r * 0.49 * Math.sin(a), y, r * 0.49 * Math.cos(a));
     spot.scale.setScalar(0.012 + rand() * 0.021);
   }
-  bake(egg);
+  yield* bake(egg);
+  yield;
 
   // The receiving bowl stays on the table, clear of the rotating chest.
   const bowl = group(scene, 5.15, 0.014, 1.75);
@@ -1100,7 +1120,8 @@ export function buildModel(scene: T.Scene) {
       0,
     );
   }
-  bake(bowl);
+  yield* bake(bowl);
+  yield;
   // Approximate a tilted shell with overlapping spheres. Drop candidates vertically
   // onto the liner and previous eggs, preferring the lowest stable pocket.
 
@@ -1118,6 +1139,7 @@ export function buildModel(scene: T.Scene) {
   }
   nest.add(smallEgg);
   const supports: T.Vector4[] = [];
+  yield;
   const collected = Array.from({ length: 24 }, (_, j) => {
     const copy = smallEgg.clone();
     bowl.add(copy);
@@ -1194,7 +1216,8 @@ export function buildModel(scene: T.Scene) {
     }
     mesh(crack, new T.TubeGeometry(new T.CatmullRomCurve3(points), 5, 0.012, 4), ink, 0, 0, 0);
   }
-  bake(crack);
+  yield* bake(crack);
+  yield;
   const chick = group(nest);
   ball(chick, '#ffcb13', 0, 0.63, 0, 0.58, 0.64, 0.57);
   ball(chick, '#ffdd39', 0, 1.24, 0, 0.71, 0.67, 0.67);
@@ -1224,7 +1247,8 @@ export function buildModel(scene: T.Scene) {
     box(chick, '#120f20', s * 0.559, 1.365, 0.29, 0.073, 0.078, 0.656);
     box(chick, '#b4ceff', s * 0.303 + 0.084, 1.445, 0.725, 0.024, 0.147, 0.018).rotation.z = -0.52;
   }
-  bake(chick);
+  yield* bake(chick);
+  yield;
 
   // Loose down shares the body's barb texture. Crossed fans keep volume edge-on.
   const loose = mat('#fff9ec');
@@ -1261,6 +1285,7 @@ export function buildModel(scene: T.Scene) {
   vane.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   vane.setIndex(indices);
   vane.computeVertexNormals();
+  yield;
   const feathers = Array.from({ length: 22 }, () => {
     const f = mesh(nest, vane, '#fff9ec', 0, 0, 0);
     f.castShadow = false;
@@ -1306,3 +1331,4 @@ export function buildModel(scene: T.Scene) {
     },
   };
 }
+export type Model = ReturnType<typeof modelSteps> extends Generator<void, infer M> ? M : never;

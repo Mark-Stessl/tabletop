@@ -1,12 +1,12 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { buildModel } from './model';
+import type { Model } from './model';
 import { makeCrown } from './crown';
 import { makeHat } from './hat';
 const gold = '#ffc43a',
   dark = '#431e1b',
   cream = '#fff1bc';
-export function podium(scene: T.Scene, m: ReturnType<typeof buildModel>, names: string[]) {
+export function podium(scene: T.Scene, m: Model, names: string[]) {
   const shared = new Set<T.BufferGeometry>();
   m.chick.traverse((o) => {
     if (o instanceof T.Mesh) shared.add(o.geometry);

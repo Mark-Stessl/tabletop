@@ -4,7 +4,7 @@ import dance from './Scheunentanz.mp3?inline';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { crocodoc as rules, CR_SEAT_COLORS, type CrSeat } from '@tabletop/shared';
 import { toast } from 'sonner';
-import { useTableUp } from '../../net/loading';
+import { usePageUp, useTableUp } from '../../net/loading';
 import { roomLink } from '../../net/session';
 import { play, useOff, useSoundMuted, useVolumes } from '../../audio/sound';
 import { SoundToggle } from '../../audio/SoundToggle';
@@ -249,7 +249,8 @@ export default function Game({ seats, game, events, code, looks, myId, host, add
   useEffect(() => { if (music.current) music.current.volume = 0.65 * loud; }, [loud]);
 
   // the barn stands since the lobby: nobody has to wait for this table
-  useTableUp(!!view);
+  const [up, setUp] = useState(false);
+  useTableUp(!!view && up);
 
   // ---- moves ----
   const mine = !!view && !ended && !pending && !move && myId === cur?.id && !help;
@@ -314,7 +315,8 @@ export default function Game({ seats, game, events, code, looks, myId, host, add
       awards: ended && award ? { names: [...view.players].sort((a, b) => (b.outRank ?? 99) - (a.outRank ?? 99)).map((p) => p.name), at: award } : undefined,
     };
   });
-  useEffect(() => stage(el.current!, () => board.current), []);
+  useEffect(() => stage(el.current!, () => board.current, () => setUp(true)), []);
+  usePageUp(up);
 
   const free = view ? rules.teethUp(view).length : 24;
   const word = useMemo(
