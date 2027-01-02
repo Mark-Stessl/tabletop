@@ -645,7 +645,7 @@ export function useRoom() {
       crAction: (action: crocodoc.Action) => send({ t: 'crAction', action }),
       crAnimal: (animal: CrAnimal) => send({ t: 'crAnimal', animal }),
       /** my profile picture for the lobbies (signed-in players only) */
-      look: (avatar: number, color: number, dice: number) => send({ t: 'look', avatar, color, dice }),
+      look: (avatar: number, color: number, dice: number, id: string) => send({ t: 'look', avatar, color, dice, id }),
       // ---- Eichhörnchenalarm ----
       ecAction: (action: eichhoernchen.Action) => send({ t: 'ecAction', action }),
       zwHouse: (house: number) => send({ t: 'zwHouse', house }),

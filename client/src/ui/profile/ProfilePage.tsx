@@ -14,6 +14,10 @@ import { OPEN_GIFT } from './Gift';
 import { Unlock, UnlockReady } from './Unlock';
 import { playCue, prepareCue } from '../../audio/cue';
 import { Ink } from './Ink';
+import { Titles } from './TitleDrawer';
+import { titleName } from './titles';
+import { useFriends } from '../../net/friends';
+import { show as showStage } from '../friends/view';
 
 type Stage = ComponentType<{ skin: number; roll?: number; away?: boolean; className?: string }>;
 let loadedStage: Stage | null = null;
@@ -113,6 +117,7 @@ const SOFT = { type: 'spring', duration: 0.45, bounce: 0.3 } as const;
 /** `from`: where the page opens out of and closes back into (the Profil button) */
 export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { status: 'in' }>; onClose: () => void; from?: { x: number; y: number } }) {
   const still = useReducedMotion();
+  const friends = useFriends().ready;
   const at = from ? `${from.x}px ${from.y}px` : '50% 0px';
   const [draft, setDraft] = useState(me.name);
   const [slot, setSlot] = useState<Slot>('avatar');
@@ -160,7 +165,8 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      // my stage lies over it: that one closes first
+      if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
       if (unlocked !== null) return;
       if (menu) setMenu(false);
       else onClose();
@@ -288,7 +294,10 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
               </svg>
               <span className="max-[760px]:sr-only">Zurück</span>
             </button>
+            <div className="flex items-center gap-[12px]">
             <Coins amount={me.coins} className="max-[760px]:hidden" />
+            {friends && <button type="button" className={`${BTN} h-[42px] p-[0_16px]`} onClick={() => showStage({ stage: me })}>Meine Bühne</button>}
+            </div>
             <SettingsMenu email={me.email} open={menu} setOpen={setMenu} />
           </header>
 
@@ -300,7 +309,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
               <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
                 {gear('avatar', 'Avatar', <Avatar index={me.avatar} className={AVATARS[me.avatar]?.round ? FILL : 'size-full'} />, false, AVATARS[me.avatar]?.round)}
                 {gear('farbe', 'Farbe', <span className="block size-[80%] rounded-full [border:2px_solid_#ffffff73]" style={{ background: PROFILE_COLORS[me.color]?.hex }} />)}
-                {gear('titel', 'Titel', <Glyph d="M32 6 40 24 60 26 45 39 50 58 32 48 14 58 19 39 4 26 24 24Z" />, true)}
+                {gear('titel', 'Titel', <Glyph d="M32 6 40 24 60 26 45 39 50 58 32 48 14 58 19 39 4 26 24 24Z" />, !me.titleReady)}
               </div>
 
               {ink > 0 && <Ink key={ink} color={color} />}
@@ -374,6 +383,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                       />
                     )}
                   </AnimatePresence>
+                  {!peek && titleName(me.title) && <span className="mt-[9px] text-center [color:#ffd86a] [font:italic_700_18px/1.2_Georgia,serif]">{titleName(me.title)}</span>}
                 </div>
                 <Coins amount={me.coins} className="min-[761px]:hidden" />
               </div>
@@ -478,6 +488,8 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                         </div>
                       )}
 
+                      {slot === 'titel' && me.titleReady && <Titles me={me} />}
+
                       {onDice && (
                         <>
                           <div className="grid grid-cols-4 gap-[8px]">
@@ -527,7 +539,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                         </>
                       )}
 
-                      {slot !== 'avatar' && slot !== 'farbe' && !onDice && (
+                      {slot !== 'avatar' && slot !== 'farbe' && !onDice && !(slot === 'titel' && me.titleReady) && (
                         <>
                           <div className="grid grid-cols-4 gap-[8px]">
                             {Array.from({ length: CELLS }, (_, i) => (

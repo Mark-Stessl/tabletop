@@ -100,6 +100,8 @@ export interface RoomInfo {
   match?: string;
   /** the profile look of signed-in players: playerId → [avatar index, colour index, dice skin (0 or none = the game's own)]; bots and guests have none */
   looks?: Record<string, [number, number, number?]>;
+  /** the account behind a signed-in player's seat (playerId → profile id), for their card and for adding friends */
+  people?: Record<string, string>;
   /** a match has begun but these players are still loading their table: nothing moves yet */
   loading?: string[];
 }
@@ -126,7 +128,7 @@ export type ClientMessage =
   | { t: 'create'; name: string; game?: GameId } // game defaults to 'mensch'
   | { t: 'join'; code: string; name: string }
   /** a signed-in player shows their profile picture in the lobby (indexes into the profile figures and colours) */
-  | { t: 'look'; avatar: number; color: number; dice?: number }
+  | { t: 'look'; avatar: number; color: number; dice?: number; /** the profile id */ id?: string }
   /** reconnect after reload: id + secret were issued in the 'welcome' message */
   | { t: 'rejoin'; code: string; playerId: string; secret: string }
   | { t: 'addBot' } // host only, lobby only (Mensch only)

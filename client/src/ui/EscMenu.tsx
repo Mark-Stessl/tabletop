@@ -2,9 +2,12 @@
 // nothing else to do (close a window, drop a selection), also while a game in a page of its own has the keyboard.
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import type { GameId } from '@tabletop/shared';
+import type { GameId, RoomInfo } from '@tabletop/shared';
 import { play, setOff, setVolume, useOff, useSoundMuted, useVolumes, type VolumeChannel } from '../audio/sound';
 import { roomLink } from '../net/session';
+import { useFriends } from '../net/friends';
+import { whoIs } from './friends/FriendsHost';
+import { show as openFriends } from './friends/view';
 import { copyText } from './common';
 import { toggleFullScreen, useFull } from './FullScreen';
 import { ALL_GAMES } from './home/games';
@@ -96,7 +99,8 @@ function Picture() {
 const Keys = ({ rows }: { rows: Row[] }) => [...rows, ['Dieses Menü', 'Esc'] as Row].map(([t, ...keys]) => <Line key={t} t={t}><span className="tasten">{keys.map((k) => (k === 'bis' ? <em key={k}>{k}</em> : <kbd key={k}>{k}</kbd>))}</span></Line>);
 
 export interface Mate { id: string; name: string; isBot?: boolean; connected?: boolean }
-function Room({ code, players, me }: { code: string; players: Mate[]; me: string | null }) {
+function Room({ room, code, players, me, close }: { room: RoomInfo | null; code: string; players: Mate[]; me: string | null; close(): void }) {
+  const { ready } = useFriends();
   const [done, setDone] = useState(false), [open, setOpen] = useState('');
   useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1800); return () => clearTimeout(t); }, [done]);
   const copy = async () => { const link = roomLink(code); if (await copyText(link)) setDone(true); else setOpen(link); };
@@ -105,7 +109,8 @@ function Room({ code, players, me }: { code: string; players: Mate[]; me: string
       <div className="code"><small>Raumcode</small><div aria-label={code}>{[...code].map((c, i) => <i key={i}>{c}</i>)}</div>
         <button className="knopf" onClick={() => void copy()}><span data-on={!done}><Ico n="link" />Link kopieren</span><span data-on={done}><Ico n="ok" />Link kopiert</span></button></div>
       {open && <p className="link">{open}</p>}
-      {players.map((p) => <Line key={p.id} t={p.name}><span className="wer" data-on={!p.isBot && p.connected !== false}><i />{p.id === me ? 'Du' : p.isBot ? 'Bot' : p.connected === false ? 'Offline' : 'Online'}</span></Line>)}
+      {ready && <Line t="Freunde"><button className="klein" onClick={() => { close(); openFriends({ panel: true }); }}>Einladen</button></Line>}
+      {players.map((p) => <Line key={p.id} t={p.name}><span className="wer" data-on={!p.isBot && p.connected !== false}><i />{p.id === me ? 'Du' : p.isBot ? 'Bot' : p.connected === false ? 'Offline' : 'Online'}</span>{ready && room?.people?.[p.id] && <button className="klein" aria-label={`Profil von ${p.name}`} onClick={() => { close(); openFriends({ stage: whoIs(room, p) }); }}>Profil</button>}</Line>)}
     </>
   );
 }
@@ -119,8 +124,8 @@ function Leave({ go }: { go(): void }) {
 
 const TABS = [['ton', 'Ton'], ['bild', 'Bild'], ['tasten', 'Steuerung'], ['raum', 'Raum']] as const;
 
-interface Props { /** null: on the start page, where Esc only leaves the full screen */ game: GameId | null; code: string; players: Mate[]; me: string | null; playing: boolean; onLeave(): void }
-export function EscMenu({ game, code, players, me, playing, onLeave }: Props) {
+interface Props { room: RoomInfo | null; /** null: on the start page, where Esc only leaves the full screen */ game: GameId | null; code: string; players: Mate[]; me: string | null; playing: boolean; onLeave(): void }
+export function EscMenu({ room, game, code, players, me, playing, onLeave }: Props) {
   const [open, setOpen] = useState(false), [tab, setTab] = useState(0), [rules, setRules] = useState<HTMLButtonElement>();
   const from = useRef(0), card = useRef<HTMLElement>(null), back = useRef<Element | null>(null);
   const go = (i: number) => { from.current = i > tab ? 1 : -1; setTab(i); };
@@ -200,7 +205,7 @@ export function EscMenu({ game, code, players, me, playing, onLeave }: Props) {
         <div className="inhalt">
           <h2>{page[1]}</h2>
           <div className="seite" key={tab} style={{ '--from': from.current } as CSSProperties}>
-            {page[0] === 'ton' ? <Sound ambient={look.ambient} /> : page[0] === 'bild' ? <Picture /> : page[0] === 'tasten' ? <Keys rows={look.keys} /> : <Room code={code} players={players} me={me} />}
+            {page[0] === 'ton' ? <Sound ambient={look.ambient} /> : page[0] === 'bild' ? <Picture /> : page[0] === 'tasten' ? <Keys rows={look.keys} /> : <Room room={room} code={code} players={players} me={me} close={close} />}
           </div>
           <footer>{playing ? <span><i />Die Partie läuft weiter</span> : <span />}<button className="knopf" onClick={close}><span><Ico n="play" />{playing ? 'Weiterspielen' : 'Zurück'}</span></button></footer>
         </div>
