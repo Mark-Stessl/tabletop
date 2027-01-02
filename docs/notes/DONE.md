@@ -5,6 +5,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 [PATCHNOTES.md](PATCHNOTES.md).
 
 ## What is done
+- **Friends, player cards and titles** (2027-01-02): `supabase/friends.sql` decides everything (requests, codes, invitations, records, titles) and tells open pages over a private channel; `net/friends.ts` and `ui/friends/` show it, and stay hidden where the database does not know it. A right-click on a name opens the player card, also in the games that are pages of their own.
 - **Patch notes on the site** (2027-01-02): `News.tsx` shows one patch a day, once the day is over; `scripts/patchdays.mjs` puts the day together at build time, so nothing is bundled by hand any more.
 - **Zinnenwacht: pick your house** (2027-01-02): free houses or a bot’s (`zwHouse`), a log fire that crackles (`client/src/scene/zinnen/fire.js`); Space rolls again everywhere (the closed Esc menu no longer counts as a dialog); a workflow keeps Supabase awake (`.github/workflows/keep-awake.yml`).
 - **Ei-Alarm opens smoothly** (2027-01-02): no Schnappalarm scene behind its lobby any more; the barn (`client/src/ui/eialarm/nest.ts`) is built in small steps while the menu is open and kept for the next visit, shaders are ready before they show, and the picture gets a little coarser by itself below 50 fps.

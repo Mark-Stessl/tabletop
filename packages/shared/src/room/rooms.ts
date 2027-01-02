@@ -135,6 +135,7 @@ export class RoomManager {
   private matches = new Map<string, string>();
   /** room code → playerId → [avatar, colour] of signed-in players */
   private looks = new Map<string, Map<string, [number, number, number?]>>();
+  private people = new Map<string, Map<string, string>>();
   private deps: RoomDeps;
   private modules: Record<GameId, GameModule<any>>;
   /** Called after every state change (and when a room is deleted for being empty). */
@@ -317,8 +318,13 @@ export class RoomManager {
         if (![avatar, color, dice].every((n) => Number.isInteger(n) && n >= 0 && n <= 999)) throw new RequestError('BAD_REQUEST', 'Ungültiges Profilbild.');
         let m = this.looks.get(room.code);
         if (!m) this.looks.set(room.code, (m = new Map()));
+        const id = typeof msg.id === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(msg.id) ? msg.id : undefined;
+        let who = this.people.get(room.code);
+        if (!who) this.people.set(room.code, (who = new Map()));
         const old = m.get(playerId);
-        if (old && old[0] === avatar && old[1] === color && (old[2] ?? 0) === dice) return;
+        if (who.get(playerId) === id && old && old[0] === avatar && old[1] === color && (old[2] ?? 0) === dice) return;
+        if (id) who.set(playerId, id);
+        else who.delete(playerId);
         m.set(playerId, dice ? [avatar, color, dice] : [avatar, color]);
         this.changed(room, []);
         return;
@@ -497,6 +503,7 @@ export class RoomManager {
     if (gate) this.stopGate(gate);
     this.matches.delete(room.code);
     this.looks.delete(room.code);
+    this.people.delete(room.code);
     this.gates.delete(room.code);
     const connIds = [...room.conns.values()];
     this.mod(room).dispose(room, connIds);
@@ -579,7 +586,8 @@ export class RoomManager {
     const match = this.matches.get(room.code);
     const lk = this.looks.get(room.code);
     const looks = lk ? Object.fromEntries([...lk].filter(([id]) => room.secrets.has(id))) : {};
-    return { code: room.code, hostId: room.hostId, game: room.kind, ...(match ? { match } : {}), ...(Object.keys(looks).length ? { looks } : {}), ...(loading.length ? { loading } : {}) };
+    const people = Object.fromEntries([...(this.people.get(room.code) ?? [])].filter(([id]) => room.secrets.has(id)));
+    return { code: room.code, hostId: room.hostId, game: room.kind, ...(match ? { match } : {}), ...(Object.keys(looks).length ? { looks } : {}), ...(Object.keys(people).length ? { people } : {}), ...(loading.length ? { loading } : {}) };
   }
 
   private requireMember(connId: string): { room: AnyRoom; playerId: string } {

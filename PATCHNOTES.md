@@ -12,6 +12,9 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Fünf Titel fürs Profil, vier zum Erspielen und einer für 500 Münzen <sub>v1.71.103</sub>
+- 🟢 Jeder hat eine Bühne mit Partien, Siegen, Lieblingsspiel und der Bilanz gegeneinander <sub>v1.71.102</sub>
+- 🟢 Freunde: anfragen per Code oder mit Rechtsklick auf einen Namen, in den Raum einladen und direkt beitreten <sub>v1.71.101</sub>
 - 🟢 „Was ist neu?“ auf der Startseite: jeden Tag ein Patch mit allem, was sich geändert hat <sub>v1.71.100</sub>
 - 🔴 Die Leertaste würfelt wieder <sub>v1.71.98</sub>
 - 🟢 Aus besonderen Würfeln fliegen wieder etwas mehr Teile <sub>v1.71.93</sub>

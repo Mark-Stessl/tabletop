@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.71.103` · 2027-01-02 · Alle: 🟢 **Neu** · Fünf Titel fürs Profil, vier zum Erspielen und einer für 500 Münzen
+
+- `v1.71.102` · 2027-01-02 · Alle: 🟢 **Neu** · Jeder hat eine Bühne mit Partien, Siegen, Lieblingsspiel und der Bilanz gegeneinander
+
+- `v1.71.101` · 2027-01-02 · Alle: 🟢 **Neu** · Freunde: anfragen per Code oder mit Rechtsklick auf einen Namen, in den Raum einladen und direkt beitreten
+
+
 - `v1.71.100` · 2027-01-02 · Alle: 🟢 **Neu** · „Was ist neu?“ auf der Startseite: jeden Tag ein Patch mit allem, was sich geändert hat
 
 

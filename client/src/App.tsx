@@ -11,6 +11,7 @@ import { Waiting } from './ui/Waiting';
 import { EscMenu } from './ui/EscMenu';
 import { MatchCoins } from './ui/MatchCoins';
 import { getUrlRoom, setUrlRoom } from './net/session';
+import { FriendsHost } from './ui/friends/FriendsHost';
 import { blinkTitle, openInvitation, takeInvitations, type Invitation } from './net/oneTab';
 import { InviteCard } from './ui/Invitations';
 import { Landing, loadGame } from './ui/Landing';
@@ -131,12 +132,13 @@ export function App() {
   const lookColor = account.status === 'in' ? account.color : -1;
   // my dice skin too, unless I keep this game's own die
   const lookDice = account.status === 'in' && !account.diceOff.includes(r.game ?? '') ? account.dice : 0;
+  const lookId = account.status === 'in' ? account.id : '';
   const sendLook = useRef(r.look);
   sendLook.current = r.look;
   const lookRoom = r.room?.code;
   useEffect(() => {
-    if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor, lookDice);
-  }, [lookAvatar, lookColor, lookDice, lookRoom, r.playerId, r.connection]);
+    if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor, lookDice, lookId);
+  }, [lookAvatar, lookColor, lookDice, lookId, lookRoom, r.playerId, r.connection]);
   const looks = r.room?.looks;
   useEffect(() => wearDice(looks), [looks]);
   useEffect(() => {
@@ -312,6 +314,14 @@ export function App() {
     else go();
   };
   const leave = () => leaveFor(null);
+  // a friend's room: straight in, after leaving the one I am in
+  const [follow, setFollow] = useState<string | null>(null);
+  const joinFriend = (code: string) => {
+    if (code === r.room?.code) return;
+    setInvite(null);
+    setFollow(code);
+    if (r.game) leave();
+  };
   // an invite link opened in a new tab lands here; in a room you are asked first
   const [invited, setInvited] = useState<Invitation | null>(null);
   const framed = r.kr ?? r.wk ?? r.db;
@@ -335,6 +345,12 @@ export function App() {
       stop();
     };
   }, []);
+  useEffect(() => {
+    if (!follow || busy || account.status !== 'in') return;
+    setFollow(null);
+    r.join(follow, account.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [follow, busy]);
   // the room ended meanwhile: no need to ask any more
   useEffect(() => {
     if (!invited || busy) return;
@@ -676,7 +692,8 @@ export function App() {
         </AnimatePresence>
         <ConnectionBanner visible={r.connection === 'reconnecting' && (inRoom || r.restoring)} />
         <MatchCoins room={r} />
-        <EscMenu game={inRoom && !atMenu ? (r.room?.game ?? null) : null} code={r.room?.code ?? ''} players={seated} me={r.playerId} playing={framed ? !!framed.game : !/lobby/i.test(real)} onLeave={leave} />
+        <FriendsHost room={inRoom ? r.room : null} players={seated} me={r.playerId} lobby={inRoom && !atMenu && (framed ? !framed.game : /lobby/i.test(real))} quiet={veiled} onJoin={joinFriend} />
+        <EscMenu room={r.room} game={inRoom && !atMenu ? (r.room?.game ?? null) : null} code={r.room?.code ?? ''} players={seated} me={r.playerId} playing={framed ? !!framed.game : !/lobby/i.test(real)} onLeave={leave} />
         <Toaster
           theme="dark"
           position="top-center"

@@ -19,7 +19,8 @@ const STORAGE_KEY = 'tabletop.auth';
 const NAME_LIMIT = 16;
 
 export type Account = { status: 'off' } | { status: 'out' } | { status: 'in'; id: string; email: string; name: string; avatar: number; color: number; coins: number; /** bought figures (avatar indexes) */ owned: number[]; /** bought colours */ colors: number[];
-  /** the dice skin I wear, the ones I own, and the games that keep their own die */ dice: number; ownDice: number[]; diceOff: string[]; /** the database knows dice skins */ diceReady: boolean };
+  /** the dice skin I wear, the ones I own, and the games that keep their own die */ dice: number; ownDice: number[]; diceOff: string[]; /** the database knows dice skins */ diceReady: boolean;
+  /** the title worn (0: none), the ones bought, and whether the database knows titles */ title: number; ownTitles: number[]; titleReady: boolean };
 
 let state: Account = { status: 'off' };
 const listeners = new Set<() => void>();
@@ -59,12 +60,15 @@ function getClient(): Promise<SupabaseClient> {
   return client;
 }
 
+/** the signed-in client, for everything else that belongs to the account (net/friends) */
+export const accountClient = getClient;
+
 async function apply(sb: SupabaseClient, user: User | null) {
   if (!user) return set({ status: 'out' });
   if (state.status === 'in' && state.id === user.id) return; // token refresh
   const email = user.email ?? '';
   // '*' so a database without the newer columns still returns the name
-  const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle<{ name: string; avatar?: number; color?: number; coins?: number; dice?: number; dice_off?: string[] }>();
+  const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle<{ name: string; avatar?: number; color?: number; coins?: number; dice?: number; dice_off?: string[]; title?: number }>();
   let name = data?.name ?? '';
   if (!name && !error) {
     // first sign-in: keep the name already typed on this device, else the first name from Google
@@ -79,7 +83,7 @@ async function apply(sb: SupabaseClient, user: User | null) {
   // a database without the shop (supabase/shop.sql) has no purchases table: nothing is owned then
   const bought = await sb.from('purchases').select('kind, idx');
   const mine = (kind: string) => (bought.data ?? []).filter((r: { kind: string }) => r.kind === kind).map((r: { idx: number }) => r.idx);
-  set({ status: 'in', id: user.id, email, name, avatar: row?.avatar ?? 0, color: row?.color ?? 0, coins: row?.coins ?? 0, owned: mine('avatar'), colors: mine('color'), dice: row?.dice ?? 0, ownDice: mine('dice'), diceOff: row?.dice_off ?? [], diceReady: row?.dice !== undefined && !bought.error });
+  set({ status: 'in', id: user.id, email, name, title: row?.title ?? 0, ownTitles: mine('title'), titleReady: row?.title !== undefined, avatar: row?.avatar ?? 0, color: row?.color ?? 0, coins: row?.coins ?? 0, owned: mine('avatar'), colors: mine('color'), dice: row?.dice ?? 0, ownDice: mine('dice'), diceOff: row?.dice_off ?? [], diceReady: row?.dice !== undefined && !bought.error });
   void syncSound(sb, user.id).then(() => (soundWatched ||= (subscribeSound(keepSound), true)), () => undefined);
 }
 let soundWatched = false;
@@ -215,7 +219,7 @@ export async function coinsOut(match: string, places: [string, number, boolean][
 }
 
 /** Avatar, colour and dice: shown at once, taken back if the database refuses. */
-export async function saveLook({ diceOff, ...look }: { avatar?: number; color?: number; dice?: number; diceOff?: string[] }) {
+export async function saveLook({ diceOff, ...look }: { avatar?: number; color?: number; dice?: number; title?: number; diceOff?: string[] }) {
   if (state.status !== 'in') return;
   const before = state;
   const patch = diceOff ? { ...look, diceOff } : look;
@@ -223,18 +227,18 @@ export async function saveLook({ diceOff, ...look }: { avatar?: number; color?: 
   const sb = await getClient();
   const { error } = await sb.from('profiles').update(diceOff ? { ...look, dice_off: diceOff } : look).eq('id', before.id);
   if (!error) return;
-  if (state.status === 'in') set({ ...state, avatar: before.avatar, color: before.color, dice: before.dice, diceOff: before.diceOff });
+  if (state.status === 'in') set({ ...state, avatar: before.avatar, color: before.color, dice: before.dice, title: before.title, diceOff: before.diceOff });
   toast.error('Konnte nicht gespeichert werden');
 }
 
 /** Buy a figure, a colour or a dice skin (the welcome present costs 0). The database takes the price from its own list and the coins in one step; nothing is sent but what it is. */
-export async function buy(kind: 'avatar' | 'color' | 'dice', index: number): Promise<'ok' | 'poor' | 'failed'> {
+export async function buy(kind: 'avatar' | 'color' | 'dice' | 'title', index: number): Promise<'ok' | 'poor' | 'failed'> {
   const me = state;
   if (me.status !== 'in') return 'failed';
   const sb = await getClient();
   const { data, error } = await sb.rpc('buy_item', { p_kind: kind, p_idx: index });
   if (error || typeof data !== 'number') return /not enough coins/.test(error?.message ?? '') ? 'poor' : 'failed';
-  const list = ({ avatar: 'owned', color: 'colors', dice: 'ownDice' } as const)[kind];
+  const list = ({ avatar: 'owned', color: 'colors', dice: 'ownDice', title: 'ownTitles' } as const)[kind];
   if (state.status === 'in') set({ ...state, coins: data, [list]: [...new Set([...state[list], index])] });
   return 'ok';
 }
