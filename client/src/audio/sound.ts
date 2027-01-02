@@ -191,6 +191,28 @@ export function setOff(ch: VolumeChannel, silent: boolean) {
   changed();
 }
 
+/** what the account keeps */
+export interface SoundSettings {
+  volumes: Partial<Volumes>;
+  off: VolumeChannel[];
+  muted: boolean;
+}
+export const soundSettings = (): SoundSettings => ({ volumes, off: [...off], muted });
+
+/** settings from the account, set on another device; anything unknown in them is passed over */
+export function takeSoundSettings(raw: unknown) {
+  const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<SoundSettings>;
+  const next = { ...volumes };
+  for (const k of Object.keys(next) as VolumeChannel[]) {
+    const v = s.volumes?.[k];
+    if (k !== 'master' && typeof v === 'number' && Number.isFinite(v)) next[k] = clamp01(v);
+  }
+  volumes = next;
+  if (Array.isArray(s.off)) off = s.off.filter((c) => c in DEFAULT_VOLUMES);
+  if (typeof s.muted === 'boolean') setMuted(s.muted);
+  changed();
+}
+
 const sliders = () => volumes;
 const silenced = () => off;
 /** where the sliders stand, also those of silent channels */

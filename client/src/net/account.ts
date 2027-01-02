@@ -11,6 +11,7 @@ import { useSyncExternalStore } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 import { saveName } from './session';
+import { subscribeSound, soundSettings, takeSoundSettings } from '../audio/sound';
 
 const URL_ENV: string = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
 const KEY_ENV: string = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
@@ -79,6 +80,32 @@ async function apply(sb: SupabaseClient, user: User | null) {
   const bought = await sb.from('purchases').select('kind, idx');
   const mine = (kind: string) => (bought.data ?? []).filter((r: { kind: string }) => r.kind === kind).map((r: { idx: number }) => r.idx);
   set({ status: 'in', id: user.id, email, name, avatar: row?.avatar ?? 0, color: row?.color ?? 0, coins: row?.coins ?? 0, owned: mine('avatar'), colors: mine('color'), dice: row?.dice ?? 0, ownDice: mine('dice'), diceOff: row?.dice_off ?? [], diceReady: row?.dice !== undefined && !bought.error });
+  void syncSound(sb, user.id).then(() => (soundWatched ||= (subscribeSound(keepSound), true)), () => undefined);
+}
+let soundWatched = false;
+
+/** Volumes and what is switched off live in the account's own user data, so they follow to every device. */
+let soundKept = '';
+let soundTimer: ReturnType<typeof setTimeout> | undefined;
+async function syncSound(sb: SupabaseClient, id: string) {
+  // the stored session may be old: ask for what the account says now
+  const { data } = await sb.auth.getUser();
+  if (data.user?.id !== id || state.status !== 'in' || state.id !== id) return;
+  const kept: unknown = data.user.user_metadata?.sound;
+  if (kept) takeSoundSettings(kept);
+  soundKept = kept ? JSON.stringify(soundSettings()) : '';
+  keepSound();
+}
+function keepSound() {
+  clearTimeout(soundTimer);
+  // a slider is pulled through many values: only where it stops is saved
+  soundTimer = setTimeout(async () => {
+    const sound = soundSettings(), text = JSON.stringify(sound);
+    if (state.status !== 'in' || text === soundKept) return;
+    soundKept = text;
+    const { error } = await (await getClient()).auth.updateUser({ data: { sound } });
+    if (error) soundKept = '';
+  }, 1200);
 }
 
 function localName(): string {

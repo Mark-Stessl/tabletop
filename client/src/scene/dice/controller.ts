@@ -107,6 +107,11 @@ export class DieController {
     return this.mode === 'hold' || this.mode === 'auto';
   }
 
+  /** in somebody's hand, also in the part of a recording before the die is let go */
+  get carried() {
+    return this.mode !== 'rest' && (this.mode !== 'flight' || (!!this.flight && this.now - this.flight.start < (this.flight.pb.flightStart / THROW_FPS) * 1000));
+  }
+
   canPickUp(): boolean {
     const a = this.env.animator;
     return this.env.canRoll && this.mode === 'rest' && !a.busy && !a.dice;

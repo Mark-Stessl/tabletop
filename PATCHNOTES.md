@@ -12,6 +12,11 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Solange noch jemand lädt, kann niemand würfeln oder ziehen <sub>v1.71.79</sub>
+- 🟢 Musik und Lautstärke werden im Konto gespeichert <sub>v1.71.78</sub>
+- 🟢 Vollbild-Knopf auf der Startseite und in jedem Spiel <sub>v1.71.77</sub>
+- 🟢 Nochmal spielen gibt es jetzt auch in Flutwacht und Stadtgold <sub>v1.71.76</sub>
+- 🔴 Würfel werfen viel weniger Teile und Staub, in der Hand bleiben sie ruhig, und im Würfelmenü gleitet ein Würfel sauber in den nächsten <sub>v1.71.72</sub>
 - 🟡 Der Lebkuchen-Würfel hat wieder bunte Zuckerlinsen <sub>v1.71.70</sub>
 - 🟡 Neun Würfel neu gestaltet: echte Oberflächen, und beim Wurf bricht ab, woraus sie sind (Krümel, Scherben, Knöpfe, Zahnräder) <sub>v1.71.69</sub>
 - 🟢 Fünf neue Würfel im Profil: Lebkuchen, Knopfstoff, Frosteis, Goldriss und Uhrwerk, jeder mit eigenem Effekt beim Werfen <sub>v1.71.68</sub>
@@ -19,7 +24,13 @@
 
 <p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
 
+- 🟡 Auf der Sternenfähre ist der Ballon zu sehen, Karten und Würfel haben ein eigenes Beiboot mit mehr Platz zum Würfeln <sub>v1.71.73</sub>
 - 🟢 Zweite Karte Sternenfähre, ein Luftschiff mit vier Decks. Der Host wählt die Karte in der Lobby <sub>v1.71.71</sub>
+
+<p><img src="docs/patch/flutwacht.svg" width="100%" alt="Flutwacht"></p>
+
+- 🟢 Ringe zeigen, wohin deine Boote fahren können, ein Klick darauf zieht <sub>v1.71.75</sub>
+- 🟢 Im Hafen wird direkt im Hafenbecken gewürfelt <sub>v1.71.74</sub>
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 

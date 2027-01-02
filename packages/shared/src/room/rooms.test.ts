@@ -652,6 +652,34 @@ describe('takeover of a disconnected human', () => {
   });
 });
 
+describe('once more', () => {
+  it('the host starts again with the same table when a match is over, nobody else and not before', () => {
+    fresh();
+    const code = env.lobby(['g1']);
+    env.send('h', { t: 'start' });
+    env.send('h', { t: 'start' });
+    expect(env.lastError('h')?.code).toBe('ALREADY_STARTED');
+    const snap = env.mgr.exportRoom(code)!;
+    const ids = env.mgr.getRoom(code)!.state.players.map((p) => p.id);
+    (snap as unknown as { state: { phase: string } }).state.phase = 'finished';
+    env.mgr.importRoom(snap);
+    const h = env.welcome('h');
+    const g1 = env.welcome('g1');
+    env.send('h2', { t: 'rejoin', code, playerId: h.playerId, secret: h.secret });
+    env.send('g2', { t: 'rejoin', code, playerId: g1.playerId, secret: g1.secret });
+    const before = env.mgr.getRoom(code)!;
+    expect(before.state.phase).toBe('finished');
+    env.send('g2', { t: 'start' });
+    expect(env.lastError('g2')?.code).toBe('NOT_HOST');
+    env.send('h2', { t: 'start' });
+    const room = env.mgr.getRoom(code)!;
+    expect(room.state.phase).toBe('playing');
+    expect(room.state.players.map((p) => p.id)).toEqual(ids);
+    expect(room.state.version).toBeGreaterThan(before.state.version);
+    expect(room.info.match).not.toBe(before.info.match);
+  });
+});
+
 describe('leaving, host handover, empty rooms', () => {
   it('host disconnecting in the lobby hands the host role to a connected human', () => {
     fresh();

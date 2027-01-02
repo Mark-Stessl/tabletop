@@ -9,6 +9,26 @@ import { DieSparks } from './sparks';
 export { roomOf, skinGeometry } from './kit';
 
 const FADE_S = 0.45;
+/** in the menus the next skin is drawn over the last one like a sleeve, from the table up: seconds, and how far above and below the middle */
+const WIPE_S = 0.5, REACH = 0.95;
+const ease = (x: number) => x * x * (3 - 2 * x);
+/** each skin shows between two heights; where it grows there is a thin line of light */
+function sleeved(m: THREE.Material, planes: THREE.Plane[]) {
+  const was = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
+  m.clippingPlanes = planes;
+  m.onBeforeCompile = (s, gl) => {
+    was(s, gl);
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `#if NUM_CLIPPING_PLANES > 0
+      float rim = 1. - smoothstep(0., .07, clippingPlanes[0].w - dot(vClipPosition, clippingPlanes[0].xyz));
+      outgoingLight += vec3(1., .8, .42) * rim * rim * 2.6;
+      #endif
+      #include <opaque_fragment>`,
+    );
+  };
+  m.customProgramCacheKey = () => key + 'sleeve';
+}
 
 export class DieCoat {
   readonly group = new THREE.Group();
@@ -16,9 +36,14 @@ export class DieCoat {
   cover = 0;
   /** size of the game's own die while a skin fades over it: the skins are rounder, its corners must not stick out */
   get under() {
-    return 1 - 0.1 * this.cover;
+    return this.keep ? 1 : 1 - 0.1 * this.cover;
   }
   private stack: { id: number; body: Body; op: number }[] = [];
+  /** the heights a skin shows between: its own edge and that of the next one over it */
+  private edges = new Map<Body, [THREE.Plane, THREE.Plane]>();
+  /** in the menus: what the game's own die shows above */
+  readonly skirt = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e3);
+  private mid = new THREE.Vector3();
   private made = new Map<number, Promise<Body>>();
   private done = new Map<number, Body>();
   private want = 0;
@@ -38,6 +63,7 @@ export class DieCoat {
     /** the games throw it: less than 1 when several dice share the table, more where the throws are soft */
     sparks = 0,
   ) {
+    if (keep) gl.localClippingEnabled = true;
     if (!sparks || !place) return;
     place.scene.add((this.sparks = new DieSparks(size)).group);
     place.scene.add((this.debris = new Debris(gl, place, size, sparks)).group);
@@ -56,6 +82,11 @@ export class DieCoat {
   }
   private async make(id: number): Promise<Body> {
     const look = await lookOf(this.gl, id), body = look.build(this.size, this.radius);
+    if (this.keep) {
+      const e: [THREE.Plane, THREE.Plane] = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e3), new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e3)];
+      this.edges.set(body, e);
+      for (const m of body.mats) sleeved(m, e);
+    }
     if (this.dead) return body;
     await this.debris?.ready(id, look);
     // without the wait the first frame with a new skin would stutter
@@ -102,21 +133,27 @@ export class DieCoat {
   get busy() {
     return !!this.debris?.busy || this.want === 10;
   }
+  /** it is in a hand, not in the air */
+  set held(on: boolean) {
+    if (this.debris) this.debris.held = on;
+    if (this.sparks) this.sparks.held = on;
+  }
 
   tick(dt: number) {
     this.sparks?.tick(dt, this.group);
     this.debris?.tick(dt, this.group);
-    const step = Math.min(dt, 0.05) / FADE_S;
+    const step = Math.min(dt, 0.05) / (this.keep ? WIPE_S : FADE_S);
     const top = this.stack.at(-1);
     if (top && top.id === this.want) {
       top.op = Math.min(1, top.op + step);
       if (top.op === 1) while (this.stack.length > 1) this.drop(0);
     } else if (!this.want) for (let i = this.stack.length - 1; i >= 0; i--) if ((this.stack[i]!.op -= step) <= 0) this.drop(i);
     this.cover = 0;
+    if (this.keep) this.slide();
     const heat = this.debris?.heat ?? 0, now = performance.now() / 1000;
     this.stack.forEach(({ id, body, op }, i) => {
       for (const o of body.object.children.length ? body.object.children : [body.object]) o.renderOrder = i;
-      for (const m of body.mats) m.opacity = op;
+      for (const m of body.mats) m.opacity = this.keep ? 1 : op;
       this.cover = Math.max(this.cover, op);
       // embers and stars breathe, a blow lights it up
       const breath = id === 1 ? 0.86 + 0.14 * Math.sin(now / 0.56) : id === 5 ? 0.88 + 0.12 * Math.sin(now * 2.3) + 0.05 * Math.sin(now * 7.1) : 1;
@@ -125,6 +162,16 @@ export class DieCoat {
     });
   }
 
+  /** puts all edges where they are now */
+  private slide() {
+    const y = this.group.getWorldPosition(this.mid).y, high = (op: number) => (op >= 1 ? 1e3 : y - REACH * this.size + 2 * REACH * this.size * ease(Math.max(0, op)));
+    this.stack.forEach(({ body, op }, i) => {
+      const [own, next] = this.edges.get(body)!, over = this.stack[i + 1];
+      own.constant = high(op);
+      next.constant = over ? -high(over.op) : 1e3;
+    });
+    this.skirt.constant = this.stack[0] ? -high(this.stack[0].op) : 1e3;
+  }
   private free(body: Body) {
     for (const m of body.mats) m.dispose();
     for (const o of body.object.children) (o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).dispose();

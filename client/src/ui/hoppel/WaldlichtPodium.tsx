@@ -163,5 +163,5 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  <span className="hp-v6-bun" aria-label={`${p.left} von ${p.total} Hasen übrig`}>{Array.from({length:p.total},(_,k)=><span key={k} style={{color:k<p.left?(i?p.color:'#e0a010'):'rgba(74,42,18,.2)'}}><RabbitIcon size={i?13:17}/></span>)}</span>
  </li>)}</ol>
  <CoinLine className="px-[18px] [color:#4a2611]" />
- <div className="hp-v6-actions">{again&&<button onClick={again}>Noch einmal ↻</button>}<button onClick={back}>Verlassen</button></div></section></div>
+ <div className="hp-v6-actions">{again?<button onClick={again}>Noch einmal ↻</button>:<span className="self-center text-[13px] font-[700] opacity-70">Der Host kann noch eine Runde starten.</span>}<button onClick={back}>Verlassen</button></div></section></div>
 }

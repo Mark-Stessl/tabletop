@@ -857,3 +857,69 @@ await breathe()
 t.tick.push(time=>rotors.forEach(p=>p.rotation.x=time*3))
 t.berths=berths;t.top=top
 };
+
+// The tender below the ship: one little boat with the card piles and a wide tray for the die. Its middle is the middle of
+// the tray; the piles lie 6.15 to the left of it (see `piles` and `tray` in game.js). The floor of the tray is at 0.069.
+window.wkTender = async ({ T, breathe, baking, bake, group, mesh, box, gem, cylinder, ring, rod, glow, shine, canvasMap, WOOD, COPPER, t, root }) => {
+const { BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, PlaneGeometry, TubeGeometry, CatmullRomCurve3, Vector3, DoubleSide } = T, PI = Math.PI, { sin, cos } = Math;
+const navy=0x122549,teal=0x08747e,brass=0xffbc53,oak=[0x9b4726,0xb6602b,0xa65127,0xca7841,0x9e4e25],light=shine(0xffdf8c);
+const A=-9.1,B=5.05,HALF=2.62,still=group(root),top=-.03;
+// half the width at x: round at the stern, a pointed bow on the left
+const width=x=>{const a=(x-A)/3.6,b=(B-x)/1.5;return HALF*Math.min(1,a<1?Math.sqrt(1-(1-Math.max(0,a))**2.1):1,b<1?Math.sqrt(1-(1-Math.max(0,b))**3):1)};
+const xs=Array.from({length:61},(_,n)=>{const u=n/60;return A+(B-A)*(.5-.5*cos(PI*u))});
+const outline=(k,y,cut)=>[...xs.map(x=>[x,width(x)]),...[...xs].reverse().map(x=>[x,-width(x)])].map(([x,z])=>new Vector3((x-(A+B)/2)*cut+(A+B)/2,y,z*k));
+// the hull, one band of planks below the other, each a little narrower
+const bands=[[1.03,.1,1.008],[1.035,-.34,1.008],[1,-.72,.995],[.86,-1.08,.965],[.58,-1.38,.9],[.1,-1.52,.8]],skins=[navy,0x17407a,teal,0x6b2f1c,0x52210f];
+for(let j=0;j<bands.length-1;j++){
+const a=outline(...bands[j]),b=outline(...bands[j+1]),p=[];
+a.forEach((v,n)=>{const w=a[(n+1)%a.length],c=b[n],d=b[(n+1)%a.length];for(const q of [v,w,c,w,d,c])p.push(q.x,q.y,q.z)});
+const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(p,3));g.computeVertexNormals();
+mesh(still,g,new MeshStandardMaterial({color:skins[j],side:DoubleSide,roughness:.7}),0,0,0);
+}
+await breathe();
+const loop=(k,y,cut,col,r)=>mesh(still,new TubeGeometry(new CatmullRomCurve3(outline(k,y,cut).filter((_,n)=>n%3===0),true),150,r,6,true),col,0,0,0);
+loop(1.03,.13,1.008,brass,.075);loop(1.045,-.34,1.01,brass,.045);loop(1.01,-.72,.997,COPPER,.05);
+// the deck: planks along the boat, each as long as the boat is wide enough for it
+const rows=15,step=2*HALF/rows;
+for(let n=0;n<rows;n++){
+const z=-HALF+step*(n+.5),edge=Math.abs(z)+step*.35,in_=xs.filter(x=>width(x)>edge),x0=in_[0]+.03,x1=in_.at(-1)-.03;
+let x=x0,k=0;while(x<x1-.05){const l=Math.min(x1-x,(k?3.1:1.3+(n*1.37)%2)),c=oak[(n*3+k*2)%5];box(still,c,x+l/2,top-.05,z,l-.025,.1,step-.022);x+=l;k++}
+}
+await breathe();
+// the tray for the die: a wooden frame with brass corners around dark blue felt with a compass star
+const X=3.1,Z=1.72,rim=.17;
+mesh(still,new PlaneGeometry(2*X,2*Z),new MeshBasicMaterial({map:canvasMap((c,s)=>{
+const g=c.createRadialGradient(s/2,s/2,s*.05,s/2,s/2,s*.7);g.addColorStop(0,'#24528f');g.addColorStop(1,'#10254f');c.fillStyle=g;c.fillRect(0,0,s,s);
+c.save();c.translate(s/2,s/2);c.scale(Z/X,1);c.strokeStyle='#ffcb70';c.fillStyle='#ffcb70';c.globalAlpha=.5;c.lineWidth=s*.006;
+for(const r of [.37,.34])c.beginPath(),c.arc(0,0,s*r,0,7),c.stroke();
+for(let j=0;j<32;j++){c.save();c.rotate(j*PI/16);c.fillRect(-s*.003,-s*.34,s*.006,s*(j%4?.018:.035));c.restore()}
+for(let j=0;j<8;j++){const r=s*(j%2?.17:.29);c.save();c.rotate(j*PI/4);c.globalAlpha=.42;c.beginPath();c.moveTo(0,-r);c.lineTo(s*.04,-s*.05);c.lineTo(0,0);c.fill();c.globalAlpha=.2;c.beginPath();c.moveTo(0,-r);c.lineTo(-s*.04,-s*.05);c.lineTo(0,0);c.fill();c.restore()}
+c.restore();c.globalAlpha=.55;c.strokeStyle='#ffcb70';c.lineWidth=s*.005;c.strokeRect(s*.022,s*.035,s*.956,s*.93);
+},1024)}),0,.066,0).rotation.x=-PI/2;
+for(const s of [-1,1]){
+box(still,WOOD,0,.13,s*(Z+rim/2),2*X+2*rim,.36,rim);box(still,WOOD,s*(X+rim/2),.13,0,rim,.36,2*Z);
+box(still,brass,0,.325,s*(Z+rim/2),2*X+2*rim-.3,.03,.07);box(still,brass,s*(X+rim/2),.325,0,.07,.03,2*Z-.1);
+for(const q of [-1,1]){box(still,brass,s*(X+rim/2),.14,q*(Z+rim/2),rim+.09,.42,rim+.09);gem(still,light,s*(X+rim/2),.41,q*(Z+rim/2),.085)}
+}
+// where the cards lie: a teal cloth held by a brass edge
+const C=-6.15;
+box(still,0xd99a3e,C,-.022,0,3.62,.05,2.5);box(still,teal,C,-.015,0,3.5,.05,2.38);
+for(const s of [-1,1]){box(still,brass,C,.016,s*1.13,3.3,.012,.03);box(still,brass,C+s*1.63,.016,0,.03,.012,2.26)}
+// lamps at the bow and along the far side, a rail between them
+const post=(x,z,h)=>{cylinder(still,navy,x,h/2,z,.07,h);for(const y of [.06,h-.05])cylinder(still,brass,x,y,z,.1,.08);gem(still,light,x,h+.1,z,.13);glow(root,0xffc868,x,h+.1,z,1.1)};
+const far=[-7.3,-5.2,-3.4].map(x=>[x,-width(x)+.14]);far.forEach(([x,z])=>post(x,z,.82));
+for(let n=1;n<far.length;n++)for(const y of [.4,.7])rod(still,y>.5?brass:COPPER,[far[n-1][0],y,far[n-1][1]],[far[n][0],y,far[n][1]],.035);
+post(-8.75,0,.62);
+await breathe();
+// four turning rotors on outriggers carry it
+for(const [x,s] of [[-7,1],[-7,-1],[3.9,1],[3.9,-1]]){
+const z=s*(width(x)+1.02),pod=group(still,x,-.42,z);
+for(const d of [-.28,.28])rod(still,COPPER,[x+d,-.3,s*(width(x)-.05)],[x+d*.5,-.42,z-s*.75],.06);
+ring(pod,navy,0,0,0,.84,.1);ring(pod,brass,0,.09,0,.84,.035);cylinder(pod,navy,0,-.05,0,.15,.3,.1);
+const turn=group(root,x,-.34,z);
+for(let j=0;j<4;j++){const b=group(turn);b.rotation.y=j*PI/2;box(b,0x9c2f32,.4,0,0,.62,.03,.17).rotation.x=.35}
+gem(turn,brass,0,.05,0,.13);bake(turn);
+t.tick.push(time=>{turn.rotation.y=time*9*(s>0?1:-1)});
+}
+for(const _ of baking(still))await breathe();
+};

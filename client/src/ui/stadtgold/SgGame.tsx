@@ -36,6 +36,7 @@ import { SgRules } from './SgRules';
 type SafeArea = NonNullable<SgSceneProps['safeArea']>;
 import { TALER, boardOf, clock, money, playerName, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 import { BAR_ICON, BAR_LINE, CornerBar } from '../CornerBar';
+import { FullScreenButton } from '../FullScreen';
 import { startTrack } from '../../audio/track';
 import musicUrl from '../../audio/stadtgold/music.mp3?url';
 
@@ -51,6 +52,7 @@ interface Props {
   hostTab: boolean;
   /** `t` = recorded physical throw of both dice (roll actions only) */
   onAction: (a: stadtgold.Action, t?: DiceThrow2) => void;
+  onAgain: () => void;
   onLeave: () => void;
 }
 
@@ -79,7 +81,7 @@ const PAY_LABEL: Partial<Record<stadtgold.PayReason, string>> = {
   pot: 'Topf',
 };
 
-export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onLeave }: Props) {
+export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
   const { game, seats, events } = sg;
   const lang = useLang();
   const board = useMemo(() => boardOf(game), [game]);
@@ -891,6 +893,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
           </nav>
           <i className={BAR_LINE} aria-hidden />
           <div className="inline-flex gap-[2px]" role="group" aria-label="Kamera">
+            <FullScreenButton className={BAR_ICON} />
             <button
               type="button"
               className={BAR_ICON}
@@ -1113,7 +1116,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
 
       <AnimatePresence>
         {game.phase === 'gameOver' && !overHidden && (
-          <SgGameOver game={game} seats={seats} myId={myId} onHome={onLeave} onViewBoard={() => setOverHidden(true)} />
+          <SgGameOver game={game} seats={seats} myId={myId} onAgain={isHost ? onAgain : undefined} onHome={onLeave} onViewBoard={() => setOverHidden(true)} />
         )}
       </AnimatePresence>
       {game.phase === 'gameOver' && overHidden && (

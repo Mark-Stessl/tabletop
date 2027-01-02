@@ -131,6 +131,10 @@ export async function buildTray(gl: THREE.WebGLRenderer, cv: HTMLCanvasElement, 
   const die = new THREE.Group(), own = plain();
   const coat = new DieCoat(gl, 1, 0.15, { scene, camera, walls: (w) => walls(w, 0.9, 0.22) }, true, 1);
   die.add(own, coat.group);
+  own.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+    if (m) m.clippingPlanes = [coat.skirt];
+  });
   scene.add(die);
 
   const p0 = new THREE.Vector3(0, 0.5, 0), p1 = p0.clone(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
@@ -254,6 +258,7 @@ export async function buildTray(gl: THREE.WebGLRenderer, cv: HTMLCanvasElement, 
     last = now;
     if (hold) carry(dt, hold.to);
     else simulate(dt);
+    coat.held = !!hold;
     coat.tick(dt);
     own.visible = coat.cover < 1;
     own.scale.setScalar(coat.under);

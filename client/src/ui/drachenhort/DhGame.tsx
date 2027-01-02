@@ -274,7 +274,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
           <Nights night={g.night} />
         </div>
       )}
-      <Banner side="right" width={hostTab ? 252 : 198}>
+      <Banner side="right" width={hostTab ? 302 : 248}>
         {hostTab && <HostMark />}
         <button onClick={() => scene.current?.resetCamera()} aria-label="Kamera zurücksetzen" title="Kamera zurücksetzen">
           <svg viewBox="0 0 24 24" aria-hidden>

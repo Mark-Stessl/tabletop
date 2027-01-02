@@ -326,6 +326,7 @@ export function tableDie(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: TH
       halo.visible = glow > 0.01;
       halo.position.set(die.position.x, die.position.y - 0.48, die.position.z);
       const covered = coat.cover;
+      coat.held = !!hold;
       coat.tick(dt);
       own.visible = coat.cover < 1;
       own.scale.setScalar(coat.under);

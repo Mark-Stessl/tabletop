@@ -701,6 +701,7 @@ window.boot = async function (T, K, offline = false) {
       (scene.flat ? '' : choice([['Tisch', 'Tisch'], ['Karte', 'Karte'], ['Halle', 'Meer']], view) + choice([['day', 'Tag'], ['night', 'Nacht']], night ? 'night' : 'day')) +
       toggle('army', 'Alle Truppenzahlen', $('labels').classList.contains('all')) +
       toggle('fast', 'Kurze Kämpfe', quick) +
+      toggle('full', 'Vollbild', parent.document.fullscreenElement) +
       (scene.flat ? '' : toggle('eco', 'Sparmodus', scene.economy)) +
       '</section><section><h3>Nachschlagen</h3><div class="links"><button data-do="guide">' + pic('i-w3') + 'Würfel</button><button data-do="log">' + pic('i-marsch') + 'Chronik</button>' +
       (scene.flat ? '' : '<button data-do="sites">' + pic('i-stadt') + 'Orte</button>') +
@@ -1861,6 +1862,11 @@ window.boot = async function (T, K, offline = false) {
       if (plan !== +v[6]) play('tactic' + v[6]);
       plan = +v[6];
       return deck();
+    }
+    if (v === 'full') {
+      const d = parent.document;
+      (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).then(paintMenu, () => {});
+      return;
     }
     if (v === 'fast') {
       quick = !quick;

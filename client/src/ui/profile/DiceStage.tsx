@@ -31,6 +31,14 @@ function plainDie() {
   return g;
 }
 
+/** the plain die shows above the edge of the skin that is drawn over it */
+function skirted(own: THREE.Object3D, coat: DieCoat) {
+  own.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+    if (m) m.clippingPlanes = [coat.skirt];
+  });
+}
+
 /** a bought die does one flip: seconds until it lands */
 const LAND = 0.6;
 /** a click throws it: seconds, how far it turns, and its three hops */
@@ -90,6 +98,7 @@ async function build(start: number): Promise<Table | null> {
   const own = plainDie();
   const coat = new DieCoat(gl, 1, 0.15, { scene, camera }, true);
   die.add(own, coat.group);
+  skirted(own, coat);
   scene.add(key, floor, die);
   coat.set(start, true);
   let born = performance.now(), seen: (() => void) | null = null;

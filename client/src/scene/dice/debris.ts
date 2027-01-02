@@ -8,7 +8,9 @@ import { loadPhysics } from './physics';
 const TAU = Math.PI * 2, STEP = 1 / 120, FALL = 62 * 0.62;
 /** speeds in edges per second */
 const FAST = 5, STILL = 0.25;
-const MOTES = 500, PUFFS = 130, DUST = 9000, STREAKS = 160, PARTS = 160, PER_BATCH = 60;
+const MOTES = 160, PUFFS = 40, DUST = 3000, STREAKS = 60, PARTS = 46, PER_BATCH = 46;
+/** how much of the amounts in kit.ts really comes off: a few pieces that can be told apart, not a heap */
+const PIECES = 0.34, AIRY = 0.3, SMOKE = 0.4;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -209,6 +211,8 @@ export class Debris {
   readonly group = new THREE.Group();
   /** how much a blow has lit the die up */
   heat = 0;
+  /** somebody carries it: however fast the hand is, nothing comes off */
+  held = false;
   private skin = 0;
   private looks = new Map<number, Outfit>();
   private ground = new Ground();
@@ -334,7 +338,8 @@ export class Debris {
       const turn = 2 * Math.acos(Math.min(1, q0.w));
       this.w.set(q0.x, q0.y, q0.z);
       if (turn > 1e-4) this.w.normalize().multiplyScalar(Math.min(40, turn / dt));
-      if (this.skin) this.watch(dt);
+      if (this.held) this.carried();
+      else if (this.skin) this.watch(dt);
       this.before.copy(this.v);
     } else this.before.set(0, 0, 0);
     if (this.busy) this.move(dt, known ? this.p : this.p1);
@@ -345,6 +350,15 @@ export class Debris {
   private get low() {
     const e = basis.makeRotationFromQuaternion(this.q1).elements;
     return this.p1.y - 0.44 * (Math.abs(e[1]!) + Math.abs(e[5]!) + Math.abs(e[9]!)) - 0.06 - this.ground.at(this.p1.x, this.p1.z);
+  }
+  /** in the hand: what still lies there from the last throw goes, and the next one starts afresh */
+  private carried() {
+    if (this.flying || this.rest) for (const p of this.parts) if (p.gone > 0) p.gone = Math.min(p.gone, p.age + rnd(0, 0.25));
+    this.flying = this.thrown = false;
+    this.blow = null;
+    this.rest = 0;
+    this.quiet = 1;
+    this.due.fill(0);
   }
   private watch(dt: number) {
     const speed = this.v.length(), spin = this.w.length();
@@ -378,22 +392,22 @@ export class Debris {
     const high = this.low > 0.16;
     const blow = BLOW[this.skin]!;
     // what a hit has loosened comes off in the air, flung away by the spin
-    if (this.flying && this.quiet < 0.5 && high && spin > 6 && blow.loose && Math.random() < dt * 34 * this.share) {
+    if (this.flying && this.quiet < 0.5 && high && spin > 6 && blow.loose && Math.random() < dt * 9 * this.share) {
       const at = new THREE.Vector3(rnd(-0.5, 0.5), rnd(-0.5, 0.5), Math.random() < 0.5 ? -0.5 : 0.5).applyQuaternion(this.q1), out = at.clone().normalize();
       const v = this.w.clone().cross(at).add(this.v).multiplyScalar(2.2);
       at.add(this.p1);
       this.shed(blow.loose, at, out, v, 0.15);
       if (this.skin === 6 && Math.random() < 0.4) this.puff(at, out, this.v, 0.2, '#fff6ea', 1, 0.5);
     }
-    if (this.quiet > 0.03 && high && speed > (this.flying ? 2 : FAST)) this.shedAir(dt);
+    if (this.flying && this.quiet > 0.03 && high && speed > 2) this.shedAir(dt);
   }
 
   private hit(at: THREE.Vector3, n: THREE.Vector3, v: THREE.Vector3, hard: number) {
     const b = BLOW[this.skin]!, flat = n.y > 0.7;
-    for (const [kind, k] of Object.entries(b.parts)) for (let i = Math.floor(k * hard * this.share + Math.random()); i > 0; i--) this.shed(kind, at, n, v, hard);
-    if (b.cloud) this.puff(at, n, v, hard, b.cloud[0], ((b.cloud[1] + b.cloud[2] * hard) * this.share) | 0, b.cloud[3], b.cloud[4]);
+    for (const [kind, k] of Object.entries(b.parts)) for (let i = Math.floor(k * PIECES * hard * this.share + Math.random()); i > 0; i--) this.shed(kind, at, n, v, hard);
+    if (b.cloud) this.puff(at, n, v, hard, b.cloud[0], Math.ceil((b.cloud[1] + b.cloud[2] * hard) * SMOKE * this.share), b.cloud[3], b.cloud[4]);
     if (b.dust && flat) this.dustDown(at, v, hard * b.dust[1], b.dust[0]);
-    if (b.sparks) this.spray(at, n, v, hard, ((b.sparks[0] + b.sparks[1] * hard) * this.share) | 0);
+    if (b.sparks) this.spray(at, n, v, hard, ((b.sparks[0] + b.sparks[1] * hard) * SMOKE * this.share) | 0);
     if (b.heat) this.heat = Math.min(1.9, this.heat + hard * b.heat);
   }
   /** one part breaks off at `at`; `n` points away from what was hit, `v` is how fast the die was there */
@@ -418,7 +432,7 @@ export class Debris {
         .setLinearDamping(kind.light ? 2.5 : 0.25).setAngularDamping(0.7).setCcdEnabled(true),
     );
     w.createCollider(bodyOf(R, kind, s), body);
-    this.parts.push({ body, kind, batch, s, age: 0, gone: rnd(4.2, 6.2), home: rnd(0.35, 1.15), mends: name === 'scherbe' });
+    this.parts.push({ body, kind, batch, s, age: 0, gone: rnd(2.2, 3.4), home: rnd(0.35, 1.15), mends: name === 'scherbe' });
   }
   private drop(p: Part) {
     p.batch.n--;
@@ -445,7 +459,7 @@ export class Debris {
     const d = this.dust;
     colour.set(color);
     if (!this.dusty || this.sweep) (d.tint.array as Float32Array).fill(0);
-    for (let i = (500 + 4200 * hard) * this.share; i > 0; i--) {
+    for (let i = (160 + 1400 * hard) * this.share; i > 0; i--) {
       const a = rnd(0, TAU), r = Math.abs(rnd(-1, 1) * rnd(-1, 1)) * (0.3 + hard * 0.75), f = Math.random() * 0.05, x = at.x + Math.cos(a) * r + v.x * f, z = at.z + Math.sin(a) * r + v.z * f, k = (this.dustAt = (this.dustAt + 1) % DUST);
       d.pos.setXYZ(k, x, this.ground.at(x, z) + 0.012, z);
       d.tint.setXYZW(k, colour.r, colour.g, colour.b, rnd(0.2, 0.8));
@@ -458,7 +472,7 @@ export class Debris {
 
   /** what sits loose comes off the turning corners */
   private shedAir(dt: number) {
-    const a = AIR[this.skin]!, way = (this.v.length() + this.w.length() * 0.3) * dt * this.share, corner = new THREE.Vector3(), slip = new THREE.Vector3();
+    const a = AIR[this.skin]!, way = (this.v.length() + this.w.length() * 0.3) * dt * this.share * AIRY, corner = new THREE.Vector3(), slip = new THREE.Vector3();
     const loose = () => {
       const k = (Math.random() * 3) | 0;
       corner.set(rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5));

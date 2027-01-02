@@ -1,7 +1,7 @@
 // The signs around the table: room, sound, the race on the left, whose turn it is and the balloon with the die.
 window.wkStartUi = () => {
   const $ = (q) => document.querySelector(q), C = ['#e5402f', '#2f74ee', '#36b257', '#a955dd', '#f0912a', '#17aabd'];
-  const I = { vol: 'M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5', out: 'M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4', book: 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14' };
+  const I = { full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', vol: 'M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5', out: 'M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4', book: 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14' };
   const ic = (k, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${I[k]}"/></svg>`;
   const body = 'M30 2C12 2 3 15 3 28C3 42 17 51 22 60H38C43 51 57 42 57 28C57 15 48 2 30 2Z', mid = 'M30 2C21 2 17 15 17 28C17 42 24 51 26 60H34C36 51 43 42 43 28C43 15 39 2 30 2Z';
   const PIPS = { 1: [[20, 19]], 2: [[11, 10], [29, 28]], 3: [[11, 10], [20, 19], [29, 28]], 4: [[11, 10], [29, 10], [11, 28], [29, 28]], 5: [[11, 10], [29, 10], [20, 19], [11, 28], [29, 28]], 6: [[11, 9], [29, 9], [11, 19], [29, 19], [11, 29], [29, 29]] };
@@ -17,7 +17,7 @@ window.wkStartUi = () => {
   const ui = document.createElement('div');
   ui.id = 'ui'; ui.hidden = true;
   ui.innerHTML = `<div class="room sign"><span>Raum<b></b></span><i></i><button data-do="book">${ic('book', 20)}Regeln</button></div>
-    <div class="bar sign"><button data-do="vol" aria-label="Lautstärke" aria-expanded="false">${ic('vol')}</button><i></i><button data-do="out" class="leave" aria-label="Partie verlassen">${ic('out')}<b>Sicher?</b></button></div>
+    <div class="bar sign"><button data-do="vol" aria-label="Lautstärke" aria-expanded="false">${ic('vol')}</button><i></i><button data-do="full" aria-label="Vollbild" title="Vollbild">${ic('full')}</button><i></i><button data-do="out" class="leave" aria-label="Partie verlassen">${ic('out')}<b>Sicher?</b></button></div>
     <div class="sound sign" inert>${[['music', 'Musik', 100], ['sfx', 'Effekte', 100], ['ambient', 'Umgebung', 60]].map(([k, n, v]) => `<div class="kanal"><button data-off="${k}" aria-pressed="true" title="${n} ausschalten">${ic('vol', 20)}<span>${n}</span></button><input aria-label="${n}" type="range" min="0" max="100" value="${v}" data-vol="${k}" style="--v:${v}%"><output>${v}</output></div>`).join('')}</div>
     <div class="race"><i class="line"></i><svg class="star" viewBox="0 0 48 48"><path d="M24 2L30 17L46 18L34 28L38 44L24 35L10 44L14 28L2 18L18 17Z" fill="#ffd45e" stroke="#7a4510" stroke-width="2.500" stroke-linejoin="round"/></svg>${[25, 50, 75].map((v) => `<i class="tick" style="bottom:${v}%"></i>`).join('')}<div class="fleet"></div></div>
     <div class="say sign"><b></b><p></p></div>
@@ -80,7 +80,7 @@ window.wkStartUi = () => {
     const n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); n.buffer = all[i]; n.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = v; f.type = 'lowpass'; f.frequency.value = v < 1 ? 2600 + 13000 * v : 18000; n.connect(f).connect(g).connect(fx); n.start(t);
   };
   // worked out once in silence, so that the first roll is as quick as the others
-  setTimeout(function early() { if (parent.document.querySelector('[data-passage]')) return setTimeout(early, 300); const f = wkWurf.throwTo([0, 1, 0], wkWurf.lying([5.36, 0.634, 0], [0, 0, 0, 1])); if (!f) return; const job = wkWurf.slices(f.hits, wkWurf.style.board, 48000); (function go() { if (!job.next().done) setTimeout(go, 30); })(); }, 900);
+  setTimeout(function early() { if (parent.document.querySelector('[data-passage]')) return setTimeout(early, 300); const f = wkWurf.throwTo([0, 1, 0], wkWurf.lying([wkWurf.at.x, 0.634, 0], [0, 0, 0, 1])); if (!f) return; const job = wkWurf.slices(f.hits, wkWurf.style.board, 48000); (function go() { if (!job.next().done) setTimeout(go, 30); })(); }, 900);
   // the roll as a whole: every touch of the falling die
   window.wkFall = (hits) => { if (ac && loud('sfx')) wkWurf.play(ac, fx, hits, ac.currentTime); };
   // a pilot sets down on a field; the wooden bars climb with every step of a move
@@ -117,6 +117,7 @@ window.wkStartUi = () => {
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { sound(false); ask(false); } });
   ui.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.do === 'full') { const d = parent.document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => {}); return; }
     if (b.dataset.do === 'vol') { ask(false); return sound(!pop.classList.contains('open')); }
     if (b.dataset.do === 'out') { sound(false); if (!leave.classList.contains('sure')) return ask(true); wkPages.away(); return; }
     ({ book: () => wkBook.open(0, b), roll: () => wk.roll(), result: () => wkPages.back() })[b.dataset.do]?.();

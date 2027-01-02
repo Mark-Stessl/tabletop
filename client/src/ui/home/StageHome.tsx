@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { GameId } from '@tabletop/shared';
 import { useAccount } from '../../net/account';
 import { AccountChip } from '../AccountChip';
+import { FullScreenButton } from '../FullScreen';
 import { Spinner } from '../common';
 import { swipeGames, swipeRail } from './swipe';
 import { CodeTicket } from './CodeTicket';
@@ -158,7 +159,10 @@ export function StageHome(p: Props) {
               ))}
             </nav>
             {p.top && <div className="flex flex-col items-center gap-[8px] self-center text-[#ffffffd6] max-[760px]:order-last max-[760px]:w-full">{p.top}</div>}
-            {phone ? <PlayerPhone {...p} /> : <Player {...p} />}
+            <div className="flex items-start gap-[10px]">
+              <FullScreenButton size={19} className={`grid size-[46px] flex-none cursor-pointer place-items-center rounded-full border-0 text-[#ffffffd6] transition-transform duration-150 active:scale-95 ${GLASS}`} />
+              {phone ? <PlayerPhone {...p} /> : <Player {...p} />}
+            </div>
           </header>
 
           <main className="flex flex-1 items-end pb-[22px] pt-[28px]">
