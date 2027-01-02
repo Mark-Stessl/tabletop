@@ -1030,7 +1030,7 @@ export function buildModel(scene: T.Scene) {
   bake(egg);
 
   // The receiving bowl stays on the table, clear of the rotating chest.
-  const bowl = group(scene, 4.32, 0.014, 2.12);
+  const bowl = group(scene, 5.15, 0.014, 1.75);
   shadow(bowl, 0, 0.007, 0, 1.06);
   turned(bowl, '#156276', [
     [0, 0],

@@ -3,13 +3,17 @@ import { podium } from './podium';
 import * as T from 'three';
 import { buildModel, PI } from './model';
 export const CORN_SEATED = 0.53;
-export type Move = { slot: number; launch: boolean; at: number; color: string; name: string; gag: number };
+export type Move = { slot: number; launch: boolean; at: number; color: string; name: string; gag: number; /** she lays a golden egg */ gold?: boolean };
 export type Board = {
   pegs: (string | null)[];
   move: Move | null;
   enabled: boolean;
   spin: number;
   eggs?: number;
+  /** which of the eggs in the bowl are golden */
+  gold?: number[];
+  /** moves the picture: share of the window to the right / up, and how far back the camera stands */
+  view?: [number, number, number];
   onNudge?: () => void;
   awards?: { names: string[]; at: number };
   pick: (slot: number) => void;
@@ -125,6 +129,33 @@ export function stage(host: HTMLDivElement, read: () => Board) {
     lean = 0,
     tilt = 0;
   const sin = Math.sin;
+  const at = [0, 0, 1];
+  const spot = new T.Vector3();
+  let beside = -9;
+  function shift() {
+    const v = read().view ?? [0, 0, 1], w = host.clientWidth, h = host.clientHeight;
+    v.forEach((n, i) => (at[i]! += (n - at[i]!) * 0.09));
+    camera.zoom = at[2]!;
+    camera.setViewOffset(w, h, -at[0]! * w, at[1]! * h, w, h);
+  }
+  // the golden egg, once in a long while: another coat for the same egg, and a few sparks around it
+  const coat = new T.MeshStandardMaterial({ color: '#ffc22e', metalness: 0.15, roughness: 0.2, emissive: '#e08a00', emissiveIntensity: 0.6 });
+  function gild(egg: T.Object3D, on: boolean) {
+    if (!!egg.userData.gold === on) return;
+    egg.userData.gold = on;
+    egg.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return;
+      o.userData.plain ??= o.material;
+      o.material = on ? coat : o.userData.plain;
+    });
+  }
+  const sparkGeo = new T.OctahedronGeometry(0.062), sparkMat = new T.MeshBasicMaterial({ color: '#ffe08a', transparent: true, depthWrite: false });
+  const sparks = Array.from({ length: 12 }, () => {
+    const o = new T.Mesh(sparkGeo, sparkMat);
+    o.visible = false;
+    m.smallEgg.parent!.add(o);
+    return o;
+  });
   function frame(now: number) {
     const b = read(),
       move = b.move,
@@ -133,7 +164,10 @@ export function stage(host: HTMLDivElement, read: () => Board) {
 
     m.bowl.visible = m.toy.visible = !b.awards;
     const count = b.eggs ?? 0;
-    m.collected.forEach((egg, i) => (egg.visible = i < count));
+    m.collected.forEach((egg, i) => {
+      egg.visible = i < count;
+      gild(egg, !!b.gold?.includes(i));
+    });
 
     if (show && show.root.userData.at !== b.awards?.at) {
       show.dispose();
@@ -322,6 +356,7 @@ export function stage(host: HTMLDivElement, read: () => Board) {
 
     m.egg.visible = explode && u > 1.055 && hatch < 0.086;
     m.smallEgg.visible = lay && u > 0.513;
+    gild(m.smallEgg, lay && !!move?.gold);
     m.crack.visible = explode && u > 1.76 && hatch < 0;
     if (m.smallEgg.visible) {
       const destination = m.collected[count % m.collected.length];
@@ -350,7 +385,16 @@ export function stage(host: HTMLDivElement, read: () => Board) {
       m.smallEgg.rotateZ(
         -2 * PI * arc + destination.rotation.z * arc - 0.18 * arc * (1 - settle) * Math.cos(6 * settle),
       );
-    } else if (m.egg.visible) {
+    }
+    sparks.forEach((o, i) => {
+      const q = (u - 0.56 - (i % 4) * 0.05) / 0.55;
+      o.visible = lay && !!move?.gold && !calm && q > 0 && q < 1;
+      if (!o.visible) return;
+      const a = i * 2.4, r = 0.25 + 0.75 * (1 - (1 - q) ** 3);
+      o.position.copy(m.smallEgg.position).add(new T.Vector3(r * sin(a), 0.15 + 0.55 * sin(i * 1.7) * r + 0.3 * q, r * Math.cos(a)));
+      o.scale.set(1, 1.9, 1).multiplyScalar(sin(PI * q) * (0.6 + 0.2 * (i % 3)));
+    });
+    if (m.egg.visible) {
       const drop = clamp((u - 1.163) / 0.241);
       const scale = smooth(u, 1.055, 1.163) * (1 - smooth(hatch, 0, 0.086));
       const tilt = 0.22 * (1 - drop) + 0.102 * sin(u * 49) * pulse(u, 1.46, 0.444);
@@ -385,6 +429,11 @@ export function stage(host: HTMLDivElement, read: () => Board) {
       f.rotation.set(0.69 * sin(7 * v + a), a + v * 2.8, 1.36 * sin(4 * v + i) + v * 1.72);
     });
 
+    // her speech bubble (.blase) hangs beside her head, wherever the crate has turned her
+    if (!explode && !b.awards) {
+      const x = Math.round(((m.head.getWorldPosition(spot).project(camera).x + 1) / 2) * host.clientWidth);
+      if (Math.abs(x - beside) > 1) host.parentElement?.style.setProperty('--huhn', `${(beside = x)}px`);
+    }
     m.evening(reduced.matches ? 0 : t);
     renderer.render(scene, camera);
   }

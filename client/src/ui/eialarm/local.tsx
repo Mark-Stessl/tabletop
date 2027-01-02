@@ -36,9 +36,9 @@ function Local() {
     );
     return () => clearTimeout(id);
   }, [game, bot]);
-  function add(isBot: boolean) {
+  function add() {
     const n = CR_SEAT_COLORS.findIndex((_, i) => !seats.some((s) => s.id === String(i)));
-    if (n >= 0) setSeats([...seats, seat(n, isBot)]);
+    if (n >= 0) setSeats([...seats, seat(n, true)]);
   }
   return (
     <Game
@@ -47,8 +47,7 @@ function Local() {
       events={match?.events ?? []}
       myId={bot ? null : (cur?.id ?? '0')}
       host
-      add={() => add(true)}
-      human={() => add(false)}
+      add={add}
       remove={(id) => setSeats(seats.filter((s) => s.id !== id))}
       start={() => update({ state: rules.createGame(seats, rng, true), events: [] })}
       leave={() => {

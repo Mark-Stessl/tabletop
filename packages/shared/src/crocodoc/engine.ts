@@ -13,6 +13,8 @@ import type { Rng } from '../stadtgold/rng';
 
 export const TEETH = 13;
 export const EGG_SLOTS=24;
+/** one laid egg in this many is golden */
+export const GOLD_ONE_IN=25;
 export const eggDuration=(launch:boolean)=>launch?4250:1150;
 export const CR_MIN_PLAYERS = 2;
 export const CR_MAX_PLAYERS = 6;
@@ -59,7 +61,7 @@ export type Action = { type: 'press'; seq: number; tooth: number };
 
 export type GameEvent =
   | { type: 'started'; players: string[] }
-  | { type: 'pressed'; player: string; tooth: number; bite: boolean }
+  | { type: 'pressed'; player: string; tooth: number; bite: boolean; /** Ei Alarm: what Hildegard does (4: she lays an egg), and whether the egg is golden */ gag?: number; gold?: boolean }
   | { type: 'out'; player: string }
   | { type: 'round'; round: number }
   | { type: 'won'; player: string }
@@ -111,7 +113,8 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
   const bite = action.tooth === s.trap;
   s.used[action.tooth] = true;
   if(s.pegs){s.pegs=[...s.pegs];s.pegs[action.tooth]=cur.color;}
-  events.push({ type: 'pressed', player: cur.id, tooth: action.tooth, bite });
+  const gag = s.pegs && !bite ? rng.int(0, 5) : undefined;
+  events.push({ type: 'pressed', player: cur.id, tooth: action.tooth, bite, ...(gag === undefined ? {} : { gag }), ...(gag === 4 && rng.int(1, GOLD_ONE_IN) === 1 ? { gold: true } : {}) });
   if (!bite) {
     s.current = nextAlive(s, s.current);
     events.push({ type: 'turnStarted', player: s.players[s.current]!.id });

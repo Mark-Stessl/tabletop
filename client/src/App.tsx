@@ -523,7 +523,7 @@ export function App() {
           {(screen === 'crLobby'||screen==='crGame') && r.game==='eialarm' && r.room && r.cr && (
             <motion.div key="egg" className="screen screen--game" {...screenMotion}>
               <Suspense fallback={<div>Hildegard zieht ein …</div>}>
-                <EggGame seats={r.cr.seats} game={r.cr.game} events={r.cr.events} code={r.room.code}
+                <EggGame seats={r.cr.seats} game={r.cr.game} events={r.cr.events} code={r.room.code} looks={r.room.looks}
                   myId={r.playerId} host={r.isHost} add={r.addBot} remove={r.removePlayer}
                   start={r.start} leave={leave} send={r.crAction} />
               </Suspense>

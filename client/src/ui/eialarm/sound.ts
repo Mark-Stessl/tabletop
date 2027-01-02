@@ -1,5 +1,6 @@
 import barnMusic from './Mondschein-Mais.mp3?inline';
 import { useEffect, useRef, useState } from 'react';
+import { play, useOff, useSoundMuted, useVolumes } from '../../audio/sound';
 import { STAR_AT } from './comet';
 import { CORN_SEATED, type Move } from './stage';
 import bank from './foley.mp3?inline';
@@ -87,13 +88,15 @@ export function playMove(ctx: BaseAudioContext, output: AudioNode, buffer: Audio
   cue(1, 3.532, 0.26, 0.717);
 }
 
+/** her sounds and the barn's music, as loud as the site's sliders say */
 export function useNestSound(move: Move | null, playing: boolean) {
+  const vol = useVolumes(), off = useOff(), muted = useSoundMuted();
+  const tune = muted || off.includes('music') ? 0 : vol.music, fx = muted || off.includes('sfx') ? 0 : vol.sfx;
   const [music, setMusic] = useState<AudioBuffer | null>(null);
   const musicGain = useRef<GainNode | null>(null);
 
   const context = useRef<AudioContext | null>(null);
   const [buffer, ready] = useState<AudioBuffer | null>(null);
-  const [muted, mute] = useState(false);
   function unlock() {
     if (!window.AudioContext) return;
     if (!context.current) {
@@ -110,7 +113,7 @@ export function useNestSound(move: Move | null, playing: boolean) {
         .then((b) => {
           if (context.current === ctx) ready(b);
         })
-        .catch(() => mute(true));
+        .catch(() => {});
     }
     if (context.current.state === 'suspended') void context.current.resume();
   }
@@ -123,12 +126,13 @@ export function useNestSound(move: Move | null, playing: boolean) {
   );
   useEffect(() => {
     const ctx = context.current;
-    if (!ctx || muted || !move || !buffer) return;
+    if (!ctx || !fx || !move || !buffer) return;
     const bus = ctx.createGain();
+    bus.gain.value = fx;
     bus.connect(ctx.destination);
     playMove(ctx, bus, buffer, move, ctx.currentTime - (performance.now() - move.at) / 1000);
     return () => bus.disconnect();
-  }, [move, muted, buffer]);
+  }, [move, fx, buffer]);
 
   useEffect(() => {
     const ctx = context.current;
@@ -161,21 +165,28 @@ export function useNestSound(move: Move | null, playing: boolean) {
       gain = musicGain.current;
     if (!ctx || !gain) return;
     gain.gain.setTargetAtTime(
-      muted ? 0 : launching ? 0.13 : 0.31,
+      tune * (launching ? 0.13 : 0.31),
       ctx.currentTime,
-      muted ? 0.008 : launching ? 0.095 : 0.24,
+      launching ? 0.095 : 0.24,
     );
-  }, [music, playing, muted, launching]);
+  }, [music, playing, tune, launching]);
   function nudge() {
     const ctx = context.current;
-    if (!buffer || muted || !ctx || ctx.state !== 'running') return;
+    if (!buffer || !fx || !ctx || ctx.state !== 'running') return;
     const source = ctx.createBufferSource(),
       gain = ctx.createGain();
     source.buffer = buffer;
-    gain.gain.value = 0.185;
+    gain.gain.value = 0.185 * fx;
     source.connect(gain);
     gain.connect(ctx.destination);
     source.start(ctx.currentTime, 1.5, 0.45);
   }
-  return { nudge, muted, unlock, toggle: () => mute((m) => !m) };
+  // you clicked your way in here: no need to wait for the next click
+  useEffect(() => {
+    if (navigator.userActivation?.hasBeenActive) unlock();
+  }, []);
+  useEffect(() => {
+    if (move?.gold) play('coins', { strength: 0.5 });
+  }, [move]);
+  return { nudge, unlock };
 }
