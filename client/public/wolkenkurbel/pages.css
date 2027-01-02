@@ -83,7 +83,6 @@ main{gap:1.8rem;padding:0 0 .5rem}
 h1{font:700 4rem/1 Georgia;letter-spacing:0;color:#ffe9ad;text-shadow:0 4px 0 #0b1130,0 0 34px #ffcf6a55}
 .shade{background:linear-gradient(#0b113022 50%,#0b1130aa)}
 .kopf{display:grid;justify-items:center}
-.code{user-select:text}
 .ein{display:inline-grid}.ein span{grid-area:1/1;display:flex;align-items:center;gap:.5em;transition:opacity .2s,transform .3s var(--out)}.ein span:last-child,.ein.fertig span:first-child{opacity:0;transform:translateY(.5em)}.ein.fertig span:last-child{opacity:1;transform:none}
 .wimpel{display:flex;align-items:center;gap:.55rem;margin-top:2px;padding:.5rem 2.1rem .95rem;font:700 1.2rem/1.2 Georgia;color:#2a1607;background:linear-gradient(#f0b448,#ffe08c 45%,#eba63b);clip-path:polygon(0 0,100% 0,calc(100% - .9rem) 100%,50% calc(100% - .55rem),.9rem 100%);animation:rollt .5s var(--out) .35s backwards}
 .wimpel .crown{width:1.7rem}

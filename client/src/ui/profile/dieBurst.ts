@@ -24,6 +24,8 @@ export function dieBurst(el: Element | null | undefined, skin: number) {
   doc.body.append(c);
   const g = c.getContext('2d')!;
   warmBurst(skin);
+  // the real die over the folded one: its shape is cut out of the effect, so everything comes from behind it
+  const solid = () => [...(el!.querySelectorAll<HTMLCanvasElement>('canvas.solid').length ? el! : el!.parentElement ?? el!).querySelectorAll<HTMLCanvasElement>('canvas.solid')].at(-1);
   const draw = skin === 1 ? stars(g) : crumbs(g, skin);
   const t0 = performance.now();
   const frame = () => {
@@ -33,6 +35,15 @@ export function dieBurst(el: Element | null | undefined, skin: number) {
     g.clearRect(0, 0, c.width, c.height);
     g.setTransform(edge * dpr, 0, 0, edge * dpr, c.width / 2, c.height / 2);
     draw(u, (u * MS) / 1000);
+    const die = solid();
+    if (die?.width) {
+      const r = die.getBoundingClientRect(), mine = c.getBoundingClientRect(), k = c.width / mine.width;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'destination-out';
+      g.drawImage(die, (r.x - mine.x) * k, (r.y - mine.y) * k, r.width * k, r.height * k);
+      g.globalCompositeOperation = 'source-over';
+    }
     requestAnimationFrame(frame);
   };
   frame();
