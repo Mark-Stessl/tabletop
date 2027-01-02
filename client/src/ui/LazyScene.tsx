@@ -42,7 +42,7 @@ export class SceneBoundary extends Component<{ fallback: ReactNode; children: Re
 const LOADING = {
   mensch: { title: 'Flutwacht', line: 'Die Figuren stellen sich auf …' },
   hoppel: { title: 'Hoppelstumpf', line: 'Die Hasen hoppeln an den Tisch …' },
-  eialarm:{title:'Ei Alarm',line:'Hildegard macht es sich gemütlich …'},
+  eialarm:{title:'Ei-Alarm',line:'Hildegard macht es sich gemütlich …'},
   crocodoc: { title: 'Schnappalarm', line: 'Lumo knipst sein Licht an …' },
   seeschlacht: { title: 'Seeschlacht', line: 'Die Zentrale fährt hoch …' },
   farbblitz: { title: 'Farbblitz', line: 'Die Karten werden gemischt …' },
